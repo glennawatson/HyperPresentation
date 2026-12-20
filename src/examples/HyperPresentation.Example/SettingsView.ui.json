@@ -1,6 +1,5 @@
 {
   "$schema": "../../HyperPresentation.Controls/Declarative/hyperpresentation-layout.schema.json",
-  // A settings window that uses every kind of element, so it can be tried on each desktop.
   "class": "HyperPresentation.Example.SettingsView",
   "viewModel": "HyperPresentation.Example.SettingsViewModel",
   "root": {

@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using HyperCodecs.Imaging;
 using HyperPresentation.Core.Rendering;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -148,8 +149,7 @@ public sealed partial class InkPad : IGenerated
     /// <summary>Completes the element's change signals and lets the surface go once it is disposed.</summary>
     private void Release()
     {
-        _strokeDrawn.OnCompleted();
-        _strokeDrawn.Dispose();
+        _strokeDrawn.CompleteAndDispose();
         Surface?.Dispose();
         Surface = null;
     }

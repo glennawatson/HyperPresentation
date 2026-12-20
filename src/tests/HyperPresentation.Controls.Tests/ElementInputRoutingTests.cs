@@ -2,9 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -372,11 +372,11 @@ public sealed class ElementInputRoutingTests
         driver.Host.ShowPopover(popover, anchor);
 
         var used = driver.Down(driver.Host.Viewport.Width - 1, driver.Host.Viewport.Height - 1);
-        var typed = driver.Send(WindowEventKind.TextInput, 0, 0, 'x', KeyModifiers.None);
-        var control = driver.Send(WindowEventKind.TextInput, 0, 0, 1, KeyModifiers.None);
-        var other = driver.Send(WindowEventKind.KeyUp, 0, 0, 0, KeyModifiers.None);
-        var right = driver.Send(WindowEventKind.PointerDown, 0, 0, (uint)PointerButtons.Right, KeyModifiers.None);
-        var rightUp = driver.Send(WindowEventKind.PointerUp, 0, 0, (uint)PointerButtons.Right, KeyModifiers.None);
+        var typed = ElementInput.TextInput(driver.Host, new(new Rune('x'), KeyModifiers.None));
+        var control = ElementInput.TextInput(driver.Host, new(new Rune(1), KeyModifiers.None));
+        var other = ElementInput.KeyUp(driver.Host, new(Key.Other, KeyModifiers.None));
+        var right = ElementInput.PointerDown(driver.Host, new(0, 0, PointerButtons.Right, KeyModifiers.None));
+        var rightUp = ElementInput.PointerUp(driver.Host, new(0, 0, PointerButtons.Right, KeyModifiers.None));
         var upWithoutDown = driver.Up(1, 1);
 
         await Assert.That(used).IsTrue();
@@ -437,7 +437,7 @@ public sealed class ElementInputRoutingTests
         await Assert.That(ElementInput.IsFocusable(button)).IsTrue();
         await Assert.That(ElementInput.IsFocusable(hidden)).IsFalse();
         await Assert.That(ElementInput.IsFocusable(new Label())).IsFalse();
-        await Assert.That(static () => ElementInput.Handle(null!, new(WindowEventKind.None, 0, 0, 0, 0))).Throws<ArgumentNullException>();
+        await Assert.That(static () => ElementInput.KeyDown(null!, default)).Throws<ArgumentNullException>();
         await Assert.That(static () => ElementInput.MoveFocus(null!, false)).Throws<ArgumentNullException>();
         await Assert.That(static () => ElementInput.HitTest(null!, 0, 0)).Throws<ArgumentNullException>();
     }

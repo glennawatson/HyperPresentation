@@ -4,10 +4,10 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Core.Reactive;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Concurrency;
 using ReactiveUI.Primitives.Signals;
 
@@ -58,7 +58,7 @@ public sealed class NeighbourPagePreparer : IDisposable
     private Action? _cancelAttempt;
 
     /// <summary>Tells when the latest run has ended.</summary>
-    private IObservable<RxVoid> _latest = Signal.Return(RxVoid.Default);
+    private IObservable<RxVoid> _latest = ImmutableReturnRxVoidSignal.Instance;
 
     /// <summary>Whether the preparer is closed.</summary>
     private bool _disposed;
@@ -125,8 +125,7 @@ public sealed class NeighbourPagePreparer : IDisposable
             _run?.Dispose();
             var finished = new ReplaySignal<RxVoid>();
             _latest = finished;
-            _run = Run(document, new(page, scale, 0, 0), movedBackward)
-                .Finally(() => NeighbourPageTasks.Finish(finished))
+            _run = new FinallySignal<RxVoid>(Run(document, new(page, scale, 0, 0), movedBackward), () => NeighbourPageTasks.Finish(finished))
                 .SubscribeSafe(static _ => { }, static _ => { });
         }
     }
@@ -174,10 +173,14 @@ public sealed class NeighbourPagePreparer : IDisposable
     /// <param name="movedBackward">Whether the reader arrived from a later page.</param>
     /// <returns>A cold signal that ends when the run does; unsubscribing, because the reader moved on or the preparer closed, stops it.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private IObservable<RxVoid> Run(ISheetSource document, SheetRender template, bool movedBackward) =>
-        Signal.Timer(_debounce, _sequencer)
-            .SwitchMap(_ => LazySequence.Concat(Neighbours(document, template, movedBackward)).Count().Select(static _ => RxVoid.Default))
-            .Catch<RxVoid, Exception>(exception => NeighbourPageTasks.Failed(exception, template.Sheet, Logger));
+    private RecoverSignal<RxVoid, Exception> Run(ISheetSource document, SheetRender template, bool movedBackward) =>
+        new(
+            new SwitchMapSignal<long, RxVoid>(
+                new AfterSignal(_debounce, _sequencer),
+                _ => new FusedMapSignal<int, RxVoid>(
+                    new CountSignal<RxVoid>(new MaxConcurrentEnumerableBlendSignal<RxVoid>(Neighbours(document, template, movedBackward), 1)),
+                    static _ => RxVoid.Default)),
+            exception => NeighbourPageTasks.Failed(exception, template.Sheet, Logger));
 
     /// <summary>Makes the preparation of each neighbour, one at a time as the run moves along, stopping at memory pressure or a closed document.</summary>
     /// <param name="document">The document.</param>
@@ -202,15 +205,16 @@ public sealed class NeighbourPagePreparer : IDisposable
     /// <param name="info">The page to prepare.</param>
     /// <returns>A cold signal that ends once the page is prepared.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private IObservable<RxVoid> PrepareOne(ISheetSource document, SheetRender info) =>
-        Signal.Defer(() => Attempt(document, info))
-            .Catch<RxVoid, OperationCanceledException>(_ => WaitForQuiet().SwitchMap(_ => PrepareOne(document, info)));
+    private RecoverSignal<RxVoid, OperationCanceledException> PrepareOne(ISheetSource document, SheetRender info) =>
+        new(
+            new DeferSignal<RxVoid>(() => Attempt(document, info)),
+            _ => new SwitchMapSignal<RxVoid, RxVoid>(WaitForQuiet(), _ => PrepareOne(document, info)));
 
     /// <summary>Makes one attempt at preparing a page, which <see cref="Preempt"/> can cut short.</summary>
     /// <param name="document">The document.</param>
     /// <param name="info">The page to prepare.</param>
     /// <returns>A cold signal that ends once the page is prepared, or fails with the cancellation when it was cut short.</returns>
-    private IObservable<RxVoid> Attempt(ISheetSource document, SheetRender info)
+    private FinallySignal<RxVoid> Attempt(ISheetSource document, SheetRender info)
     {
         var attempt = new CancellationTokenSource();
         lock (_gate)
@@ -219,9 +223,9 @@ public sealed class NeighbourPagePreparer : IDisposable
         }
 
         var token = attempt.Token;
-        return document.Prepare(info.Sheet).ThrowWhenCancelled(token)
-            .Do(_ => document.PrepareAhead(info, token))
-            .Finally(() => EndAttempt(attempt));
+        return new(
+            new TapSignal<RxVoid>(PreparationSignals.StopWith(document.Prepare(info.Sheet), token), _ => document.PrepareAhead(info, token)),
+            () => EndAttempt(attempt));
     }
 
     /// <summary>Forgets an attempt that ended.</summary>
@@ -239,8 +243,10 @@ public sealed class NeighbourPagePreparer : IDisposable
     /// <summary>Waits until nothing on screen is waiting to be drawn.</summary>
     /// <returns>A cold signal that ends once the screen is served.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private IObservable<RxVoid> WaitForQuiet() =>
-        Signal.Defer(() => _hasVisibleWork()
-            ? Signal.Every(QuietCheck, _sequencer).Where(_ => !_hasVisibleWork()).Take(1).Select(static _ => RxVoid.Default)
-            : Signal.Return(RxVoid.Default));
+    private DeferSignal<RxVoid> WaitForQuiet() =>
+        new(() => _hasVisibleWork()
+            ? new FusedMapSignal<long, RxVoid>(
+                new TakeSignal<long>(new FusedKeepSignal<long>(new EverySignal(QuietCheck, _sequencer), _ => !_hasVisibleWork()), 1),
+                static _ => RxVoid.Default)
+            : ImmutableReturnRxVoidSignal.Instance);
 }

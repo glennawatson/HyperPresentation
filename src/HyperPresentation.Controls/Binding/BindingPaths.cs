@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives.Advanced;
 
 namespace HyperPresentation.Controls.Binding;
 
@@ -25,8 +25,7 @@ public static class BindingPaths
         ArgumentNullException.ThrowIfNull(owners);
         ArgumentNullException.ThrowIfNull(next);
 
-        // Select then Switch, not SwitchSelect: SwitchSelect passes over a null owner, which would leave the last owner's values showing.
-        return owners.Select(owner => owner is null ? Signal.Return(fallback) : next(owner)).Switch();
+        return new SwitchMapSignal<TOwner?, TValue>(owners, owner => owner is null ? new ImmediateReturnSignal<TValue>(fallback) : next(owner));
     }
 
     /// <summary>Writes the user's changes to the last step of a path, on whichever object the path gives at the time.</summary>

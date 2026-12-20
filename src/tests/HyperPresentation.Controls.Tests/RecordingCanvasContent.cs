@@ -26,8 +26,11 @@ internal sealed class RecordingCanvasContent : ICanvasContent
     /// <summary>Gets the number of events offered.</summary>
     internal int Handled { get; private set; }
 
-    /// <summary>Gets the kind of the last event offered.</summary>
-    internal WindowEventKind LastKind { get; private set; }
+    /// <summary>Gets the name of the last input offered.</summary>
+    internal string LastInput { get; private set; } = string.Empty;
+
+    /// <summary>Gets a value indicating whether a press on the content was cancelled.</summary>
+    internal bool IsCancelled { get; private set; }
 
     /// <summary>Gets a value indicating whether the last frame said the canvas had the keyboard.</summary>
     internal bool HadKeyboard { get; private set; }
@@ -52,10 +55,37 @@ internal sealed class RecordingCanvasContent : ICanvasContent
     }
 
     /// <inheritdoc/>
-    public bool Handle(in WindowEvent windowEvent, in LayoutRect bounds)
+    public bool PointerDown(in PointerInput pointer, in LayoutRect bounds) => Record(nameof(PointerDown), bounds);
+
+    /// <inheritdoc/>
+    public bool PointerUp(in PointerInput pointer, in LayoutRect bounds) => Record(nameof(PointerUp), bounds);
+
+    /// <inheritdoc/>
+    public bool PointerMoved(in PointerInput pointer, in LayoutRect bounds) => Record(nameof(PointerMoved), bounds);
+
+    /// <inheritdoc/>
+    public bool Scrolled(in ScrollInput scroll, in LayoutRect bounds) => Record(nameof(Scrolled), bounds);
+
+    /// <inheritdoc/>
+    public bool KeyDown(in KeyInput key, in LayoutRect bounds) => Record(nameof(KeyDown), bounds);
+
+    /// <inheritdoc/>
+    public bool KeyUp(in KeyInput key, in LayoutRect bounds) => Record(nameof(KeyUp), bounds);
+
+    /// <inheritdoc/>
+    public bool TextInput(in TypedCharacter typed, in LayoutRect bounds) => Record(nameof(TextInput), bounds);
+
+    /// <inheritdoc/>
+    public void PointerCancelled(in PointerInput pointer, in LayoutRect bounds) => IsCancelled = true;
+
+    /// <summary>Notes an input.</summary>
+    /// <param name="input">Its name.</param>
+    /// <param name="bounds">The viewport it came with.</param>
+    /// <returns>What the test asked for.</returns>
+    private bool Record(string input, in LayoutRect bounds)
     {
         Handled++;
-        LastKind = windowEvent.Kind;
+        LastInput = input;
         InputBounds = bounds;
         return Takes;
     }

@@ -20,12 +20,53 @@ public interface ICanvasContent
     /// <returns><see langword="true"/> to be drawn again on the next frame, as an animation is; <see langword="false"/> to rest until asked.</returns>
     bool Paint(IFramePass pass, in CanvasFrame frame);
 
-    /// <summary>
-    /// Takes an input event aimed at the canvas: the pointer over it or held from a press on it, the wheel over it, or a key or typed
-    /// text while it has the keyboard. Positions are in the window's device pixels; subtract the bounds' corner for the canvas's own.
-    /// </summary>
-    /// <param name="windowEvent">The event.</param>
+    /// <summary>Takes a button going down on the canvas. A press the content uses holds the pointer until the button comes up.</summary>
+    /// <param name="pointer">The pointer, in the window's device pixels; subtract the bounds' corner for the canvas's own.</param>
     /// <param name="bounds">The canvas's viewport, excluding its scroll bars.</param>
     /// <returns><see langword="true"/> when the content used it; otherwise the tree handles it as usual.</returns>
-    bool Handle(in WindowEvent windowEvent, in LayoutRect bounds);
+    bool PointerDown(in PointerInput pointer, in LayoutRect bounds) => false;
+
+    /// <summary>Takes a button coming up over the canvas, or anywhere when the canvas holds the pointer.</summary>
+    /// <param name="pointer">The pointer, in the window's device pixels.</param>
+    /// <param name="bounds">The canvas's viewport, excluding its scroll bars.</param>
+    /// <returns><see langword="true"/> when the content used it; otherwise the tree handles it as usual.</returns>
+    bool PointerUp(in PointerInput pointer, in LayoutRect bounds) => false;
+
+    /// <summary>Takes the pointer moving over the canvas, or anywhere when the canvas holds it.</summary>
+    /// <param name="pointer">The pointer, in the window's device pixels.</param>
+    /// <param name="bounds">The canvas's viewport, excluding its scroll bars.</param>
+    /// <returns><see langword="true"/> when the content used it.</returns>
+    bool PointerMoved(in PointerInput pointer, in LayoutRect bounds) => false;
+
+    /// <summary>Hears that a press it used ended without the button coming up, so it lets go without acting on the press.</summary>
+    /// <param name="pointer">The pointer, in the window's device pixels.</param>
+    /// <param name="bounds">The canvas's viewport, excluding its scroll bars.</param>
+    void PointerCancelled(in PointerInput pointer, in LayoutRect bounds)
+    {
+        // Content that holds nothing has nothing to let go of.
+    }
+
+    /// <summary>Takes the wheel or a touchpad scrolling over the canvas.</summary>
+    /// <param name="scroll">How far it scrolled.</param>
+    /// <param name="bounds">The canvas's viewport, excluding its scroll bars.</param>
+    /// <returns><see langword="true"/> when the content used it; otherwise the tree scrolls as usual.</returns>
+    bool Scrolled(in ScrollInput scroll, in LayoutRect bounds) => false;
+
+    /// <summary>Takes a key going down while the canvas has the keyboard.</summary>
+    /// <param name="key">The key.</param>
+    /// <param name="bounds">The canvas's viewport, excluding its scroll bars.</param>
+    /// <returns><see langword="true"/> when the content used it; otherwise the tree handles it as usual.</returns>
+    bool KeyDown(in KeyInput key, in LayoutRect bounds) => false;
+
+    /// <summary>Takes a key coming up while the canvas has the keyboard.</summary>
+    /// <param name="key">The key.</param>
+    /// <param name="bounds">The canvas's viewport, excluding its scroll bars.</param>
+    /// <returns><see langword="true"/> when the content used it; otherwise the tree handles it as usual.</returns>
+    bool KeyUp(in KeyInput key, in LayoutRect bounds) => false;
+
+    /// <summary>Takes a character typed while the canvas has the keyboard.</summary>
+    /// <param name="typed">The character.</param>
+    /// <param name="bounds">The canvas's viewport, excluding its scroll bars.</param>
+    /// <returns><see langword="true"/> when the content used it; otherwise the tree handles it as usual.</returns>
+    bool TextInput(in TypedCharacter typed, in LayoutRect bounds) => false;
 }

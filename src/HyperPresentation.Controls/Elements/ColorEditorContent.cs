@@ -54,7 +54,22 @@ public sealed class ColorEditorContent : ICanvasContent, IDisposable
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool Handle(in WindowEvent windowEvent, in LayoutRect bounds) => ElementColorEditors.Handle(this, windowEvent, bounds);
+    public bool PointerDown(in PointerInput pointer, in LayoutRect bounds) => ElementColorEditors.PointerDown(this, pointer, bounds);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool PointerMoved(in PointerInput pointer, in LayoutRect bounds) => ElementColorEditors.PointerMoved(this, pointer, bounds);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool PointerUp(in PointerInput pointer, in LayoutRect bounds) => ElementColorEditors.Release(this);
+
+    /// <inheritdoc/>
+    public void PointerCancelled(in PointerInput pointer, in LayoutRect bounds) => _ = ElementColorEditors.Release(this);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool KeyDown(in KeyInput key, in LayoutRect bounds) => ElementColorEditors.KeyDown(this, key);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

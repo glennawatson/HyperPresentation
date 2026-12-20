@@ -112,10 +112,10 @@ public sealed class WaylandWindowInputTests
     /// <summary>The wl_keyboard format that is not XKB text.</summary>
     private const uint NoKeymapFormat = 0;
 
-    /// <summary>Verifies the pointer's moves, buttons, scrolls and leaving become window events in the window's pixels.</summary>
+    /// <summary>Verifies the pointer's moves, buttons, scrolls and leaving are reported in the window's pixels.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Pointer_BecomesWindowEvents()
+    public async Task Pointer_IsReported()
     {
         using var harness = WaylandWindowHarness.Start();
         var compositor = harness.Compositor;
@@ -131,24 +131,23 @@ public sealed class WaylandWindowInputTests
         compositor.SendPointer(PointerLeave, 0, 0);
         await Assert.That(harness.Flush()).IsTrue();
 
-        WindowEventKind[] kinds = [.. harness.Events.Select(static found => found.Kind)];
-        await Assert.That(kinds).IsEquivalentTo(
+        await Assert.That(harness.Events.Select(static found => found.Name)).IsEquivalentTo(
         [
-            WindowEventKind.PointerMoved,
-            WindowEventKind.PointerMoved,
-            WindowEventKind.PointerDown,
-            WindowEventKind.PointerUp,
-            WindowEventKind.PointerDown,
-            WindowEventKind.Scrolled,
-            WindowEventKind.Scrolled,
-            WindowEventKind.PointerLeft,
+            nameof(IPlatformWindow.PointerMoved),
+            nameof(IPlatformWindow.PointerMoved),
+            nameof(IPlatformWindow.PointerDown),
+            nameof(IPlatformWindow.PointerUp),
+            nameof(IPlatformWindow.PointerDown),
+            nameof(IPlatformWindow.Scrolled),
+            nameof(IPlatformWindow.Scrolled),
+            nameof(IPlatformWindow.PointerLeft),
         ]);
-        await Assert.That(harness.Events[0].X).IsEqualTo(PointerX);
-        await Assert.That(harness.Events[1].Y).IsEqualTo(PointerY + 1);
-        await Assert.That(harness.Events[2].Code).IsEqualTo((uint)PointerButtons.Left);
-        await Assert.That(harness.Events[4].Code).IsEqualTo((uint)PointerButtons.Right);
-        await Assert.That(harness.Events[5].Y).IsNotEqualTo(0);
-        await Assert.That(harness.Events[6].X).IsNotEqualTo(0);
+        await Assert.That(harness.Events[0].As<PointerInput>().X).IsEqualTo(PointerX);
+        await Assert.That(harness.Events[1].As<PointerInput>().Y).IsEqualTo(PointerY + 1);
+        await Assert.That(harness.Events[2].As<PointerInput>().Buttons).IsEqualTo(PointerButtons.Left);
+        await Assert.That(harness.Events[4].As<PointerInput>().Buttons).IsEqualTo(PointerButtons.Right);
+        await Assert.That(harness.Events[5].As<ScrollInput>().Up).IsNotEqualTo(0);
+        await Assert.That(harness.Events[6].As<ScrollInput>().Left).IsNotEqualTo(0);
     }
 
     /// <summary>Verifies keys are mapped by their position and type their US characters when the compositor sends no layout, and modifiers hold back text.</summary>
@@ -167,11 +166,11 @@ public sealed class WaylandWindowInputTests
         compositor.SendKeyboard(KeyboardKey, Serial, 0, KeyA, Down);
         await Assert.That(harness.Flush()).IsTrue();
 
-        uint[] text = [.. harness.Events.Where(static found => found.Kind == WindowEventKind.TextInput).Select(static found => found.Code)];
+        uint[] text = [.. harness.Events.Select(static found => found.Value).OfType<TypedCharacter>().Select(static typed => (uint)typed.Character.Value)];
         await Assert.That(text).IsEquivalentTo(['a', (uint)'A']);
-        await Assert.That(harness.Events.Count(static found => found.Kind == WindowEventKind.KeyDown)).IsEqualTo(KeyDownsSent);
-        await Assert.That(harness.Events.Count(static found => found.Kind == WindowEventKind.KeyUp)).IsEqualTo(1);
-        await Assert.That(harness.Events[0].Code).IsEqualTo((uint)Key.A);
+        await Assert.That(harness.Events.Count(static found => found.Name == nameof(IPlatformWindow.KeyDown))).IsEqualTo(KeyDownsSent);
+        await Assert.That(harness.Events.Count(static found => found.Name == nameof(IPlatformWindow.KeyUp))).IsEqualTo(1);
+        await Assert.That(harness.Events[0].As<KeyInput>().Key).IsEqualTo(Key.A);
     }
 
     /// <summary>Verifies a layout from the compositor decides the characters, with Shift, AltGr, group, Caps Lock and Num Lock.</summary>
@@ -201,7 +200,7 @@ public sealed class WaylandWindowInputTests
         compositor.SendKeyboard(KeyboardKey, Serial, 0, WaylandSampleKeymap.UnmappedCode, Down);
         await Assert.That(harness.Flush()).IsTrue();
 
-        uint[] text = [.. harness.Events.Where(static found => found.Kind == WindowEventKind.TextInput).Select(static found => found.Code)];
+        uint[] text = [.. harness.Events.Select(static found => found.Value).OfType<TypedCharacter>().Select(static typed => (uint)typed.Character.Value)];
         await Assert.That(text).IsEquivalentTo(
         [
             (uint)'q',
@@ -212,7 +211,7 @@ public sealed class WaylandWindowInputTests
             (uint)'z',
             (uint)'1',
         ]);
-        await Assert.That(harness.Events.Where(static found => found.Kind == WindowEventKind.KeyDown).Select(static found => found.Code)).Contains((uint)Key.Z);
+        await Assert.That(harness.Events.Select(static found => found.Value).OfType<KeyInput>().Select(static key => key.Key)).Contains(Key.Z);
     }
 
     /// <summary>Verifies a layout in a format that is not XKB text is dropped, and keys fall back to their position.</summary>
@@ -227,7 +226,7 @@ public sealed class WaylandWindowInputTests
         harness.Compositor.SendKeyboard(KeyboardKey, Serial, 0, KeyA, Down);
         await Assert.That(harness.Flush()).IsTrue();
 
-        await Assert.That(harness.Events.Single(static found => found.Kind == WindowEventKind.TextInput).Code).IsEqualTo((uint)'a');
+        await Assert.That(harness.Events.Select(static found => found.Value).OfType<TypedCharacter>().Single().Character).IsEqualTo(new('a'));
     }
 
     /// <summary>Verifies the display's whole number scale sizes the drawing area, and that the window tells the compositor.</summary>
@@ -243,7 +242,7 @@ public sealed class WaylandWindowInputTests
 
         await Assert.That(harness.Window.Scale).IsEqualTo((double)DoubleScale);
         await Assert.That(harness.Window.ClientSize.Width).IsEqualTo(DoubleWidth);
-        await Assert.That(harness.Events.Count(static found => found.Kind == WindowEventKind.Resized)).IsEqualTo(1);
+        await Assert.That(harness.Events.Count(static found => found.Name == nameof(IPlatformWindow.Resized))).IsEqualTo(1);
     }
 
     /// <summary>Verifies a compositor that reports fractional scales sizes the window by them, and that the whole number scale is then ignored.</summary>
@@ -280,9 +279,8 @@ public sealed class WaylandWindowInputTests
 
         // Each change of state is reported once, as a state change and as no other kind of event.
         await Assert.That(harness.Events.Count).IsEqualTo(StateChangesInTheTest);
-        await Assert.That(harness.Events.All(static e => e.Kind == WindowEventKind.StateChanged)).IsTrue();
-        await Assert.That(WindowStateEvents.TryRead(harness.Events[0], out var first)).IsTrue();
-        await Assert.That(first).IsEqualTo(WindowStates.Maximized);
+        await Assert.That(harness.Events.All(static e => e.Name == nameof(IPlatformWindow.StateChanged))).IsTrue();
+        await Assert.That(harness.Events[0].As<WindowStates>()).IsEqualTo(WindowStates.Maximized);
     }
 
     /// <summary>Verifies the compositor can ask the window to close, and a window on a compositor without a keyboard or pointer still opens.</summary>
@@ -296,7 +294,7 @@ public sealed class WaylandWindowInputTests
         harness.Compositor.SendCapabilities(0);
         await Assert.That(harness.Flush()).IsTrue();
 
-        await Assert.That(harness.Events.Single().Kind).IsEqualTo(WindowEventKind.CloseRequested);
+        await Assert.That(harness.Events.Single().Name).IsEqualTo(nameof(IPlatformWindow.CloseRequested));
     }
 
     /// <summary>Verifies a window opens on a compositor that offers none of the optional globals.</summary>

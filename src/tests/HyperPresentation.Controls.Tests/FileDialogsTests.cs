@@ -240,7 +240,7 @@ public sealed class FileDialogsTests
 
         using (FileDialogs.ShowDrawn(ui.Host, saveRequest).SubscribeSafe(answers.Add))
         {
-            window.Raise(new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Escape, 0));
+            window.KeyDown.OnNext(new(Key.Escape, KeyModifiers.None));
         }
 
         using (FileDialogs.ShowDrawn(ui.Host, new(workspace.Path, null, false, false, "Pick")).SubscribeSafe(answers.Add))
@@ -303,7 +303,7 @@ public sealed class FileDialogsTests
     private static UiWindow Open(FakeWindow window)
     {
         var ui = UiWindow.Attach(window, new Column(), new("Files", 0, 0));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
         return ui;
     }
 

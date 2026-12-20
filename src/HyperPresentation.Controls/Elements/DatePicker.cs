@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Globalization;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -80,14 +81,14 @@ public sealed partial class DatePicker : IKeyboardElement, IGenerated
     public IReadOnlyList<DateOnly> MarkedDates
     {
         get => Picker.MarkedDates;
-        set => Picker.MarkedDates = value;
+        set => ElementChanges.Value(this, Picker.MarkedDates, value ?? [], static (e, v) => e.Picker.MarkedDates = v);
     }
 
     /// <summary>Gets or sets the days the user cannot choose.</summary>
     public IReadOnlyList<DateOnly> BlockedDates
     {
         get => Picker.BlockedDates;
-        set => Picker.BlockedDates = value;
+        set => ElementChanges.Value(this, Picker.BlockedDates, value ?? [], static (e, v) => e.Picker.BlockedDates = v);
     }
 
     /// <summary>Gets or sets the text shown when there is no date.</summary>
@@ -153,10 +154,8 @@ public sealed partial class DatePicker : IKeyboardElement, IGenerated
     private void Release()
     {
         Picker.Dispose();
-        _dateChanged.OnCompleted();
-        _dateChanged.Dispose();
-        _rangeChanged.OnCompleted();
-        _rangeChanged.Dispose();
+        _dateChanged.CompleteAndDispose();
+        _rangeChanged.CompleteAndDispose();
     }
 
     /// <summary>Makes the shown text and the calendar follow the date, the end and the mode.</summary>

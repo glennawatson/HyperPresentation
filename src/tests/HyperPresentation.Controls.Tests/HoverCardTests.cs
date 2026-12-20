@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -72,14 +71,14 @@ public sealed class HoverCardTests
         LayoutRect anchor = new(0, 0, Inset, Inset);
 
         host.ShowPopover(first, anchor);
-        var escaped = driver.Send(WindowEventKind.KeyDown, 0, 0, (uint)Key.Escape, KeyModifiers.None);
-        var again = driver.Send(WindowEventKind.KeyDown, 0, 0, (uint)Key.Escape, KeyModifiers.None);
+        var escaped = ElementInput.KeyDown(driver.Host, new(Key.Escape, KeyModifiers.None));
+        var again = ElementInput.KeyDown(driver.Host, new(Key.Escape, KeyModifiers.None));
         host.ShowPopover(first, anchor);
         driver.Paint();
         var x = (int)button.Bounds.X + Inset;
         var y = (int)button.Bounds.Y + Inset;
-        _ = driver.Send(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, KeyModifiers.None);
-        _ = driver.Send(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, KeyModifiers.None);
+        _ = ElementInput.PointerDown(driver.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
+        _ = ElementInput.PointerUp(driver.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
         host.ShowPopover(first, anchor);
         host.ShowPopover(Card(), anchor);
         host.ClosePopover();
@@ -99,7 +98,7 @@ public sealed class HoverCardTests
     {
         using var window = new FakeWindow(Side, Side);
         using var ui = UiWindow.Attach(window, new Column(), new("Form", 0, 0));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
         var card = Card();
 
         ui.Host.ShowPopover(card, new LayoutRect(0, 0, Inset, Inset));

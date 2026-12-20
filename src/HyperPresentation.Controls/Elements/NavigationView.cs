@@ -4,6 +4,7 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -58,7 +59,7 @@ public sealed partial class NavigationView : IGenerated, IHorizontal
     public bool IsPaneOpen
     {
         get => Pane.IsVisible;
-        set => Pane.IsVisible = value;
+        set => ElementChanges.Value(this, Pane.IsVisible, value, static (e, v) => e.Pane.IsVisible = v);
     }
 
     /// <summary>Gets the pages the user chooses.</summary>
@@ -124,7 +125,6 @@ public sealed partial class NavigationView : IGenerated, IHorizontal
     private void Release()
     {
         _paneChoices.Dispose();
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
+        _selectionChanged.CompleteAndDispose();
     }
 }

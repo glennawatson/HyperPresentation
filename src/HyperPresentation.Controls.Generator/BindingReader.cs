@@ -123,6 +123,14 @@ internal static class BindingReader
             return false;
         }
 
+        if (PropertySourceReader.IsTarget(link.Property))
+        {
+            foreach (var source in PropertySourceReader.Read(path.ValueType, context.Symbols.Compilation, context.Token))
+            {
+                link.Plan.Properties.Add(source);
+            }
+        }
+
         var target = $"{link.Element.Field}!.{link.Property.Name}";
         if (path.IsSingle && (path.ReadOnce || link.Options.Mode == BindingMode.OneTime) && context.Symbols.ObservedBy(path.LastType) is null)
         {

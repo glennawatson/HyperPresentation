@@ -2,14 +2,16 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
-using HyperPresentation.Core.Accessibility;
+using HyperPresentation.Controls.PropertyEditing;
+using HyperPresentation.Controls.Tests.PropertySamples;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
 
-/// <summary>Checks a property grid makes a heading for each category and the right editor for each property, and reports edits.</summary>
+/// <summary>Checks a property grid shows an object's properties with the right editors, writes edits to it and follows its changes.</summary>
 public sealed class PropertyGridTests
 {
     /// <summary>The frame's width.</summary>
@@ -18,156 +20,248 @@ public sealed class PropertyGridTests
     /// <summary>The frame's height.</summary>
     private const int Height = 480;
 
-    /// <summary>The reading category.</summary>
-    private const string Reading = "Reading";
-
-    /// <summary>The view category.</summary>
-    private const string View = "View";
-
-    /// <summary>The number property's name.</summary>
-    private const string FontSize = "Font size";
-
-    /// <summary>The text property's name.</summary>
-    private const string Title = "Title";
-
-    /// <summary>The toggle property's name.</summary>
-    private const string Ruler = "Ruler";
-
-    /// <summary>The choice property's name.</summary>
-    private const string Theme = "Theme";
-
-    /// <summary>The read-only property's name.</summary>
-    private const string Release = "Release";
-
-    /// <summary>The number property's value.</summary>
-    private const double Size = 12.5;
-
-    /// <summary>How far a page key moves a number box with the usual step of 1.</summary>
-    private const double StepsPerPage = 10;
-
-    /// <summary>A new size the user types.</summary>
+    /// <summary>A new size the user gives.</summary>
     private const double NewSize = 14;
 
-    /// <summary>The cell of the reading heading.</summary>
-    private const int ReadingCell = 0;
+    /// <summary>The stars the user gives.</summary>
+    private const int Stars = 4;
 
-    /// <summary>The cell of the number editor.</summary>
-    private const int NumberCell = 3;
+    /// <summary>A page.</summary>
+    private const int Page = 42;
 
-    /// <summary>The cell of the toggle editor.</summary>
-    private const int ToggleCell = 5;
+    /// <summary>A page as a user types it, with zeros in front.</summary>
+    private const string TypedPage = "0042";
 
-    /// <summary>The cell of the text editor, whose property has no category.</summary>
-    private const int TextCell = 7;
-
-    /// <summary>The cell of the view heading.</summary>
-    private const int ViewCell = 8;
-
-    /// <summary>The cell of the choice editor.</summary>
-    private const int ChoiceCell = 11;
-
-    /// <summary>The cell of the read-only editor.</summary>
-    private const int ReadOnlyCell = 13;
-
-    /// <summary>The cells of the sample properties: two per heading and two per property.</summary>
-    private const int Cells = 14;
-
-    /// <summary>Checks the grid lists categories in order with a heading each, and each editor holds its property's value.</summary>
+    /// <summary>Verifies each property of an object is listed under its heading, by the name its attributes or its own words give.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Build_MakesHeadingsAndEditors()
+    public async Task Target_ListsItsPropertiesUnderTheirHeadings()
     {
-        using var grid = new PropertyGrid { Properties = Items() };
-        var rows = (Grid)grid.Children[0];
+        using var grid = new PropertyGrid { Target = new ReaderSettings() };
+        var labels = ((Grid)grid.Children[0]).Children.OfType<Label>().ToArray();
 
-        await Assert.That(grid.Children.Count).IsEqualTo(1);
-        await Assert.That(rows.Children.Count).IsEqualTo(Cells);
-        await Assert.That(((Label)rows.Children[ReadingCell]).Text).IsEqualTo(Reading);
-        await Assert.That(((Label)rows.Children[ReadingCell]).Kind).IsEqualTo(LabelKind.Heading);
-        await Assert.That(rows.Children[ReadingCell + 1]).IsTypeOf<Spacer>();
-        await Assert.That(((Label)rows.Children[ViewCell]).Text).IsEqualTo(View);
-        await Assert.That(((NumberBox)rows.Children[NumberCell]).Value).IsEqualTo(Size);
-        await Assert.That(((NumberBox)rows.Children[NumberCell]).Decimals).IsEqualTo(1);
-        await Assert.That(((Switch)rows.Children[ToggleCell]).IsOn).IsTrue();
-        await Assert.That(((TextField)rows.Children[TextCell]).Text).IsEqualTo("Guide");
-        await Assert.That(((ComboBox)rows.Children[ChoiceCell]).SelectedIndex).IsEqualTo(1);
-        await Assert.That(((ComboBox)rows.Children[ChoiceCell]).IsEnabled).IsTrue();
-        await Assert.That(((TextField)rows.Children[ReadOnlyCell]).IsReadOnly).IsTrue();
+        await Assert.That(labels.Where(static label => label.Kind == LabelKind.Heading).Select(static label => label.Text)).IsEquivalentTo(["View", ReaderSettings.Reading]);
+        await Assert.That(labels.Where(static label => label.Kind != LabelKind.Heading).Select(static label => label.Text))
+            .IsEquivalentTo(["Colours", .. "Title,Stars,Due,Reminder,Break,Stopped at,Language,Release,Font size,Reading ruler".Split(',')]);
+        await Assert.That(Editor(grid, nameof(ReaderSettings.FontSize)).ToolTip).IsEqualTo("How large the words are.");
     }
 
-    /// <summary>Checks each editor's edits come out with the property's name and the value written as properties are.</summary>
+    /// <summary>Verifies each kind of property has the editor that fits it, holding its value and its limits.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Edits_ComeOutWithTheName()
+    public async Task Target_HasAnEditorForEachKindOfProperty()
     {
-        using var grid = new PropertyGrid { Properties = Items() };
-        var edits = new List<PropertyEdit>();
-        using var watch = grid.Edited.SubscribeSafe(edits.Add);
-        var rows = (Grid)grid.Children[0];
+        using var grid = new PropertyGrid { Target = new ReaderSettings { StoppedAt = Page, Break = TimeSpan.FromMinutes(1) } };
+        var size = (NumberBox)Editor(grid, nameof(ReaderSettings.FontSize));
+        var theme = (ComboBox)Editor(grid, nameof(ReaderSettings.Theme));
+        var stars = (Rating)Editor(grid, nameof(ReaderSettings.Stars));
+        var title = (TextField)Editor(grid, nameof(ReaderSettings.Title));
 
-        ((NumberBox)rows.Children[NumberCell]).Change(NewSize);
-        ((Switch)rows.Children[ToggleCell]).Toggle();
-        ((Switch)rows.Children[ToggleCell]).Toggle();
-        ((TextField)rows.Children[TextCell]).Edit("Notes", 0);
-        ((ComboBox)rows.Children[ChoiceCell]).Choose(0);
-
-        PropertyEdit[] expected = [new(FontSize, "14"), new(Ruler, "false"), new(Ruler, "true"), new(Title, "Notes"), new(Theme, "Light")];
-        await Assert.That(edits).IsEquivalentTo(expected);
+        using (Assert.Multiple())
+        {
+            await Assert.That(SetValues.Line(size.Value, size.Decimals, size.Minimum, size.Maximum)).IsEqualTo("12.5 1 6 48");
+            await Assert.That(theme.Items).IsEquivalentTo(["Paper white", "Soft dark"]);
+            await Assert.That(theme.SelectedIndex).IsEqualTo(1);
+            await Assert.That(((Switch)Editor(grid, nameof(ReaderSettings.Ruler))).IsOn).IsTrue();
+            await Assert.That(stars.Maximum).IsEqualTo(ReaderSettings.MostStars);
+            await Assert.That(title.Text).IsEqualTo("Guide");
+            await Assert.That(title.MaxLength).IsEqualTo(ReaderSettings.LongestTitle);
+            await Assert.That(((DatePicker)Editor(grid, nameof(ReaderSettings.Due))).Date).IsNull();
+            await Assert.That(((TimePicker)Editor(grid, nameof(ReaderSettings.Reminder))).Time).IsEqualTo(TimeOnly.MinValue);
+            await Assert.That(((TextField)Editor(grid, nameof(ReaderSettings.Break))).Text).IsEqualTo("00:01:00");
+            await Assert.That(((TextField)Editor(grid, nameof(ReaderSettings.StoppedAt))).Text).IsEqualTo("42");
+            await Assert.That(((ComboBox)Editor(grid, nameof(ReaderSettings.Language))).Items).IsEquivalentTo(["en", "fr"]);
+            await Assert.That(((TextField)Editor(grid, nameof(ReaderSettings.Release))).IsReadOnly).IsTrue();
+        }
     }
 
-    /// <summary>Checks a new list disposes the old editors and makes new ones, and the same list changes nothing.</summary>
+    /// <summary>Verifies each edit is written to the object as its own type, and the property is named once it is.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task NewProperties_MakeTheEditorsAgain()
+    public async Task Edits_AreWrittenToTheTarget()
     {
-        var items = Items();
-        using var grid = new PropertyGrid { Properties = items };
-        var edits = 0;
-        using var watch = grid.Edited.SubscribeSafe(_ => edits++);
-        var first = grid.Children[0];
-        var old = (TextField)((Grid)first).Children[TextCell];
+        var settings = new ReaderSettings { StoppedAt = Page };
+        using var grid = new PropertyGrid { Target = settings };
+        var edited = new List<string>();
+        using var watch = grid.Edited.SubscribeSafe(property => edited.Add(property.Name));
 
-        grid.Properties = items;
-        var same = grid.Children[0];
-        grid.Properties = [new(null!, Title, PropertyKind.Choice, "Missing", null!, false)];
-        var rows = (Grid)grid.Children[0];
-        var combo = (ComboBox)rows.Children[1];
-        grid.Properties = null!;
+        ((NumberBox)Editor(grid, nameof(ReaderSettings.FontSize))).Change(NewSize);
+        ((Switch)Editor(grid, nameof(ReaderSettings.Ruler))).Toggle();
+        ((ComboBox)Editor(grid, nameof(ReaderSettings.Theme))).Choose(0);
+        ((Rating)Editor(grid, nameof(ReaderSettings.Stars))).Choose(Stars);
+        ((TextField)Editor(grid, nameof(ReaderSettings.Title))).Edit("Notes", 0);
+        ((TextField)Editor(grid, nameof(ReaderSettings.Break))).Edit("00:05", 0);
+        ((TextField)Editor(grid, nameof(ReaderSettings.StoppedAt))).Edit(string.Empty, 0);
+        ((ComboBox)Editor(grid, nameof(ReaderSettings.Language))).Choose(1);
 
-        await Assert.That(same).IsSameReferenceAs(first);
+        using (Assert.Multiple())
+        {
+            await Assert.That(SetValues.Line(settings.FontSize, settings.Ruler, settings.Theme, settings.Stars, settings.Title, settings.Break, settings.Language))
+                .IsEqualTo("14 False Light 4 Notes 00:05:00 fr");
+            await Assert.That(settings.StoppedAt).IsNull();
+            await Assert.That(edited).IsEquivalentTo([
+                nameof(ReaderSettings.FontSize),
+                nameof(ReaderSettings.Ruler),
+                nameof(ReaderSettings.Theme),
+                nameof(ReaderSettings.Stars),
+                nameof(ReaderSettings.Title),
+                nameof(ReaderSettings.Break),
+                nameof(ReaderSettings.StoppedAt),
+                nameof(ReaderSettings.Language),
+            ]);
+        }
+    }
+
+    /// <summary>Verifies an editor follows the changes the app makes, and that typing is not written over by the value it makes.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TargetChanges_AreShown()
+    {
+        var settings = new ReaderSettings();
+        using var grid = new PropertyGrid { Target = settings };
+        var page = (TextField)Editor(grid, nameof(ReaderSettings.StoppedAt));
+
+        settings.FontSize = NewSize;
+        settings.Stars = Stars;
+        page.Edit(TypedPage, 1);
+
+        await Assert.That(((NumberBox)Editor(grid, nameof(ReaderSettings.FontSize))).Value).IsEqualTo(NewSize);
+        await Assert.That(((Rating)Editor(grid, nameof(ReaderSettings.Stars))).Value).IsEqualTo(Stars);
+        await Assert.That(page.Text).IsEqualTo(TypedPage);
+        await Assert.That(settings.StoppedAt).IsEqualTo(Page);
+    }
+
+    /// <summary>Verifies text that is no value of the property's type changes nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TextThatIsNoValue_ChangesNothing()
+    {
+        var settings = new ReaderSettings { StoppedAt = Page };
+        using var grid = new PropertyGrid { Target = settings };
+
+        ((TextField)Editor(grid, nameof(ReaderSettings.StoppedAt))).Edit("soon", 0);
+        ((TextField)Editor(grid, nameof(ReaderSettings.Break))).Edit("a while", 0);
+
+        await Assert.That(settings.StoppedAt).IsEqualTo(Page);
+        await Assert.That(settings.Break).IsEqualTo(TimeSpan.Zero);
+    }
+
+    /// <summary>Verifies a property that keeps another value than it is given shows the one it kept.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AValueThePropertyChanges_IsShownAsKept()
+    {
+        var kept = 0;
+        using var grid = new PropertyGrid { Properties = [new PropertyItem<int>("Even", () => kept, value => kept = value - (value % (1 + 1)), new NumberPropertyEditor<int>())] };
+        var box = (NumberBox)Editor(grid, "Even");
+
+        box.Change(1 + 1 + 1);
+
+        await Assert.That(kept).IsEqualTo(1 + 1);
+        await Assert.That(box.Value).IsEqualTo(1 + 1);
+    }
+
+    /// <summary>Verifies an object held as the type it derives from still shows every property of its own.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DerivedTarget_ShowsItsOwnPropertiesToo()
+    {
+        ReaderSettings[] books = [new(), new NovelSettings()];
+        using var grid = new PropertyGrid { Target = books[0] };
+        var plain = grid.Properties.Count;
+
+        grid.Target = books[1];
+
+        await Assert.That(grid.Properties.Count).IsEqualTo(plain + 1);
+        await Assert.That(grid.Properties.Select(static property => property.Name)).Contains(nameof(NovelSettings.Chapter));
+    }
+
+    /// <summary>Verifies an app's editors come before the grid's own: for one property first, then for every property of a type.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AppEditors_ComeFirst()
+    {
+        var settings = new ReaderSettings();
+        using var grid = new PropertyGrid
+        {
+            Target = settings,
+            Editors = new PropertyEditorSet()
+                .Add<double>(static slot =>
+                {
+                    var slider = new Slider { Minimum = slot.Property.Minimum, Maximum = slot.Property.Maximum };
+                    slot.Link(value => slider.Value = value, slider.ValueChanged);
+                    return slider;
+                })
+                .Add<string>(nameof(ReaderSettings.Title), static slot => new Label { Text = slot.Property.Value })
+                .Add(nameof(ReaderSettings.Language), PropertyEditors.Password)
+                .Add<TimeOnly>(new TimePropertyEditor()),
+        };
+
+        ((Slider)Editor(grid, nameof(ReaderSettings.FontSize))).Change(NewSize);
+
+        await Assert.That(settings.FontSize).IsEqualTo(NewSize);
+        await Assert.That(Editor(grid, nameof(ReaderSettings.Title))).IsTypeOf<Label>();
+        await Assert.That(((TextField)Editor(grid, nameof(ReaderSettings.Language))).Kind).IsEqualTo(TextFieldKind.Password);
+        await Assert.That(Editor(grid, nameof(ReaderSettings.Ruler))).IsTypeOf<Switch>();
+    }
+
+    /// <summary>Verifies a new target lets go of the one before, and no target empties the grid.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task NewTarget_LetsGoOfTheOld()
+    {
+        var first = new ReaderSettings();
+        using var grid = new PropertyGrid { Target = first };
+        var old = (TextField)Editor(grid, nameof(ReaderSettings.Title));
+
+        grid.Target = new ReaderSettings { Title = "Second" };
+        first.Title = "Changed";
+        var shown = ((TextField)Editor(grid, nameof(ReaderSettings.Title))).Text;
+        grid.Target = null;
+
+        await Assert.That(old.Text).IsEqualTo("Guide");
+        await Assert.That(shown).IsEqualTo("Second");
         await Assert.That(() => old.Edit("Ignored", 0)).Throws<ObjectDisposedException>();
-        await Assert.That(edits).IsEqualTo(0);
-        await Assert.That(rows.Children.Count).IsEqualTo(1 + 1);
-        await Assert.That(combo.SelectedIndex).IsEqualTo(-1);
         await Assert.That(grid.Properties).IsEmpty();
-        await Assert.That(PropertyEditors.DecimalsOf("1.123456789")).IsEqualTo(1 + 1 + 1 + 1 + 1 + 1);
-        await Assert.That(PropertyEditors.DecimalsOf("12")).IsEqualTo(0);
+        await Assert.That(((IPanel)grid.Children[0]).Children).IsEmpty();
     }
 
-    /// <summary>Checks a reader names each editor by the label beside it, and a field's hint still names it first.</summary>
+    /// <summary>Verifies an object of a type nobody registered shows nothing, and registering its type shows it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TypeTheBuildCannotSee_IsRegisteredByHand()
+    {
+        object unseen = new Unseen(Page);
+        using var grid = new PropertyGrid { Target = unseen };
+        var before = grid.Properties.Count;
+
+        PropertySources.Register<Unseen>(static target => [new PropertyItem<int>(nameof(Unseen.Number), () => target.Number, null, new NumberPropertyEditor<int>())]);
+        grid.Target = null;
+        grid.Target = unseen;
+
+        await Assert.That(before).IsEqualTo(0);
+        await Assert.That(((NumberBox)Editor(grid, nameof(Unseen.Number))).Value).IsEqualTo(Page);
+        await Assert.That(Editor(grid, nameof(Unseen.Number)).IsEnabled).IsFalse();
+    }
+
+    /// <summary>Verifies a reader names each editor by the label beside it.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Reader_NamesEditorsByTheirLabels()
     {
-        using var grid = new PropertyGrid { Properties = Items() };
-        var hinted = new TextField { Placeholder = "Search" };
-        var unlabelled = new TextField();
-        using var column = new Column();
-        column.Add(grid);
-        column.Add(hinted);
-        column.Add(unlabelled);
-        using var driver = new ElementDriver(column, Width, Height);
+        using var grid = new PropertyGrid { Target = new ReaderSettings() };
+        using var driver = new ElementDriver(grid, Width, Height);
         using var tree = ElementAccessibility.Attach(driver.Host);
         var rows = (Grid)grid.Children[0];
+        var nodes = tree.Get(tree.Get(WindowContents.Content(tree).Id)!.Children[0])!;
 
-        await Assert.That(Node(tree, rows.Children[NumberCell]).Name).IsEqualTo(FontSize);
-        await Assert.That(Node(tree, rows.Children[ToggleCell]).Name).IsEqualTo(Ruler);
-        await Assert.That(Node(tree, rows.Children[TextCell]).Name).IsEqualTo(Title);
-        await Assert.That(Node(tree, rows.Children[ChoiceCell]).Name).IsEqualTo(Theme);
-        await Assert.That(Node(tree, rows.Children[ReadOnlyCell]).Name).IsEqualTo(Release);
-        await Assert.That(Node(tree, hinted).Name).IsEqualTo("Search");
-        await Assert.That(Node(tree, unlabelled).Name).IsEqualTo(string.Empty);
-        await Assert.That(new NumberBox().PageStep).IsEqualTo(StepsPerPage);
+        for (var i = 1; i < rows.Children.Count; i++)
+        {
+            if (rows.Children[i - 1] is Label { Kind: not LabelKind.Heading } label && rows.Children[i] is not Label)
+            {
+                await Assert.That(tree.Get(nodes.Children[i])!.Name).IsEqualTo(label.Text);
+            }
+        }
     }
 
     /// <summary>Draws a property grid into the gallery for review, and checks every editor starts at the same place.</summary>
@@ -177,55 +271,46 @@ public sealed class PropertyGridTests
     public async Task Gallery_DrawsProperties(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width, Height);
-        using var grid = new PropertyGrid { Properties = Items() };
+        using var grid = new PropertyGrid { Target = new ReaderSettings() };
         using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-properties.png", grid, cancellationToken);
-        var rows = (Grid)grid.Children[0];
-        var left = rows.Children[NumberCell].Bounds.X;
+        var left = Editor(grid, nameof(ReaderSettings.FontSize)).Bounds.X;
 
-        await Assert.That(rows.Children[NumberCell].Bounds.Height).IsGreaterThan(0);
-        await Assert.That(rows.Children[TextCell].Bounds.X).IsEqualTo(left);
-        await Assert.That(rows.Children[ChoiceCell].Bounds.X).IsEqualTo(left);
+        await Assert.That(Editor(grid, nameof(ReaderSettings.FontSize)).Bounds.Height).IsGreaterThan(0);
+        await Assert.That(Editor(grid, nameof(ReaderSettings.Title)).Bounds.X).IsEqualTo(left);
+        await Assert.That(Editor(grid, nameof(ReaderSettings.Theme)).Bounds.X).IsEqualTo(left);
     }
 
-    /// <summary>Gets a node of an element.</summary>
-    /// <param name="tree">The tree.</param>
-    /// <param name="element">The element.</param>
-    /// <returns>The node.</returns>
-    private static AccessibleNode Node(ElementAccessibility tree, IElement element) => tree.Get(Id(tree, element))!;
-
-    /// <summary>Gets the id of an element: the place it holds among its shown siblings.</summary>
-    /// <param name="tree">The tree.</param>
-    /// <param name="element">The element.</param>
-    /// <returns>The id.</returns>
-    private static int Id(ElementAccessibility tree, IElement element)
+    /// <summary>Verifies values are written as the user's culture does, and nothing for no value.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ValueTexts_FollowTheCulture()
     {
-        if (element.Parent is not IPanel parent)
-        {
-            return WindowContents.Content(tree).Id;
-        }
-
-        var place = 0;
-        foreach (var sibling in parent.Children)
-        {
-            if (sibling == element)
-            {
-                break;
-            }
-
-            place += sibling.IsVisible ? 1 : 0;
-        }
-
-        return tree.Get(Id(tree, parent))!.Children[place];
+        await Assert.That(ValueTexts.Of(NewSize)).IsEqualTo(NewSize.ToString(CultureInfo.CurrentCulture));
+        await Assert.That(ValueTexts.Of<object?>(null)).IsEqualTo(string.Empty);
+        await Assert.That(ValueTexts.Of('a')).IsEqualTo("a");
     }
 
-    /// <summary>Gets properties of every kind in three categories, one with no heading, and one read-only.</summary>
-    /// <returns>The properties.</returns>
-    private static PropertyItem[] Items() =>
-    [
-        new(Reading, FontSize, PropertyKind.Number, "12.5", [], false),
-        new(Reading, Ruler, PropertyKind.Toggle, "true", [], false),
-        new(string.Empty, Title, PropertyKind.Text, "Guide", [], false),
-        new(View, Theme, PropertyKind.Choice, "Dark", ["Light", "Dark"], false),
-        new(View, Release, PropertyKind.Text, "5.1", [], true),
-    ];
+    /// <summary>Gets the editor of a property, beside the name shown for it.</summary>
+    /// <param name="grid">The grid.</param>
+    /// <param name="property">The property's name in code.</param>
+    /// <returns>The editor.</returns>
+    /// <exception cref="ArgumentException">The grid has no such property.</exception>
+    private static IElement Editor(PropertyGrid grid, string property)
+    {
+        var name = grid.Properties.First(item => item.Name == property).DisplayName;
+        var cells = ((Grid)grid.Children[0]).Children;
+        for (var i = 0; i < cells.Count - 1; i += 1 + 1)
+        {
+            if (cells[i] is Label label && label.Text == name)
+            {
+                return cells[i + 1];
+            }
+        }
+
+        throw new ArgumentException($"No row is called {name}.", nameof(property));
+    }
+
+    /// <summary>An object only ever held as an <see cref="object"/>.</summary>
+    /// <param name="Number">Its number.</param>
+    private sealed record Unseen(int Number);
 }

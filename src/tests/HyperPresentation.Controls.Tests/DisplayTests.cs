@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -68,11 +67,11 @@ public sealed class DisplayTests
         var edge = (int)(header.X + first);
         var y = (int)(header.Y + (header.Height / (1 + 1)));
 
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerMoved, edge, y, 0, 0));
+        _ = ElementInput.PointerMoved(host, new(edge, y, PointerButtons.None, KeyModifiers.None));
         var hovered = table.HoverEdge;
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerDown, edge, y, (uint)PointerButtons.Left, 0));
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerMoved, edge + Drag, y, 0, 0));
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerUp, edge + Drag, y, (uint)PointerButtons.Left, 0));
+        _ = ElementInput.PointerDown(host, new(edge, y, PointerButtons.Left, KeyModifiers.None));
+        _ = ElementInput.PointerMoved(host, new(edge + Drag, y, PointerButtons.None, KeyModifiers.None));
+        _ = ElementInput.PointerUp(host, new(edge + Drag, y, PointerButtons.Left, KeyModifiers.None));
         var after = ElementRows.Widths(look, table);
 
         await Assert.That(hovered).IsEqualTo(0);

@@ -7,6 +7,8 @@
     <PackageReference Include="CsCheck" />
     <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
     <Compile Include="..\Shared\LibCEnvironment.cs" Link="Shared\LibCEnvironment.cs" />
+    <Compile Include="..\Shared\WindowLog.cs" Link="Shared\WindowLog.cs" />
+    <Compile Include="..\Shared\WindowReport.cs" Link="Shared\WindowReport.cs" />
     <Compile Include="..\Shared\DesktopSessionVariable.cs" Link="Shared\DesktopSessionVariable.cs" />
     <Compile Include="..\Shared\DesktopSessionChange.cs" Link="Shared\DesktopSessionChange.cs" />
     <Compile Include="..\Shared\DesktopSessionGuard.cs" Link="Shared\DesktopSessionGuard.cs" />

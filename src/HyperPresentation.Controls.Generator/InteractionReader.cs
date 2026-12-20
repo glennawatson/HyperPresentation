@@ -58,7 +58,10 @@ internal static class InteractionReader
     private const string MethodKey = "method";
 
     /// <summary>Makes a signal of one value.</summary>
-    private const string Return = "global::ReactiveUI.Primitives.Signals.Signal.Return";
+    private const string Return = "new global::ReactiveUI.Primitives.Advanced.ImmediateReturnSignal";
+
+    /// <summary>The signal that gives <see langword="true"/> once.</summary>
+    private const string ReturnTrue = "global::ReactiveUI.Primitives.Advanced.ImmutableReturnTrueSignal.Instance";
 
     /// <summary>The interaction member that names a view model to build from the input and show.</summary>
     private const string DialogModelKey = "viewModel";
@@ -421,8 +424,8 @@ internal static class InteractionReader
         }
 
         return found.ReturnsVoid
-            ? $"{{ {call}; context.SetOutput({output}); return {Return}(true); }}"
-            : $"{{ var answered = {call}; context.SetOutput({output}); return {Return}(answered); }}";
+            ? $"{{ {call}; context.SetOutput({output}); return {ReturnTrue}; }}"
+            : $"{{ var answered = {call}; context.SetOutput({output}); return {Return}<{Names.Annotated(found.ReturnType)}>(answered); }}";
     }
 
     /// <summary>Writes the answer that copies the input to the window's clipboard or pastes the text there.</summary>

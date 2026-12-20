@@ -40,6 +40,15 @@ public sealed class Win32WindowMessageTests
     /// <summary>The WM_KEYDOWN message.</summary>
     private const uint KeyDownMessage = 0x0100;
 
+    /// <summary>The WM_KEYUP message.</summary>
+    private const uint KeyUpMessage = 0x0101;
+
+    /// <summary>The WM_SYSKEYDOWN message.</summary>
+    private const uint SysKeyDownMessage = 0x0104;
+
+    /// <summary>The WM_SYSKEYUP message.</summary>
+    private const uint SysKeyUpMessage = 0x0105;
+
     /// <summary>The WM_CHAR message.</summary>
     private const uint CharacterMessage = 0x0102;
 
@@ -177,9 +186,8 @@ public sealed class Win32WindowMessageTests
     [Test]
     public async Task PointerMessages_BecomePointerEvents()
     {
-        List<WindowEvent> events = [];
         using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
-        using var subscription = window.Events.Subscribe(events.Add);
+        using var events = new WindowLog(window);
         window.Show();
         var position = Pack(PointerX, PointerY);
 
@@ -190,10 +198,10 @@ public sealed class Win32WindowMessageTests
         _ = Send(window, LeftDownMessage, 0, position);
         _ = Send(window, MouseWheelMessage, NotchUp, 0);
 
-        await Assert.That(events.Count(static e => e.Kind == WindowEventKind.PointerMoved)).IsEqualTo(MovesSent);
-        await Assert.That(events.Count(static e => e.Kind == WindowEventKind.PointerLeft)).IsEqualTo(1);
-        await Assert.That(events.Exists(static e => e.Kind == WindowEventKind.PointerDown && e.X == PointerX && e.Y == PointerY && e.Buttons == PointerButtons.Left)).IsTrue();
-        await Assert.That(events.Exists(static e => e.Kind == WindowEventKind.Scrolled && e.Y == WindowEvent.ScrollNotch)).IsTrue();
+        await Assert.That(events.Count(nameof(IPlatformWindow.PointerMoved))).IsEqualTo(MovesSent);
+        await Assert.That(events.Count(nameof(IPlatformWindow.PointerLeft))).IsEqualTo(1);
+        await Assert.That(events.Reports).Contains(new WindowReport(nameof(IPlatformWindow.PointerDown), new PointerInput(PointerX, PointerY, PointerButtons.Left, KeyModifiers.None)));
+        await Assert.That(events.Reports).Contains(new WindowReport(nameof(IPlatformWindow.Scrolled), new ScrollInput(0, 1, KeyModifiers.None)));
     }
 
     /// <summary>Verifies a close sent before anything follows the window, as while it is opening, is reported once something does.</summary>
@@ -201,16 +209,15 @@ public sealed class Win32WindowMessageTests
     [Test]
     public async Task ACloseBeforeAnythingFollows_IsKept()
     {
-        List<WindowEvent> events = [];
         using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
 
         _ = Send(window, CloseMessage, 0, 0);
         window.PumpEvents(0);
-        using var subscription = window.Events.Subscribe(events.Add);
+        using var events = new WindowLog(window);
         window.PumpEvents(0);
         window.PumpEvents(0);
 
-        await Assert.That(events.Count(static e => e.Kind == WindowEventKind.CloseRequested)).IsEqualTo(1);
+        await Assert.That(events.Count(nameof(IPlatformWindow.CloseRequested))).IsEqualTo(1);
     }
 
     /// <summary>Verifies that the input method is answered from the text a window was told about, until typing stops.</summary>
@@ -235,15 +242,19 @@ public sealed class Win32WindowMessageTests
     [Test]
     public async Task KeyMessages_BecomeKeyAndTextEvents()
     {
-        List<WindowEvent> events = [];
         using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
-        using var subscription = window.Events.Subscribe(events.Add);
+        using var events = new WindowLog(window);
 
         _ = Send(window, KeyDownMessage, RightArrow, 0);
+        _ = Send(window, KeyUpMessage, RightArrow, 0);
+        _ = Send(window, SysKeyDownMessage, RightArrow, 0);
+        _ = Send(window, SysKeyUpMessage, RightArrow, 0);
         _ = Send(window, CharacterMessage, 'x', 0);
 
-        await Assert.That(events.Exists(static e => e.Kind == WindowEventKind.KeyDown && e.Key == Key.Right)).IsTrue();
-        await Assert.That(events.Exists(static e => e.Kind == WindowEventKind.TextInput && e.Code == 'x')).IsTrue();
+        WindowReport down = new(nameof(IPlatformWindow.KeyDown), new KeyInput(Key.Right, KeyModifiers.None));
+        WindowReport up = new(nameof(IPlatformWindow.KeyUp), new KeyInput(Key.Right, KeyModifiers.None));
+        WindowReport typed = new(nameof(IPlatformWindow.TextInput), new TypedCharacter(new('x'), KeyModifiers.None));
+        await Assert.That(events.Reports).IsEquivalentTo([down, up, down, up, typed], TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     /// <summary>Verifies that a size message resizes the drawing area, that a minimise does not, and that a window of no size draws nothing.</summary>
@@ -251,9 +262,8 @@ public sealed class Win32WindowMessageTests
     [Test]
     public async Task SizeMessages_ResizeTheDrawingArea()
     {
-        List<WindowEvent> events = [];
         using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
-        using var subscription = window.Events.Subscribe(events.Add);
+        using var events = new WindowLog(window);
 
         _ = Send(window, SizeMessage, 0, Pack(NewWidth, NewHeight));
         var resized = window.ClientSize;
@@ -266,7 +276,7 @@ public sealed class Win32WindowMessageTests
         await Assert.That(resized).IsEqualTo(expected);
         await Assert.That(afterMinimise).IsEqualTo(resized);
         await Assert.That(window.ClientSize.IsEmpty).IsTrue();
-        await Assert.That(events.Count(static e => e.Kind == WindowEventKind.Resized)).IsEqualTo(ResizesSent);
+        await Assert.That(events.Count(nameof(IPlatformWindow.Resized))).IsEqualTo(ResizesSent);
     }
 
     /// <summary>Verifies that a paint message is an exposure, that a close message is a request and leaves the window open, and that the background is left alone.</summary>
@@ -274,9 +284,8 @@ public sealed class Win32WindowMessageTests
     [Test]
     public async Task PaintAndCloseMessages_AreReportedToTheApp()
     {
-        List<WindowEvent> events = [];
         using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
-        using var subscription = window.Events.Subscribe(events.Add);
+        using var events = new WindowLog(window);
         window.Show();
 
         _ = Send(window, PaintMessage, 0, 0);
@@ -284,10 +293,10 @@ public sealed class Win32WindowMessageTests
         var erased = Send(window, EraseBackgroundMessage, 0, 0);
         _ = Send(window, KeyDownMessage, RightArrow, 0);
 
-        await Assert.That(events.Exists(static e => e.Kind == WindowEventKind.Exposed)).IsTrue();
-        await Assert.That(events.Exists(static e => e.Kind == WindowEventKind.CloseRequested)).IsTrue();
+        await Assert.That(events.Count(nameof(IPlatformWindow.Exposed))).IsGreaterThan(0);
+        await Assert.That(events.Count(nameof(IPlatformWindow.CloseRequested))).IsGreaterThan(0);
         await Assert.That(erased).IsEqualTo((nint)1);
-        await Assert.That(events.Exists(static e => e.Kind == WindowEventKind.KeyDown)).IsTrue();
+        await Assert.That(events.Count(nameof(IPlatformWindow.KeyDown))).IsGreaterThan(0);
     }
 
     /// <summary>Verifies that the window sets its own cursor over its client area and leaves the rest to Windows.</summary>
@@ -342,22 +351,21 @@ public sealed class Win32WindowMessageTests
     [Test]
     public async Task DpiChanges_ChangeTheScale()
     {
-        List<WindowEvent> events = [];
         using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
-        using var subscription = window.Events.Subscribe(events.Add);
+        using var events = new WindowLog(window);
         var suggested = GCHandle.Alloc(new[] { SuggestedOffset, SuggestedOffset, SuggestedOffset + SuggestedWidth, SuggestedOffset + SuggestedHeight }, GCHandleType.Pinned);
         try
         {
             _ = Send(window, DpiChangedMessage, HighDpi | (HighDpi << 16), suggested.AddrOfPinnedObject());
             var scaled = window.Scale;
             var scaledSize = window.ClientSize;
-            events.Clear();
+            events.Reports.Clear();
             _ = Send(window, DpiChangedMessage, NormalDpi | (NormalDpi << 16), 0);
 
             await Assert.That(scaled).IsEqualTo(DisplayScale.FromDpi(HighDpi));
             await Assert.That(scaledSize.IsEmpty).IsFalse();
             await Assert.That(window.Scale).IsEqualTo(DisplayScale.FromDpi(NormalDpi));
-            await Assert.That(events.Single().Kind).IsEqualTo(WindowEventKind.Resized);
+            await Assert.That(events.Reports.Single().Name).IsEqualTo(nameof(IPlatformWindow.Resized));
         }
         finally
         {
@@ -374,9 +382,9 @@ public sealed class Win32WindowMessageTests
     public async Task AnAppFailureInAMessage_IsThrownFromThePumpOnce()
     {
         var failure = new InvalidOperationException("The app failed while handling a key.");
-        var observer = new FailingWindowObserver(failure);
+        var observer = new FailingWindowObserver<KeyInput>(failure);
         using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
-        using var subscription = window.Events.Subscribe(observer);
+        using var subscription = window.KeyDown.Subscribe(observer);
 
         _ = Send(window, KeyDownMessage, RightArrow, 0);
         var thrown = Caught(() => window.PumpEvents(0));
@@ -399,7 +407,7 @@ public sealed class Win32WindowMessageTests
         var first = new InvalidOperationException("The first failure.");
         var second = new ArgumentException("The second failure.");
         using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
-        using var subscription = window.Events.Subscribe(new FailingWindowObserver(first, second));
+        using var subscription = window.KeyDown.Subscribe(new FailingWindowObserver<KeyInput>(first, second));
 
         _ = Send(window, KeyDownMessage, RightArrow, 0);
         _ = Send(window, KeyDownMessage, RightArrow, 0);
@@ -416,9 +424,9 @@ public sealed class Win32WindowMessageTests
     public async Task AnAppFailureInAPostedMessage_IsThrownFromTheSamePump()
     {
         var failure = new InvalidOperationException("The app failed while handling a posted key.");
-        var observer = new FailingWindowObserver(failure);
+        var observer = new FailingWindowObserver<KeyInput>(failure);
         using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
-        using var subscription = window.Events.Subscribe(observer);
+        using var subscription = window.KeyDown.Subscribe(observer);
 
         _ = PlatformNative.PostMessage((nint)window.WindowHandle, KeyDownMessage, RightArrow, 0);
         _ = PlatformNative.PostMessage((nint)window.WindowHandle, KeyDownMessage, RightArrow, 0);

@@ -29,7 +29,7 @@ public interface IRowView : IElement
     bool FollowsSelection
     {
         get => RowViewState.FollowsSelection;
-        set => RowViewState.FollowsSelection = value;
+        set => ElementChanges.Value(this, RowViewState.FollowsSelection, value, static (e, v) => e.RowViewState.FollowsSelection = v);
     }
 
     /// <summary>Gets the scroll and pointer state every row view keeps.</summary>

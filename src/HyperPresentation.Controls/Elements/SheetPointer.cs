@@ -14,7 +14,7 @@ namespace HyperPresentation.Controls.Elements;
 /// Takes the pointer on a <see cref="SheetView"/>: the main button drags a scroll bar, moves the sheets or chooses a span over them,
 /// the middle button and Space held always move the sheets, and a press let go in place is a click that knows how often it repeats.
 /// </summary>
-internal static class SheetPointer
+public static class SheetPointer
 {
     /// <summary>How far, in device pixels, the pointer may move between press and release for a click.</summary>
     private const double ClickSlop = 4;
@@ -26,7 +26,7 @@ internal static class SheetPointer
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
     /// <returns>The shape.</returns>
-    internal static PointerCursor CursorOf(ElementHost host, SheetView view)
+    public static PointerCursor CursorOf(ElementHost host, SheetView view)
     {
         var dragging = view.Dragging;
         var isFree = dragging == SheetDrag.None;
@@ -41,12 +41,12 @@ internal static class SheetPointer
     /// <summary>Starts a drag of a scroll bar or of the sheets, or gives the press to the overlay.</summary>
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
-    /// <param name="windowEvent">The press.</param>
+    /// <param name="pointer">The press.</param>
     /// <returns><see langword="true"/> when the view used it.</returns>
-    internal static bool Press(ElementHost host, SheetView view, in WindowEvent windowEvent)
+    public static bool Press(ElementHost host, SheetView view, in PointerInput pointer)
     {
-        var x = windowEvent.X;
-        var y = windowEvent.Y;
+        var x = pointer.X;
+        var y = pointer.Y;
         var look = host.Look;
         var down = ElementSheets.BarDown(look, view);
         var across = ElementSheets.BarAcross(look, view);
@@ -69,7 +69,7 @@ internal static class SheetPointer
         }
         else
         {
-            StartOnSheets(host, view, windowEvent);
+            StartOnSheets(host, view, in pointer);
         }
 
         view.DragX = x;
@@ -84,29 +84,29 @@ internal static class SheetPointer
     /// <summary>Follows a drag of a scroll bar or the sheets, or offers the move to the overlay and signals the point under it.</summary>
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
-    /// <param name="windowEvent">The move.</param>
+    /// <param name="pointer">The move.</param>
     /// <returns><see langword="true"/> while the view drags; a move it only watches still reaches the tree.</returns>
-    internal static bool Move(ElementHost host, SheetView view, in WindowEvent windowEvent)
+    public static bool Move(ElementHost host, SheetView view, in PointerInput pointer)
     {
         var look = host.Look;
         var layout = view.Layout;
         var bounds = view.Bounds;
 
         // The tree hears no move the view uses, so the view keeps where the pointer is.
-        host.PointerAt = new(windowEvent.X, windowEvent.Y, 0, 0);
+        host.PointerAt = new(pointer.X, pointer.Y, 0, 0);
         switch (view.Dragging)
         {
             case SheetDrag.Sheets or SheetDrag.Grab:
             {
-                view.ScrollX = view.DragScrollX - (windowEvent.X - view.DragX);
-                view.ScrollY = view.DragScrollY - (windowEvent.Y - view.DragY);
+                view.ScrollX = view.DragScrollX - (pointer.X - view.DragX);
+                view.ScrollY = view.DragScrollY - (pointer.Y - view.DragY);
                 ElementSheets.Moved(view);
                 return true;
             }
 
             case SheetDrag.Choose:
             {
-                view.Chose(new(view.ChooseStart, ElementSheets.PointNear(view, windowEvent.X, windowEvent.Y), false));
+                view.Chose(new(view.ChooseStart, ElementSheets.PointNear(view, pointer.X, pointer.Y), false));
 
                 // A pointer held outside the view scrolls it from frame to frame, so it needs one.
                 view.Invalidate(false);
@@ -118,7 +118,7 @@ internal static class SheetPointer
                 var bar = ElementSheets.BarDown(look, view);
                 var thumb = Thumb(look, view, bar, SheetDrag.Down);
                 var travel = Math.Max(1, bar.Height - thumb.Height);
-                view.ScrollY = view.DragScrollY + ((windowEvent.Y - view.DragY) * (layout.ExtentHeight - bounds.Height) / travel);
+                view.ScrollY = view.DragScrollY + ((pointer.Y - view.DragY) * (layout.ExtentHeight - bounds.Height) / travel);
                 ElementSheets.Moved(view);
                 return true;
             }
@@ -128,15 +128,15 @@ internal static class SheetPointer
                 var bar = ElementSheets.BarAcross(look, view);
                 var thumb = Thumb(look, view, bar, SheetDrag.Across);
                 var travel = Math.Max(1, bar.Width - thumb.Width);
-                view.ScrollX = view.DragScrollX + ((windowEvent.X - view.DragX) * (layout.ExtentWidth - bounds.Width) / travel);
+                view.ScrollX = view.DragScrollX + ((pointer.X - view.DragX) * (layout.ExtentWidth - bounds.Width) / travel);
                 ElementSheets.Moved(view);
                 return true;
             }
 
             default:
             {
-                var at = ElementSheets.PointAt(view, windowEvent.X, windowEvent.Y) with { Held = windowEvent.Held };
-                if (view.Overlay?.Handle(windowEvent, at) != true)
+                var at = ElementSheets.PointAt(view, pointer.X, pointer.Y) with { Held = pointer.Held };
+                if (view.Overlay?.PointerMoved(in pointer, at) != true)
                 {
                     view.HoverOver(at);
                 }
@@ -149,9 +149,9 @@ internal static class SheetPointer
     /// <summary>Ends a drag, or gives the release to the overlay.</summary>
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
-    /// <param name="windowEvent">The release.</param>
+    /// <param name="pointer">The release.</param>
     /// <returns><see langword="true"/> when the view used it.</returns>
-    internal static bool Release(ElementHost host, SheetView view, in WindowEvent windowEvent)
+    public static bool Release(ElementHost host, SheetView view, in PointerInput pointer)
     {
         if (host.Pressed == view)
         {
@@ -160,13 +160,13 @@ internal static class SheetPointer
 
         if (view.Dragging == SheetDrag.None)
         {
-            _ = view.Overlay?.Handle(windowEvent, ElementSheets.PointAt(view, windowEvent.X, windowEvent.Y));
+            view.Overlay?.PointerUp(in pointer, ElementSheets.PointAt(view, pointer.X, pointer.Y));
             return true;
         }
 
         // A drag of or over the sheets that never left the press is a click on the point under it; a drag that chose ends its span.
         var dragged = view.Dragging;
-        var isStill = Math.Abs(windowEvent.X - view.DragX) <= ClickSlop && Math.Abs(windowEvent.Y - view.DragY) <= ClickSlop;
+        var isStill = Math.Abs(pointer.X - view.DragX) <= ClickSlop && Math.Abs(pointer.Y - view.DragY) <= ClickSlop;
         view.Dragging = SheetDrag.None;
 
         // A press after a drag starts a new count, so it is never taken for a double click.
@@ -174,70 +174,66 @@ internal static class SheetPointer
         view.Invalidate(false);
         if (isStill && dragged is SheetDrag.Sheets or SheetDrag.Choose)
         {
-            view.Clicked(Pressed(view, ElementSheets.PointAt(view, windowEvent.X, windowEvent.Y)));
+            view.Clicked(Pressed(view, ElementSheets.PointAt(view, pointer.X, pointer.Y)));
         }
         else if (dragged == SheetDrag.Choose)
         {
-            view.Chose(new(view.ChooseStart, ElementSheets.PointNear(view, windowEvent.X, windowEvent.Y), true));
+            view.Chose(new(view.ChooseStart, ElementSheets.PointNear(view, pointer.X, pointer.Y), true));
         }
 
         return true;
     }
 
-    /// <summary>
-    /// Takes Space while a drag with the main button chooses: held, it makes the drag move the sheets, and let go without one it scrolls a
-    /// view's height on, or back with Shift.
-    /// </summary>
-    /// <param name="host">The host.</param>
+    /// <summary>Takes Space going down while a drag with the main button chooses: held, it makes the drag move the sheets.</summary>
     /// <param name="view">The view.</param>
-    /// <param name="windowEvent">The key event.</param>
+    /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was taken.</returns>
-    internal static bool Space(ElementHost host, SheetView view, in WindowEvent windowEvent)
+    public static bool SpaceDown(SheetView view, in KeyInput key)
     {
-        if (windowEvent.Key != Key.Space)
+        if (key.Key != Key.Space || view.PointerMode != SheetPointerMode.Choose || (key.Held & KeyModifiers.Control) != 0)
         {
             return false;
         }
 
-        if (windowEvent.Kind == WindowEventKind.KeyDown)
-        {
-            if (view.PointerMode != SheetPointerMode.Choose || (windowEvent.Held & KeyModifiers.Control) != 0)
-            {
-                return false;
-            }
+        view.IsSpaceUsed &= view.IsSpaceHeld;
+        view.IsSpaceHeld = true;
+        view.Invalidate(false);
+        return true;
+    }
 
-            view.IsSpaceUsed &= view.IsSpaceHeld;
-            view.IsSpaceHeld = true;
-            view.Invalidate(false);
-            return true;
-        }
-
-        if (!view.IsSpaceHeld)
+    /// <summary>Takes Space coming up: let go without a drag, it scrolls a view's height on, or back with Shift.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was taken.</returns>
+    public static bool SpaceUp(ElementHost host, SheetView view, in KeyInput key)
+    {
+        if (key.Key != Key.Space || !view.IsSpaceHeld)
         {
             return false;
         }
 
         view.IsSpaceHeld = false;
         view.Invalidate(false);
-        return view.IsSpaceUsed || ElementSheets.Key(host, view, Key.Space, windowEvent.Held);
+        return view.IsSpaceUsed || ElementSheets.Key(host, view, Key.Space, key.Held);
     }
 
     /// <summary>Starts a drag on the sheets: a grab, or what the overlay or the pointer mode makes of the main button.</summary>
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
-    /// <param name="windowEvent">The press.</param>
-    private static void StartOnSheets(ElementHost host, SheetView view, in WindowEvent windowEvent)
+    /// <param name="pointer">The press.</param>
+    private static void StartOnSheets(ElementHost host, SheetView view, in PointerInput pointer)
     {
-        if (view.IsSpaceHeld || (windowEvent.Buttons & PointerButtons.Middle) != 0)
+        if (view.IsSpaceHeld || (pointer.Buttons & PointerButtons.Middle) != 0)
         {
             view.IsSpaceUsed = true;
             view.Dragging = SheetDrag.Grab;
             return;
         }
 
-        view.LastPress = Next(host, view.LastPress, windowEvent);
-        var at = Pressed(view, ElementSheets.PointAt(view, windowEvent.X, windowEvent.Y));
-        if (view.Overlay?.Handle(windowEvent, at) == true)
+        view.LastPress = Next(host, view.LastPress, in pointer);
+        var at = Pressed(view, ElementSheets.PointAt(view, pointer.X, pointer.Y));
+        if (view.Overlay?.PointerDown(in pointer, at) == true)
         {
             return;
         }
@@ -250,16 +246,16 @@ internal static class SheetPointer
     /// <summary>Gets the press after another, counted with it when it comes soon enough in the same place.</summary>
     /// <param name="host">The host, whose clock times it.</param>
     /// <param name="last">The press before, or the default for none.</param>
-    /// <param name="windowEvent">The press event.</param>
+    /// <param name="pointer">The press event.</param>
     /// <returns>The press.</returns>
-    private static SheetPress Next(ElementHost host, in SheetPress last, in WindowEvent windowEvent)
+    private static SheetPress Next(ElementHost host, in SheetPress last, in PointerInput pointer)
     {
         var now = host.Time.GetTimestamp();
         var isRepeat = last.At != 0
             && host.Time.GetElapsedTime(last.At, now) <= RepeatTime
-            && Math.Abs(windowEvent.X - last.X) <= ClickSlop
-            && Math.Abs(windowEvent.Y - last.Y) <= ClickSlop;
-        return new(now, windowEvent.X, windowEvent.Y, isRepeat ? last.Repeats + 1 : 0, windowEvent.Held);
+            && Math.Abs(pointer.X - last.X) <= ClickSlop
+            && Math.Abs(pointer.Y - last.Y) <= ClickSlop;
+        return new(now, pointer.X, pointer.Y, isRepeat ? last.Repeats + 1 : 0, pointer.Held);
     }
 
     /// <summary>Gives a point the repeats and the keys of the press that made it.</summary>

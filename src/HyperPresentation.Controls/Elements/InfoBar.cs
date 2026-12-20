@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -65,9 +67,6 @@ public sealed partial class InfoBar : IGenerated, IHorizontal
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _closed.OnCompleted();
-        _closed.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _closed.CompleteAndDispose();
 }

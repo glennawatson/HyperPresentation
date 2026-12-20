@@ -4,7 +4,9 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Blocks;
+using HyperPresentation.Shared;
 using HyperPresentation.Text;
 using ReactiveUI.Primitives.Signals;
 
@@ -96,9 +98,10 @@ public sealed partial class RichLabel : IGenerated
         get;
         set
         {
-            field = value ?? [];
-            SortedHighlights = BlockHighlights.Sorted(field);
+            var highlights = value ?? [];
+            SortedHighlights = BlockHighlights.Sorted(highlights);
             Invalidate(false);
+            _ = SetValue(ref field, highlights);
         }
     } = [];
 
@@ -171,9 +174,6 @@ public sealed partial class RichLabel : IGenerated
     }
 
     /// <summary>Completes the element's signals once it is disposed.</summary>
-    private void Release()
-    {
-        _linkActivated.OnCompleted();
-        _linkActivated.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _linkActivated.CompleteAndDispose();
 }

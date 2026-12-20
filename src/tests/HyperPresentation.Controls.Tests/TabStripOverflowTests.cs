@@ -6,7 +6,6 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -61,8 +60,8 @@ public sealed class TabStripOverflowTests
         var strip = TabStrip.Bounds(driver.Host.Look, tabs);
         _ = driver.Move(strip.X + 1, strip.Y + 1);
 
-        var atStart = TabStrip.Wheel(driver.Host, new(WindowEventKind.Scrolled, 0, WindowEvent.ScrollNotch, 0, 0));
-        var sideways = TabStrip.Wheel(driver.Host, new(WindowEventKind.Scrolled, -WindowEvent.ScrollNotch, 0, 0, 0));
+        var atStart = TabStrip.Wheel(driver.Host, new(0, 1, KeyModifiers.None));
+        var sideways = TabStrip.Wheel(driver.Host, new(-1, 0, KeyModifiers.None));
 
         await Assert.That(atStart).IsFalse();
         await Assert.That(sideways).IsTrue();

@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HyperPresentation.Controls.Elements;
 
-/// <summary>Applies changes to an element's settings: asks its window for a new frame or new layout when a value changes.</summary>
+/// <summary>Applies changes to an element's settings: when a value changes, asks its window for a new frame or new layout, then reports the change.</summary>
 public static class ElementChanges
 {
     /// <summary>Asks the host of an element's tree for a new frame, and new layout when <paramref name="layout"/> is set.</summary>
@@ -40,75 +40,117 @@ public static class ElementChanges
         return top.ElementState.Host;
     }
 
-    /// <summary>Gives the value to store for a setting that changes only how an element looks, asking for a new frame when it changed.</summary>
+    /// <summary>Stores a setting that changes only how an element looks. When it changed, asks for a new frame and reports it.</summary>
+    /// <typeparam name="TElement">The element's type.</typeparam>
     /// <typeparam name="T">The setting's type.</typeparam>
     /// <param name="element">The element.</param>
     /// <param name="current">The value stored now.</param>
     /// <param name="value">The new value.</param>
-    /// <returns>The value to store, which is always <paramref name="value"/>.</returns>
-    public static T Paint<T>(IElement element, T current, T value)
+    /// <param name="store">Stores the value in the element; pass a <see langword="static"/> lambda.</param>
+    /// <param name="propertyName">The setting's name, which the compiler fills in inside its setter.</param>
+    public static void Paint<TElement, T>(TElement element, T current, T value, Action<TElement, T> store, [CallerMemberName] string propertyName = "")
+        where TElement : IElement
     {
-        _ = Changed(element, current, value, false);
-        return value;
+        ArgumentNullException.ThrowIfNull(store);
+        var changed = Changed(element, current, value, false);
+        store(element, value);
+        _ = Report(element, changed, propertyName);
     }
 
-    /// <summary>Gives the value to store for a setting that can move or resize elements, asking for new layout when it changed.</summary>
+    /// <summary>Stores a setting that can move or resize elements. When it changed, asks for new layout and reports it.</summary>
+    /// <typeparam name="TElement">The element's type.</typeparam>
     /// <typeparam name="T">The setting's type.</typeparam>
     /// <param name="element">The element.</param>
     /// <param name="current">The value stored now.</param>
     /// <param name="value">The new value.</param>
-    /// <returns>The value to store, which is always <paramref name="value"/>.</returns>
-    public static T Layout<T>(IElement element, T current, T value)
+    /// <param name="store">Stores the value in the element; pass a <see langword="static"/> lambda.</param>
+    /// <param name="propertyName">The setting's name, which the compiler fills in inside its setter.</param>
+    public static void Layout<TElement, T>(TElement element, T current, T value, Action<TElement, T> store, [CallerMemberName] string propertyName = "")
+        where TElement : IElement
     {
-        _ = Changed(element, current, value, true);
-        return value;
+        ArgumentNullException.ThrowIfNull(store);
+        var changed = Changed(element, current, value, true);
+        store(element, value);
+        _ = Report(element, changed, propertyName);
+    }
+
+    /// <summary>Stores a setting that changes neither how an element looks nor where it is, and reports it when it changed.</summary>
+    /// <typeparam name="TElement">The element's type.</typeparam>
+    /// <typeparam name="T">The setting's type.</typeparam>
+    /// <param name="element">The element.</param>
+    /// <param name="current">The value stored now.</param>
+    /// <param name="value">The new value.</param>
+    /// <param name="store">Stores the value in the element; pass a <see langword="static"/> lambda.</param>
+    /// <param name="propertyName">The setting's name, which the compiler fills in inside its setter.</param>
+    public static void Value<TElement, T>(TElement element, T current, T value, Action<TElement, T> store, [CallerMemberName] string propertyName = "")
+        where TElement : IElement
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        store(element, value);
+        _ = Report(element, !EqualityComparer<T>.Default.Equals(current, value), propertyName);
     }
 
     /// <summary>
-    /// Gives the value to store for an element's visibility, asking for new layout when it changed and loading or letting go of the icons of
-    /// the screens in the element: a screen that is hidden holds nothing, and holds its icons again when it is shown.
+    /// Stores an element's visibility. When it changed, asks for new layout, loads or lets go of the icons of the screens in the element,
+    /// and reports it: a screen that is hidden holds nothing, and holds its icons again when it is shown.
     /// </summary>
     /// <param name="element">The element.</param>
-    /// <param name="current">The value stored now.</param>
     /// <param name="value">The new value.</param>
-    /// <returns>The value to store, which is always <paramref name="value"/>.</returns>
-    public static bool Visibility(IElement element, bool current, bool value)
+    public static void Visibility(IElement element, bool value)
     {
-        if (Changed(element, current, value, true))
+        ArgumentNullException.ThrowIfNull(element);
+        if (!Changed(element, element.ElementState.IsVisible, value, true))
         {
-            // The setting is stored before the icons follow it, so they see what the element now is.
-            element.ElementState.IsVisible = value;
-            ScreenIcons.VisibilityChanged(element);
-            ShownFocus.Follow(element);
+            return;
         }
 
-        return value;
+        // The setting is stored before the icons follow it, so they see what the element now is.
+        element.ElementState.IsVisible = value;
+        ScreenIcons.VisibilityChanged(element);
+        ShownFocus.Follow(element);
+        _ = Report(element, true, nameof(IElement.IsVisible));
     }
 
-    /// <summary>Sets a field and asks for a new frame when it changed.</summary>
+    /// <summary>Sets a field. When it changed, asks for a new frame and reports it.</summary>
     /// <typeparam name="T">The field's type.</typeparam>
     /// <param name="element">The element that owns the field.</param>
     /// <param name="field">The field.</param>
     /// <param name="value">The new value.</param>
+    /// <param name="propertyName">The name of the property that shows the field, which the compiler fills in inside its setter.</param>
     /// <returns><see langword="true"/> when the value changed.</returns>
-    public static bool SetPaint<T>(IElement element, ref T field, T value)
+    public static bool SetPaint<T>(IElement element, ref T field, T value, [CallerMemberName] string propertyName = "")
     {
         var changed = Changed(element, field, value, false);
         field = value;
-        return changed;
+        return Report(element, changed, propertyName);
     }
 
-    /// <summary>Sets a field and asks for new layout when it changed.</summary>
+    /// <summary>Sets a field. When it changed, asks for new layout and reports it.</summary>
     /// <typeparam name="T">The field's type.</typeparam>
     /// <param name="element">The element that owns the field.</param>
     /// <param name="field">The field.</param>
     /// <param name="value">The new value.</param>
+    /// <param name="propertyName">The name of the property that shows the field, which the compiler fills in inside its setter.</param>
     /// <returns><see langword="true"/> when the value changed.</returns>
-    public static bool SetLayout<T>(IElement element, ref T field, T value)
+    public static bool SetLayout<T>(IElement element, ref T field, T value, [CallerMemberName] string propertyName = "")
     {
         var changed = Changed(element, field, value, true);
         field = value;
-        return changed;
+        return Report(element, changed, propertyName);
+    }
+
+    /// <summary>Sets a field that changes neither how the element looks nor where it is, and reports it when it changed.</summary>
+    /// <typeparam name="T">The field's type.</typeparam>
+    /// <param name="element">The element that owns the field.</param>
+    /// <param name="field">The field.</param>
+    /// <param name="value">The new value.</param>
+    /// <param name="propertyName">The name of the property that shows the field, which the compiler fills in inside its setter.</param>
+    /// <returns><see langword="true"/> when the value changed.</returns>
+    public static bool SetValue<T>(IElement element, ref T field, T value, [CallerMemberName] string propertyName = "")
+    {
+        var changed = !EqualityComparer<T>.Default.Equals(field, value);
+        field = value;
+        return Report(element, changed, propertyName);
     }
 
     /// <summary>
@@ -158,5 +200,20 @@ public static class ElementChanges
 
         Invalidate(element, layout);
         return true;
+    }
+
+    /// <summary>Reports a setting that changed, once its new value is stored.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="changed">Whether it changed.</param>
+    /// <param name="propertyName">The setting's name.</param>
+    /// <returns><paramref name="changed"/>.</returns>
+    private static bool Report(IElement element, bool changed, string propertyName)
+    {
+        if (changed)
+        {
+            element.ElementState.RaisePropertyChanged(element, propertyName);
+        }
+
+        return changed;
     }
 }

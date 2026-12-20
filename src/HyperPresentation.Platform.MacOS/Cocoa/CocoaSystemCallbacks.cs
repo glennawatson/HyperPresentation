@@ -7,7 +7,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using HyperPresentation.Rendering.Metal.ObjectiveC;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
@@ -42,7 +41,7 @@ internal static unsafe class CocoaSystemCallbacks
     [UnmanagedCallersOnly]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void WillSleep(nint observer, nint selector, nint notification) =>
-        Run(observer, selector, notification, static monitor => monitor.Raise(SystemNoticeKind.Suspending));
+        Run(observer, selector, notification, static monitor => monitor.Suspend());
 
     /// <summary>The body of the wake notification.</summary>
     /// <param name="observer">The observer object.</param>
@@ -51,7 +50,7 @@ internal static unsafe class CocoaSystemCallbacks
     [UnmanagedCallersOnly]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void DidWake(nint observer, nint selector, nint notification) =>
-        Run(observer, selector, notification, static monitor => monitor.Raise(SystemNoticeKind.Resumed));
+        Run(observer, selector, notification, static monitor => monitor.Resume());
 
     /// <summary>The body of the power off notification, which cannot be refused.</summary>
     /// <param name="observer">The observer object.</param>
@@ -60,7 +59,7 @@ internal static unsafe class CocoaSystemCallbacks
     [UnmanagedCallersOnly]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void WillPowerOff(nint observer, nint selector, nint notification) =>
-        Run(observer, selector, notification, static monitor => monitor.Raise(SystemNoticeKind.SessionEnding));
+        Run(observer, selector, notification, static monitor => monitor.EndSession());
 
     /// <summary>The body of the screen parameters notification.</summary>
     /// <param name="observer">The observer object.</param>

@@ -30,7 +30,13 @@ internal static class ElementModels
         }
 
         var space = symbol.ContainingNamespace;
-        return new(space.IsGlobalNamespace ? string.Empty : space.ToDisplayString(), symbol.Name, GeneratedShapes.ElementShapeOf(code), GeneratedShapes.OrientationOf(code), Uses(declaration));
+        return new(
+            space.IsGlobalNamespace ? string.Empty : space.ToDisplayString(),
+            symbol.Name,
+            GeneratedShapes.ElementShapeOf(code),
+            GeneratedShapes.OrientationOf(code),
+            Uses(declaration),
+            ObservableWriter.Members(symbol));
     }
 
     /// <summary>Finds what a class's own code declares and calls.</summary>
@@ -46,6 +52,7 @@ internal static class ElementModels
 
         var paint = false;
         var layout = false;
+        var value = false;
         foreach (var node in declaration.DescendantNodes())
         {
             if (node is not InvocationExpressionSyntax { Expression: IdentifierNameSyntax name })
@@ -55,9 +62,10 @@ internal static class ElementModels
 
             paint |= name.Identifier.Text == "SetPaint";
             layout |= name.Identifier.Text == "SetLayout";
+            value |= name.Identifier.Text == "SetValue";
         }
 
-        return new(release, paint, layout, declaration.Modifiers.Any(SyntaxKind.SealedKeyword));
+        return new(release, paint, layout, value, declaration.Modifiers.Any(SyntaxKind.SealedKeyword));
     }
 
     /// <summary>Names the generated file after the class's full name, so classes of one name in two namespaces do not clash.</summary>

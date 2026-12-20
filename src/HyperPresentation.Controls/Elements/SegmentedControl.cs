@@ -4,6 +4,8 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -45,7 +47,7 @@ public sealed partial class SegmentedControl : IKeyboardElement, IGenerated
     /// <param name="index">The segment.</param>
     public void Choose(int index)
     {
-        if (!IsEnabled || index < 0 || index >= Items.Count || !SetPaint(ref _selectedIndex, index))
+        if (!IsEnabled || index < 0 || index >= Items.Count || !SetPaint(ref _selectedIndex, index, nameof(SelectedIndex)))
         {
             return;
         }
@@ -54,9 +56,6 @@ public sealed partial class SegmentedControl : IKeyboardElement, IGenerated
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _selectionChanged.CompleteAndDispose();
 }

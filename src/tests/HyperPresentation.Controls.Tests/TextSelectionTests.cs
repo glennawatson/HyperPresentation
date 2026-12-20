@@ -6,7 +6,6 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using static HyperPresentation.Controls.Tests.WindowInput;
 
 namespace HyperPresentation.Controls.Tests;
@@ -92,9 +91,9 @@ public sealed class TextSelectionTests
         var left = (int)field.Bounds.X + 1;
         var right = (int)field.Bounds.Right - 1;
 
-        window.Raise(new(WindowEventKind.PointerDown, left, y, (uint)PointerButtons.Left, 0));
-        window.Raise(new(WindowEventKind.PointerMoved, right, y, 0, 0));
-        window.Raise(new(WindowEventKind.PointerUp, right, y, (uint)PointerButtons.Left, 0));
+        window.PointerDown.OnNext(new(left, y, PointerButtons.Left, KeyModifiers.None));
+        window.PointerMoved.OnNext(new(right, y, PointerButtons.None, KeyModifiers.None));
+        window.PointerUp.OnNext(new(right, y, PointerButtons.Left, KeyModifiers.None));
         var selected = field.SelectedText;
         Press(window, Key.Back, KeyModifiers.None);
 
@@ -114,7 +113,7 @@ public sealed class TextSelectionTests
 
         // These tests move by word with Control, as Windows and Linux do; the conventions tests cover Option and Command on macOS.
         ui.Host.Conventions = InputConventions.Windows;
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
         ui.Host.Focus(field);
         return ui;
     }

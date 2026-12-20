@@ -7,7 +7,7 @@ namespace HyperPresentation.Rendering.Vulkan;
 /// <summary>Releases a tile's image once nothing draws it.</summary>
 internal static class VulkanTileRelease
 {
-    /// <summary>Puts GPU objects taken from the tile on their backend\x27s retired queue. Each was taken by an exchange, so it goes once.</summary>
+    /// <summary>Puts GPU objects taken from the tile on their backend's retired queue. Each was taken by an exchange, so it goes once.</summary>
     /// <param name="resources">The objects, or <see langword="null"/>.</param>
     internal static void Retire(TileResources? resources)
     {

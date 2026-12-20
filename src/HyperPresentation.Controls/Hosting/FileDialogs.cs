@@ -7,8 +7,8 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Disposables;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Hosting;
 
@@ -50,7 +50,7 @@ public static class FileDialogs
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(request);
-        return Signal.CreateWithState<string[], DrawnFile>(new(host, request), static (shown, observer) => shown.Open(observer));
+        return new CreateSignal<string[], DrawnFile>(new(host, request), static (shown, observer) => shown.Open(observer));
     }
 
     /// <summary>The controls and mutable folder listing of one open drawn file chooser.</summary>

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Platform.MacOS.Cocoa;
+using HyperPresentation.Testing;
 using HyperPresentation.Testing.Cocoa;
 using HyperPresentation.Windowing.Windows;
 
@@ -19,7 +20,7 @@ internal static class LifecycleChecks
     /// <param name="window">The window, shown.</param>
     /// <param name="log">The events the window reports.</param>
     /// <returns><see langword="true"/> when the close was reported once.</returns>
-    internal static bool Hidden(TextWriter report, CocoaWindow window, WindowEventLog log) =>
+    internal static bool Hidden(TextWriter report, CocoaWindow window, WindowLog log) =>
         CheckReport.Step(report, "user close", new HiddenState(window, log), Hide);
 
     /// <summary>Kills the window's backend and checks the next pump replaces it.</summary>
@@ -39,14 +40,14 @@ internal static class LifecycleChecks
     /// <returns><see langword="true"/> when the close was reported.</returns>
     private static bool Hide(HiddenState state)
     {
-        state.Log.Events.Clear();
+        state.Log.Reports.Clear();
         NSApplication.SharedApplication.WindowWithWindowNumber((nint)state.Window.NativeHandle)!.OrderOut();
         state.Window.PumpEvents(PumpMilliseconds);
         state.Window.PumpEvents(PumpMilliseconds);
-        return state.Log.Count(WindowEventKind.CloseRequested) == 1;
+        return state.Log.Count(nameof(IPlatformWindow.CloseRequested)) == 1;
     }
 
-    /// <summary>Disposes the window\x27s backend and pumps once.</summary>
+    /// <summary>Disposes the window's backend and pumps once.</summary>
     /// <param name="window">The window.</param>
     /// <returns><see langword="true"/> when a live backend of the same kind took its place.</returns>
     private static bool ReplaceDeadBackend(CocoaWindow window)
@@ -73,5 +74,5 @@ internal static class LifecycleChecks
     /// <summary>What the close step shares.</summary>
     /// <param name="Window">The window.</param>
     /// <param name="Log">The events the window reports.</param>
-    private sealed record HiddenState(CocoaWindow Window, WindowEventLog Log);
+    private sealed record HiddenState(CocoaWindow Window, WindowLog Log);
 }

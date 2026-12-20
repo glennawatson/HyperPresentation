@@ -40,7 +40,7 @@ public static class MacOSPlatform
     /// <summary>
     /// Gets the files and links macOS asks the app to open: from Finder, the Dock icon, the <c>open</c> command and other apps. Each batch
     /// holds the path of each file and the text of each link, as launch arguments do, so <c>Activation.Parse</c> reads them. A batch that
-    /// arrived before the first subscriber is given to it. The app's Info.plist must declare the document and link types, which
+    /// arrived before a subscriber is given to it. The app's Info.plist must declare the document and link types, which
     /// <c>HyperPresentation.Icons.Baking</c> writes from the app description.
     /// </summary>
     /// <returns>The batches, which come on the main thread. It tells nothing when the app set a delegate of its own.</returns>

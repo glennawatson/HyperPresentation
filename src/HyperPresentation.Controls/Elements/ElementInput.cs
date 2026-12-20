@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using System.Text;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
@@ -29,14 +28,204 @@ public static class ElementInput
     /// <summary>The delete control character.</summary>
     private const uint DeleteCharacter = 0x7F;
 
-    /// <summary>Routes one window event.</summary>
+    /// <summary>Handles a key going down, after the host's key bindings have turned a rebound key into the one the controls know.</summary>
     /// <param name="host">The host.</param>
-    /// <param name="windowEvent">The event.</param>
-    /// <returns><see langword="true"/> when the tree used the event.</returns>
-    public static bool Handle(ElementHost host, in WindowEvent windowEvent)
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the tree used the key.</returns>
+    public static bool KeyDown(ElementHost host, in KeyInput key)
     {
         ArgumentNullException.ThrowIfNull(host);
-        return windowEvent.Kind == WindowEventKind.KeyDown ? ElementKeyBindings.Handle(host, in windowEvent) : Route(host, in windowEvent);
+        return ElementKeyBindings.KeyDown(host, in key);
+    }
+
+    /// <summary>Handles a key coming up.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the tree used the key.</returns>
+    public static bool KeyUp(ElementHost host, in KeyInput key)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        if (ElementCanvases.KeyUp(host, in key) || ElementSheets.KeyUp(host, in key))
+        {
+            return true;
+        }
+
+        ElementAccessKeys.KeyUp(host, key.Held);
+        return false;
+    }
+
+    /// <summary>Handles a typed character.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="typed">The character.</param>
+    /// <returns><see langword="true"/> when the tree used it.</returns>
+    public static bool TextInput(ElementHost host, in TypedCharacter typed)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        if (ElementCanvases.TextInput(host, in typed) || host.IsMenuOpen)
+        {
+            return true;
+        }
+
+        var code = (uint)typed.Character.Value;
+        return host.OpenList is { } combo ? ElementDropDowns.Type(host, combo, code) : Insert(host, code);
+    }
+
+    /// <summary>Handles the pointer moving.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="pointer">The pointer.</param>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    public static bool PointerMoved(ElementHost host, in PointerInput pointer)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        if (ElementToasts.PointerMoved(host, pointer.X, pointer.Y))
+        {
+            return true;
+        }
+
+        ElementCanvases.PointerMoved(host, in pointer);
+        if (ElementSheets.PointerMoved(host, in pointer))
+        {
+            return true;
+        }
+
+        if (host.IsMenuOpen)
+        {
+            return ElementMenus.PointerMoved(host, pointer.X, pointer.Y);
+        }
+
+        return host.OpenList is { } combo ? ElementDropDowns.PointerMoved(host, combo, pointer.X, pointer.Y) : MoveOver(host, pointer.X, pointer.Y);
+    }
+
+    /// <summary>Handles a button going down.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="pointer">The pointer.</param>
+    /// <returns><see langword="true"/> when the tree used the press.</returns>
+    public static bool PointerDown(ElementHost host, in PointerInput pointer)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        if (ElementToasts.PointerDown(host, in pointer) || ElementCanvases.PointerDown(host, in pointer) || ElementSheets.PointerDown(host, in pointer))
+        {
+            return true;
+        }
+
+        ElementAccessKeys.Hide(host);
+        if (host.IsMenuOpen)
+        {
+            return ElementMenus.PointerDown(host, pointer.X, pointer.Y);
+        }
+
+        if ((pointer.Buttons & PointerButtons.Left) == 0)
+        {
+            return (pointer.Buttons & (PointerButtons.Middle | PointerButtons.Right)) != 0 && AlternatePress(host, pointer.X, pointer.Y, pointer.Buttons);
+        }
+
+        return host.OpenList is { } combo
+            ? ElementDropDowns.PointerDown(host, combo, pointer.X, pointer.Y)
+            : PressLeft(host, pointer.X, pointer.Y, pointer.Held);
+    }
+
+    /// <summary>Handles a button coming up.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="pointer">The pointer.</param>
+    /// <returns><see langword="true"/> when a control was held.</returns>
+    public static bool PointerUp(ElementHost host, in PointerInput pointer)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        if (ElementToasts.PointerUp(host, in pointer) || ElementCanvases.PointerUp(host, in pointer) || ElementSheets.PointerUp(host, in pointer))
+        {
+            return true;
+        }
+
+        if (host.IsMenuOpen)
+        {
+            return ElementMenuScrolling.Release(host);
+        }
+
+        return host.OpenList is not null && host.ListScroll.IsDragging
+            ? ElementDropDowns.Release(host)
+            : (pointer.Buttons & PointerButtons.Left) != 0 && LetGo(host, pointer.X, pointer.Y);
+    }
+
+    /// <summary>Handles a press ending without the button coming up: whatever was held lets go, and nothing is clicked.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="pointer">The pointer.</param>
+    /// <returns><see langword="true"/> when a control was held.</returns>
+    public static bool PointerCancelled(ElementHost host, in PointerInput pointer)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        return host.IsMenuOpen ? ElementMenuScrolling.Release(host) : ElementCancellation.Cancel(host, in pointer);
+    }
+
+    /// <summary>Handles the pointer leaving the window.</summary>
+    /// <param name="host">The host.</param>
+    /// <returns><see langword="true"/> when a control was under it.</returns>
+    public static bool PointerLeft(ElementHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        ElementToasts.PointerLeft(host);
+        if (host.Hovered is null)
+        {
+            return false;
+        }
+
+        // The control under the pointer loses its lit part, as it would if the pointer moved onto another control.
+        LeaveHovered(host);
+        host.Hovered = null;
+        host.ToolTipShown = false;
+        host.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Handles the wheel or a touchpad scrolling.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="scroll">How far it scrolled.</param>
+    /// <returns><see langword="true"/> when anything scrolled.</returns>
+    public static bool Scrolled(ElementHost host, in ScrollInput scroll)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        if (ElementCanvases.Scrolled(host, in scroll) || ElementSheets.Scrolled(host, in scroll))
+        {
+            return true;
+        }
+
+        if (host.IsMenuOpen)
+        {
+            return ElementMenus.ScrollWheel(host, scroll.Up);
+        }
+
+        return host.OpenList is { } combo
+            ? ElementDropDowns.Wheel(host, combo, scroll.Up)
+            : TabStrip.Wheel(host, in scroll) || ElementScrolling.Wheel(host, scroll.Up, scroll.Held);
+    }
+
+    /// <summary>Deletes the text an input method takes away beside the cursor.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="deletion">How much it takes.</param>
+    /// <returns><see langword="true"/> when a field took it.</returns>
+    public static bool SurroundingDeleted(ElementHost host, SurroundingDeletion deletion)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        return ElementInputMethod.Delete(host, deletion);
+    }
+
+    /// <summary>Selects the text an input method asks for.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="selection">The text.</param>
+    /// <returns><see langword="true"/> when a field took it.</returns>
+    public static bool SurroundingSelected(ElementHost host, SurroundingSelection selection)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        return ElementInputMethod.Select(host, selection);
+    }
+
+    /// <summary>Handles the window's states changing, as when another window takes the keyboard.</summary>
+    /// <param name="host">The host.</param>
+    public static void StateChanged(ElementHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+
+        // A window switched away from with Alt and Tab never hears Alt come up.
+        ElementAccessKeys.Hide(host);
     }
 
     /// <summary>Gets whether an element and every panel it is in are shown and enabled.</summary>
@@ -92,35 +281,28 @@ public static class ElementInput
         return true;
     }
 
-    /// <summary>Routes one event after any rebound key is turned into the key the controls know.</summary>
+    /// <summary>Gives the controls a key after any rebound key is turned into the key they know.</summary>
     /// <param name="host">The host.</param>
-    /// <param name="windowEvent">The event.</param>
-    /// <returns><see langword="true"/> when the tree used the event.</returns>
-    public static bool Route(ElementHost host, in WindowEvent windowEvent)
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the tree used the key.</returns>
+    public static bool Route(ElementHost host, in KeyInput key)
     {
-        if (ElementToasts.Offer(host, in windowEvent)
-            || (windowEvent.Kind == WindowEventKind.KeyDown && FunctionShortcut(host, windowEvent.Key, windowEvent.Held))
-            || ElementCanvases.Offer(host, in windowEvent)
-            || ElementSheets.Offer(host, in windowEvent))
+        ArgumentNullException.ThrowIfNull(host);
+        if (ElementToasts.KeyDown(host, in key)
+            || FunctionShortcut(host, key.Key, key.Held)
+            || ElementCanvases.KeyDown(host, in key)
+            || ElementSheets.KeyDown(host, in key))
         {
             return true;
         }
 
-        ElementAccessKeys.Track(host, in windowEvent);
-        return PopupEvent(host, in windowEvent) ?? windowEvent.Kind switch
+        ElementAccessKeys.KeyDown(host, in key);
+        if (host.IsMenuOpen)
         {
-            WindowEventKind.PointerMoved => PointerMoved(host, windowEvent.X, windowEvent.Y),
-            WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerDown(host, windowEvent.X, windowEvent.Y, windowEvent.Held),
-            WindowEventKind.PointerDown when (windowEvent.Buttons & (PointerButtons.Middle | PointerButtons.Right)) != 0 =>
-                AlternatePress(host, windowEvent.X, windowEvent.Y, windowEvent.Buttons),
-            WindowEventKind.PointerUp when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerUp(host, windowEvent.X, windowEvent.Y),
-            WindowEventKind.PointerLeft => PointerLeft(host),
-            WindowEventKind.KeyDown => KeyDown(host, windowEvent.Key, windowEvent.Held),
-            WindowEventKind.TextInput => TextInput(host, windowEvent.Code),
-            WindowEventKind.Scrolled => TabStrip.Wheel(host, windowEvent) || ElementScrolling.Wheel(host, windowEvent.Y, windowEvent.Held),
-            WindowEventKind.PointerCancelled => ElementCancellation.Cancel(host, windowEvent),
-            _ => ElementInputMethod.EditSurrounding(host, windowEvent),
-        };
+            return ElementMenus.Key(host, key.Key);
+        }
+
+        return host.OpenList is { } combo ? ElementDropDowns.Key(host, combo, key.Key) : UseKey(host, key.Key, key.Held);
     }
 
     /// <summary>Puts out the lit part of the control the pointer is leaving: a list's row, a tab, a segment.</summary>
@@ -155,35 +337,6 @@ public static class ElementInput
             }
         }
     }
-
-    /// <summary>Gives the open menus, or else an open drop-down list, the pointer and the keyboard.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="windowEvent">The event.</param>
-    /// <returns>Whether they used it, or <see langword="null"/> for an event they leave to the tree.</returns>
-    private static bool? PopupEvent(ElementHost host, in WindowEvent windowEvent)
-    {
-        if (host.IsMenuOpen)
-        {
-            return MenuEvent(host, in windowEvent);
-        }
-
-        return host.OpenList is { } combo ? ElementDropDowns.Event(host, combo, in windowEvent) : null;
-    }
-
-    /// <summary>Gives the open menus the pointer and the keyboard.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="windowEvent">The event.</param>
-    /// <returns>Whether the menus used it, or <see langword="null"/> for an event they leave to the tree.</returns>
-    private static bool? MenuEvent(ElementHost host, in WindowEvent windowEvent) => windowEvent.Kind switch
-    {
-        WindowEventKind.PointerMoved => ElementMenus.PointerMoved(host, windowEvent.X, windowEvent.Y),
-        WindowEventKind.PointerDown => ElementMenus.PointerDown(host, windowEvent.X, windowEvent.Y),
-        WindowEventKind.KeyDown => ElementMenus.Key(host, windowEvent.Key),
-        WindowEventKind.Scrolled => ElementMenus.ScrollWheel(host, windowEvent.Y),
-        WindowEventKind.PointerUp or WindowEventKind.PointerCancelled => ElementMenuScrolling.Release(host),
-        WindowEventKind.TextInput => true,
-        _ => null,
-    };
 
     /// <summary>Drags a held control with the pointer: selects across a field, moves a slider or a divider.</summary>
     /// <param name="host">The host.</param>
@@ -254,7 +407,7 @@ public static class ElementInput
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when anything changed.</returns>
-    private static bool PointerMoved(ElementHost host, double x, double y)
+    private static bool MoveOver(ElementHost host, double x, double y)
     {
         host.PointerAt = new(x, y, 0, 0);
         if (ElementScrollBars.Drag(host, x, y) || (host.Pressed is { } held && Drag(host, held, x, y)))
@@ -298,7 +451,7 @@ public static class ElementInput
     /// <param name="y">The pointer's y.</param>
     /// <param name="held">The modifiers held: Shift extends a field's selection.</param>
     /// <returns><see langword="true"/> when the tree used the press.</returns>
-    private static bool PointerDown(ElementHost host, double x, double y, KeyModifiers held)
+    private static bool PressLeft(ElementHost host, double x, double y, KeyModifiers held)
     {
         host.CloseHoverCard();
         var hit = HitTest(host.Look, host.InputRoot, x, y);
@@ -463,7 +616,7 @@ public static class ElementInput
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when a control was held.</returns>
-    private static bool PointerUp(ElementHost host, double x, double y)
+    private static bool LetGo(ElementHost host, double x, double y)
     {
         var pressed = host.Pressed;
         if (pressed is null)
@@ -510,30 +663,12 @@ public static class ElementInput
         TabStrip.AlternatePress(host, x, y, buttons)
         || ((buttons & PointerButtons.Right) != 0 && host.OpenList is null && ElementContextMenus.OpenAt(host, x, y));
 
-    /// <summary>Handles the pointer leaving the window.</summary>
-    /// <param name="host">The host.</param>
-    /// <returns><see langword="true"/> when a control was under it.</returns>
-    private static bool PointerLeft(ElementHost host)
-    {
-        if (host.Hovered is null)
-        {
-            return false;
-        }
-
-        // The control under the pointer loses its lit part, as it would if the pointer moved onto another control.
-        LeaveHovered(host);
-        host.Hovered = null;
-        host.ToolTipShown = false;
-        host.Invalidate(false);
-        return true;
-    }
-
     /// <summary>Handles a key going down.</summary>
     /// <param name="host">The host.</param>
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when the tree used the key.</returns>
-    private static bool KeyDown(ElementHost host, Key key, KeyModifiers held)
+    private static bool UseKey(ElementHost host, Key key, KeyModifiers held)
     {
         if (FirstKey(host, key, held))
         {
@@ -875,9 +1010,9 @@ public static class ElementInput
     /// <param name="host">The host.</param>
     /// <param name="code">The character's code point.</param>
     /// <returns><see langword="true"/> when the text went into a field.</returns>
-    private static bool TextInput(ElementHost host, uint code)
+    private static bool Insert(ElementHost host, uint code)
     {
-        if (host.Focused is not { } focused || !IsUsable(focused) || code < FirstPrintable || code == DeleteCharacter || !Rune.IsValid(code))
+        if (host.Focused is not { } focused || !IsUsable(focused) || code < FirstPrintable || code == DeleteCharacter)
         {
             return false;
         }

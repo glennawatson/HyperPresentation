@@ -69,13 +69,13 @@ public static class Win32Cursors
     private const int DownBit = 0x8000;
 
     /// <summary>The modifier bit reported for Shift.</summary>
-    private const uint ShiftBit = (uint)KeyModifiers.Shift;
+    private const KeyModifiers ShiftBit = KeyModifiers.Shift;
 
     /// <summary>The modifier bit reported for Control.</summary>
-    private const uint ControlBit = (uint)KeyModifiers.Control;
+    private const KeyModifiers ControlBit = KeyModifiers.Control;
 
     /// <summary>The modifier bit reported for Alt.</summary>
-    private const uint AltBit = (uint)KeyModifiers.Alt;
+    private const KeyModifiers AltBit = KeyModifiers.Alt;
 
     /// <summary>The offset of the width in a BITMAPINFOHEADER.</summary>
     private const int WidthOffset = 4;
@@ -113,10 +113,10 @@ public static class Win32Cursors
     };
 
     /// <summary>Reads which modifier keys are down now.</summary>
-    /// <returns>The modifier bits.</returns>
-    public static uint Modifiers()
+    /// <returns>The modifier keys.</returns>
+    public static KeyModifiers Modifiers()
     {
-        var bits = 0U;
+        var bits = KeyModifiers.None;
         bits |= IsDown(ShiftKey) ? ShiftBit : 0;
         bits |= IsDown(ControlKey) ? ControlBit : 0;
         bits |= IsDown(AltKey) ? AltBit : 0;

@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Runtime.Versioning;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Metal.ObjectiveC;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives.Signals;
@@ -13,13 +14,14 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
 /// <summary>The state behind a window's <c>NSTextInputClient</c>: the marked text, the committed text and where the text cursor is.</summary>
-/// <param name="events">Receives the committed text as typed text events.</param>
+/// <param name="typed">Receives each character of the committed text.</param>
+/// <param name="selected">Told of the text the input method is about to replace.</param>
 /// <remarks>
 /// Source: the <c>NSTextInputClient</c> protocol of AppKit. The window shows the marked text itself from <see cref="Compositions"/>.
 /// </remarks>
 [DebuggerDisplay("CocoaTextComposer: {MarkedLength}")]
 [SupportedOSPlatform("macos26.0")]
-public sealed class CocoaTextComposer(IObserver<WindowEvent> events) : IDisposable
+public sealed class CocoaTextComposer(IObserver<TypedCharacter> typed, IObserver<SurroundingSelection> selected) : IDisposable
 {
     /// <summary>Carries the marked text.</summary>
     private readonly Signal<TextComposition> _compositions = new();
@@ -43,8 +45,8 @@ public sealed class CocoaTextComposer(IObserver<WindowEvent> events) : IDisposab
     public CocoaRange MarkedRange => HasMarkedText ? new((ulong)SelectionStart, (ulong)MarkedLength) : CocoaRange.None;
 
     /// <summary>
-    /// Gets what <c>selectedRange</c> answers: the selection in the control\x27s text, or within the marked text while there is some;
-    /// the start when the control\x27s text is not told.
+    /// Gets what <c>selectedRange</c> answers: the selection in the control's text, or within the marked text while there is some;
+    /// the start when the control's text is not told.
     /// </summary>
     public CocoaRange SelectedRange
     {
@@ -68,12 +70,12 @@ public sealed class CocoaTextComposer(IObserver<WindowEvent> events) : IDisposab
     public CoreGraphicsRect ScreenArea { get; set; }
 
     /// <summary>Gets or sets the modifier keys of the key being handled.</summary>
-    public uint Modifiers { get; set; }
+    public KeyModifiers Modifiers { get; set; }
 
     /// <summary>Gets or sets what makes the strings the text client gives AppKit.</summary>
     internal IObjectiveCHolds? Holds { get; set; }
 
-    /// <summary>Gets where the selection starts in the control\x27s text; 0 when it is not told.</summary>
+    /// <summary>Gets where the selection starts in the control's text; 0 when it is not told.</summary>
     private int SelectionStart => Control.SurroundingText is null ? 0 : Math.Min(Control.SurroundingCursor, Control.SurroundingAnchor);
 
     /// <summary>Commits text: ends the marked text and types it.</summary>
@@ -81,14 +83,14 @@ public sealed class CocoaTextComposer(IObserver<WindowEvent> events) : IDisposab
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Insert(string text) => Insert(text, CocoaRange.None);
 
-    /// <summary>Takes text the input method settled on, in place of a range of the control\x27s text.</summary>
+    /// <summary>Takes text the input method settled on, in place of a range of the control's text.</summary>
     /// <param name="text">The text.</param>
     /// <param name="replacement">The range it replaces; <see cref="CocoaRange.None"/> for the selection.</param>
     public void Insert(string text, CocoaRange replacement)
     {
         Replace(replacement);
         Unmark();
-        CocoaText.Report(text, Modifiers, events);
+        CocoaText.Report(text, Modifiers, typed);
     }
 
     /// <summary>Replaces the marked text.</summary>
@@ -97,7 +99,7 @@ public sealed class CocoaTextComposer(IObserver<WindowEvent> events) : IDisposab
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Mark(string text, CocoaRange selected) => Mark(text, selected, CocoaRange.None);
 
-    /// <summary>Takes the text the input method is composing, over a range of the control\x27s text, as reconversion does.</summary>
+    /// <summary>Takes the text the input method is composing, over a range of the control's text, as reconversion does.</summary>
     /// <param name="text">The composition; empty removes it.</param>
     /// <param name="selected">The part of it the input method has selected, in UTF-16 characters.</param>
     /// <param name="replacement">The range it is composed over; <see cref="CocoaRange.None"/> for the selection.</param>
@@ -130,7 +132,7 @@ public sealed class CocoaTextComposer(IObserver<WindowEvent> events) : IDisposab
         _compositions.OnNext(new(string.Empty, -1, -1));
     }
 
-    /// <summary>Takes a part of the control\x27s text, as <c>attributedSubstringForProposedRange:actualRange:</c> does.</summary>
+    /// <summary>Takes a part of the control's text, as <c>attributedSubstringForProposedRange:actualRange:</c> does.</summary>
     /// <param name="proposed">The range asked for, which may reach outside the text.</param>
     /// <param name="actual">The range given.</param>
     /// <returns>The text, or <see langword="null"/> when there is none there.</returns>
@@ -165,7 +167,7 @@ public sealed class CocoaTextComposer(IObserver<WindowEvent> events) : IDisposab
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => _compositions.Dispose();
 
-    /// <summary>Selects the range of the control\x27s text the input method is about to replace.</summary>
+    /// <summary>Selects the range of the control's text the input method is about to replace.</summary>
     /// <param name="range">The range; one outside the text, or given while text is marked, is left alone.</param>
     private void Replace(CocoaRange range)
     {
@@ -177,7 +179,7 @@ public sealed class CocoaTextComposer(IObserver<WindowEvent> events) : IDisposab
         var start = (int)range.Location;
         var end = start + (int)range.Length;
         Control = Control with { SurroundingCursor = end, SurroundingAnchor = start };
-        events.OnNext(new(WindowEventKind.SurroundingSelected, start, end, 0, 0));
+        selected.OnNext(new(start, end));
     }
 
     /// <summary>The part of the marked text the input method has selected.</summary>

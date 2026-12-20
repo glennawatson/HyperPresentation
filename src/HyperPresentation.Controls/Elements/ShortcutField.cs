@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -53,7 +54,11 @@ public sealed partial class ShortcutField : IKeyboardElement, IGenerated
     /// Gets or sets a value indicating whether Escape on its own cancels the recording instead of keeping its usual meaning: the field
     /// signals <see cref="Cancelled"/> and takes the key, so Escape does not also close a dialog. Off by default.
     /// </summary>
-    public bool CancelsOnEscape { get; set; }
+    public bool CancelsOnEscape
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets the shortcuts the user records, including an empty one when they clear it.</summary>
     public IObservable<KeyChord> ShortcutChanged => _shortcutChanged;
@@ -102,9 +107,7 @@ public sealed partial class ShortcutField : IKeyboardElement, IGenerated
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
-        _shortcutChanged.OnCompleted();
-        _shortcutChanged.Dispose();
-        _cancelled.OnCompleted();
-        _cancelled.Dispose();
+        _shortcutChanged.CompleteAndDispose();
+        _cancelled.CompleteAndDispose();
     }
 }

@@ -106,15 +106,27 @@ public sealed partial class LevelPicker : IGenerated, IHorizontal, IComposedCont
     [Localizable(true)]
     public string Caption
     {
-        get => _caption.Text;
-        set => _caption.Text = value;
-    }
+        get;
+        set
+        {
+            if (SetLayout(ref field, value))
+            {
+                _caption.Text = value;
+            }
+        }
+    } = string.Empty;
 
     [Range(0, 10)]
     public int Level
     {
-        get => (int)_meter.Value;
-        set => _meter.Value = value;
+        get;
+        set
+        {
+            if (SetPaint(ref field, value))
+            {
+                _meter.Value = value;
+            }
+        }
     }
 
     public IObservable<int> LevelChanged => _levelChanged;
@@ -126,6 +138,20 @@ public sealed partial class LevelPicker : IGenerated, IHorizontal, IComposedCont
 `Release`, when you declare it, runs once when the control is disposed. The parts are disposed for you.
 
 The project that declares controls needs the HyperPresentation.Controls package, which brings the build step.
+
+## Tell others when a property changes
+
+The build gives your control three methods. Use one in each setter. It stores the value, and when the value is new it raises `PropertyChanged` and returns `true`.
+
+| Method | Use it when the property changes |
+| --- | --- |
+| `SetLayout` | The size of the control or where its parts are |
+| `SetPaint` | Only how the control looks |
+| `SetValue` | Neither |
+
+The build then writes an observable for the property. Here, `picker.WhenLevelChanged` gives the level now and each new one. See [follow a control's properties](property-changes.md).
+
+`LevelChanged` is different: raise it only for what the user does. A layout can then bind `level` two ways.
 
 ## Named places for other controls
 

@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -60,7 +59,7 @@ public sealed class UiWindowTests
         using var window = new FakeWindow(Width, Height);
         using var ui = UiWindow.Attach(window, Form(), new("Form", 0, 0));
 
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
         var pixels = window.Cpu.FramePixels;
         var background = SoftPalettes.Light.Window.Background;
 
@@ -75,10 +74,10 @@ public sealed class UiWindowTests
     {
         using var window = new FakeWindow(Width, Height);
         using var ui = UiWindow.Attach(window, Form(), new("Form", 0, 0));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
 
         window.SwapBackend();
-        window.Raise(new(WindowEventKind.Reconnected, Width, Height, 0, 0));
+        window.Reconnected.OnNext(new(Width, Height));
 
         await Assert.That(Pixel(window.Cpu.FramePixels, Width - 1, Height - 1)).IsEqualTo(SoftPalettes.Light.Window.Background);
     }
@@ -93,13 +92,13 @@ public sealed class UiWindowTests
         var column = new Column();
         column.Add(check);
         using var ui = UiWindow.Attach(window, column, new("Form", 0, 0));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
         var before = window.FramesAsked;
         var x = (int)(check.Bounds.X + 1 + 1);
         var y = (int)(check.Bounds.Y + (check.Bounds.Height / (1 + 1)));
 
-        window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+        window.PointerDown.OnNext(new(x, y, PointerButtons.Left, KeyModifiers.None));
+        window.PointerUp.OnNext(new(x, y, PointerButtons.Left, KeyModifiers.None));
 
         await Assert.That(check.IsChecked).IsTrue();
         await Assert.That(window.FramesAsked).IsGreaterThan(before);
@@ -115,9 +114,9 @@ public sealed class UiWindowTests
         var column = new Column();
         column.Add(field);
         using var ui = UiWindow.Attach(window, column, new("Form", 0, 0));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
 
-        window.Raise(new(WindowEventKind.PointerMoved, (int)field.Bounds.X + 1 + 1, (int)field.Bounds.Y + 1 + 1, 0, 0));
+        window.PointerMoved.OnNext(new((int)field.Bounds.X + 1 + 1, (int)field.Bounds.Y + 1 + 1, PointerButtons.None, KeyModifiers.None));
         var cursor = window.Cursor;
         window.Close();
 

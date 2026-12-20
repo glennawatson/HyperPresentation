@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -21,7 +22,11 @@ public sealed partial class Canvas : IGenerated
     private readonly Signal<CanvasScrollState> _scrollChanged = new();
 
     /// <summary>Gets the scroll state in device pixels at the current zoom, or the default state before setting an extent.</summary>
-    public CanvasScrollState Scroll { get; private set; }
+    public CanvasScrollState Scroll
+    {
+        get;
+        private set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets changes to the extent, viewport or clamped offset, reported on the UI thread.</summary>
     public IObservable<CanvasScrollState> ScrollChanged => _scrollChanged;
@@ -48,6 +53,7 @@ public sealed partial class Canvas : IGenerated
             field = value;
             ElementChanges.Owner(this)?.Reader?.ChangeCanvas(this, value);
             Redraw();
+            ElementState.RaisePropertyChanged(this, nameof(AccessibleContent));
         }
     }
 
@@ -148,7 +154,6 @@ public sealed partial class Canvas : IGenerated
         // The app owns both content objects; release them without disposing them.
         AccessibleContent = null;
         Content = null;
-        _scrollChanged.OnCompleted();
-        _scrollChanged.Dispose();
+        _scrollChanged.CompleteAndDispose();
     }
 }

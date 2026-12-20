@@ -10,6 +10,7 @@ using HyperPresentation.Controls.KeyBindings;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
+using HyperPresentation.Shared;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
@@ -518,14 +519,10 @@ public sealed class ElementHost : IDisposable
         Content.ElementState.Host = null;
         ScreenIcons.Release(Content);
         _menuBack?.Dispose();
-        _invalidated.OnCompleted();
-        _invalidated.Dispose();
-        _titleChanged.OnCompleted();
-        _titleChanged.Dispose();
-        _fullScreenChanged.OnCompleted();
-        _fullScreenChanged.Dispose();
-        _themeChanged.OnCompleted();
-        _themeChanged.Dispose();
+        _invalidated.CompleteAndDispose();
+        _titleChanged.CompleteAndDispose();
+        _fullScreenChanged.CompleteAndDispose();
+        _themeChanged.CompleteAndDispose();
     }
 
     /// <summary>Shows a short notice over the bottom of the window for as long as it takes to read, and has screen readers speak it. A toast already shown is replaced.</summary>

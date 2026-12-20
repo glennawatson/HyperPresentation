@@ -218,8 +218,8 @@ public sealed class SheetGestureFuzzTests
 
             case 1 + 1 + 1 + 1:
             {
-                var turn = ((step.Number % Kinds) - (Kinds / (1 + 1))) * WindowEvent.ScrollNotch;
-                _ = fixture.Send(WindowEventKind.Scrolled, step.X, step.Y, unchecked((uint)turn), held);
+                var turn = (step.Number % Kinds) - (Kinds / (1 + 1));
+                _ = ElementInput.Scrolled(fixture.Host, new(0, turn, held));
                 break;
             }
 
@@ -265,8 +265,13 @@ public sealed class SheetGestureFuzzTests
     /// <param name="step">The step.</param>
     private static void Disturb(SheetViewFixture fixture, SheetView view, Step step)
     {
-        var kind = (WindowEventKind)(step.Number % (Kinds - 1));
-        _ = fixture.Send(kind, step.X, step.Y, (uint)(step.Number % (1 + 1) == 0 ? PointerButtons.Right : PointerButtons.Left), KeyModifiers.None);
+        var pointer = new PointerInput(step.X, step.Y, step.Number % (1 + 1) == 0 ? PointerButtons.Right : PointerButtons.Left, KeyModifiers.None);
+        _ = (step.Number % (1 + 1 + 1)) switch
+        {
+            0 => ElementInput.PointerCancelled(fixture.Host, pointer),
+            1 => ElementInput.PointerLeft(fixture.Host),
+            _ => ElementInput.KeyUp(fixture.Host, new(Key.Space, KeyModifiers.None)),
+        };
         fixture.Host.Clock += step.Number / (double)Choices;
         fixture.Host.Look = fixture.Host.Look with { ReduceMotion = step.X > 0 };
         view.IsEnabled = (step.Number & Margin) == 0;
@@ -351,7 +356,13 @@ public sealed class SheetGestureFuzzTests
         }
 
         /// <inheritdoc/>
-        public bool Handle(in WindowEvent windowEvent, in SheetPoint point) => takes;
+        public bool PointerDown(in PointerInput pointer, in SheetPoint point) => takes;
+
+        /// <inheritdoc/>
+        public bool PointerMoved(in PointerInput pointer, in SheetPoint point) => takes;
+
+        /// <inheritdoc/>
+        public bool KeyDown(in KeyInput key) => takes;
     }
 
     /// <summary>One step.</summary>

@@ -4,6 +4,8 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -30,7 +32,7 @@ public sealed partial class Pager : IGenerated
         {
             if (SetLayout(ref field, Math.Max(1, value)))
             {
-                _page = Math.Min(_page, field);
+                _ = SetValue(ref _page, Math.Min(_page, field), nameof(Page));
             }
         }
     } = 1;
@@ -65,7 +67,7 @@ public sealed partial class Pager : IGenerated
     /// <param name="page">The page, kept from 1 to <see cref="PageCount"/>.</param>
     public void GoTo(int page)
     {
-        if (!IsEnabled || !SetPaint(ref _page, Math.Clamp(page, 1, PageCount)))
+        if (!IsEnabled || !SetPaint(ref _page, Math.Clamp(page, 1, PageCount), nameof(Page)))
         {
             return;
         }
@@ -74,9 +76,6 @@ public sealed partial class Pager : IGenerated
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _pageChanged.OnCompleted();
-        _pageChanged.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _pageChanged.CompleteAndDispose();
 }

@@ -9,8 +9,7 @@ using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 using HyperPresentation.Platform.Linux.DBus;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives.Advanced;
 
 namespace HyperPresentation.Platform.Linux.Accessibility;
 
@@ -31,15 +30,17 @@ public static class LinuxAccessibility
     public static IObservable<bool> IsAssistiveTechnologyEnabled(ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(logger);
-        return SessionBus.TryConnect()
-            .SwitchMap(session => session is null
-                ? Signal.Return(false)
+        return new SwitchMapSignal<DBusConnection?, bool>(
+            SessionBus.TryConnect(),
+            session => session is null
+                ? ImmutableReturnFalseSignal.Instance
 
                 // The connection lives as long as the two reads; the first switch that is on ends the check.
-                : Signal.Using(
+                : new UseSignal<DBusConnection, bool>(
                     () => session,
-                    open => ReadFlag(open, AtSpiNames.IsEnabledProperty, logger)
-                        .SwitchMap(enabled => enabled ? Signal.Return(true) : ReadFlag(open, AtSpiNames.ScreenReaderEnabledProperty, logger))));
+                    open => new SwitchMapSignal<bool, bool>(
+                        ReadFlag(open, AtSpiNames.IsEnabledProperty, logger),
+                        enabled => enabled ? ImmutableReturnTrueSignal.Instance : ReadFlag(open, AtSpiNames.ScreenReaderEnabledProperty, logger))));
     }
 
     /// <summary>Starts serving the app's elements to screen readers.</summary>
@@ -54,7 +55,7 @@ public static class LinuxAccessibility
     /// <returns>A cold signal giving the running server, to dispose when the app no longer serves elements, or <see langword="null"/> when there is no accessibility bus.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<IDisposable?> Start(IAccessibleTree tree, ILogger logger) =>
-        AtSpiServer.TryStart(tree, logger).Select(static server => (IDisposable?)server);
+        new FusedMapSignal<AtSpiServer?, IDisposable?>(AtSpiServer.TryStart(tree, logger), static server => server);
 
     /// <summary>Reads one of the accessibility service's switches.</summary>
     /// <param name="session">The session bus.</param>
@@ -62,12 +63,13 @@ public static class LinuxAccessibility
     /// <param name="logger">The logger a switch that cannot be read is reported to.</param>
     /// <returns>A cold signal giving once whether it is on.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<bool> ReadFlag(DBusConnection session, string property, ILogger logger) =>
-        Signal.FromAsync(token => session.CallAsync(GetFlagCall(property), static reply => reply.GetBodyReader().ReadVariantBool(), token))
-            .Catch<bool, DBusErrorException>(ex =>
+    private static RecoverSignal<bool, DBusErrorException> ReadFlag(DBusConnection session, string property, ILogger logger) =>
+        new(
+            new FromAsyncSignal<bool>(token => session.CallAsync(GetFlagCall(property), static reply => reply.GetBodyReader().ReadVariantBool(), token)),
+            ex =>
             {
                 LogMessages.CarriedOn(logger, ex, $"Could not read {property}.");
-                return Signal.Return(false);
+                return ImmutableReturnFalseSignal.Instance;
             });
 
     /// <summary>Writes the call that reads one of the accessibility service's switches.</summary>

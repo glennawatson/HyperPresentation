@@ -5,7 +5,6 @@
 using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -43,16 +42,37 @@ public sealed class ElementCanvasScrollingFuzzTests
         Draw = 4,
     }
 
+    /// <summary>Gets a key or a turn of the wheel, which scroll a canvas.</summary>
+    private static Gen<InputStep<CanvasInWindow>> Navigation { get; } = Gen.OneOf(
+        InputSteps.Key<CanvasInWindow>(nameof(ElementCanvasScrolling.KeyDown), static (at, key) => ElementCanvasScrolling.KeyDown(at.Host, at.Canvas, in key)),
+        InputSteps.Scroll<CanvasInWindow>(nameof(ElementCanvasScrolling.Scrolled), static (at, scroll) => ElementCanvasScrolling.Scrolled(at.Host, at.Canvas, in scroll)));
+
+    /// <summary>Gets a press, a move or a release on the scroll bars.</summary>
+    private static Gen<InputStep<CanvasInWindow>> Pointing { get; } = Gen.OneOf(
+        InputSteps.Pointer<CanvasInWindow>(
+            nameof(ElementCanvasScrolling.PointerDown),
+            Gen.Int[0, Side],
+            Gen.Int[0, Side],
+            static (at, pointer) => ElementCanvasScrolling.PointerDown(at.Host, at.Canvas, in pointer)),
+        InputSteps.Pointer<CanvasInWindow>(
+            nameof(ElementCanvasScrolling.PointerMoved),
+            Gen.Int[0, Side],
+            Gen.Int[0, Side],
+            static (at, pointer) => ElementCanvasScrolling.PointerMoved(at.Host, at.Canvas, in pointer, (pointer.X & 1) == 0)),
+        InputSteps.Pointer<CanvasInWindow>(
+            nameof(ElementCanvasScrolling.PointerUp),
+            Gen.Int[0, Side],
+            Gen.Int[0, Side],
+            static (at, pointer) => ElementCanvasScrolling.PointerUp(at.Host, at.Canvas, in pointer, (pointer.X & 1) == 0)));
+
     /// <summary>Gets one step with numbers that are inside the window, far outside it and not numbers.</summary>
     private static Gen<ScrollStep> Steps { get; } = Gen.Select(
         Gen.Enum<ScrollAction>(),
         Gen.Frequency((FuzzCounts.Common, Gen.Double[0, MostExtent]), (FuzzCounts.Rare, Gen.Double[-FarAway, FarAway])),
         Gen.Frequency((FuzzCounts.Common, Gen.Double[0, MostExtent]), (FuzzCounts.Rare, Gen.Double[-FarAway, FarAway])),
-        Gen.Enum<WindowEventKind>(),
-        Gen.Int[0, Side],
-        Gen.Int[0, Side],
-        Gen.Select(FuzzInputs.Key, FuzzInputs.Modifiers, Gen.Int[-3, 3], Gen.Bool, static (key, held, notches, usable) => new Pointing(key, held, notches, usable)),
-        static (action, first, second, kind, x, y, point) => new ScrollStep(action, first, second, new(kind, x, y, (uint)point.Key, (uint)point.Held), point));
+        Navigation,
+        Pointing,
+        static (action, first, second, navigate, point) => new ScrollStep(action, first, second, navigate, point));
 
     /// <summary>Verifies that after any run of calls the position is inside what the extent leaves to scroll, and each call answers as its own rule says.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -152,13 +172,13 @@ public sealed class ElementCanvasScrollingFuzzTests
 
             case ScrollAction.Navigate:
             {
-                _ = ElementCanvasScrolling.Navigate(driver.Host, canvas, step.Event);
+                _ = step.Navigate.Send(new(driver.Host, canvas));
                 return true;
             }
 
             case ScrollAction.Pointer:
             {
-                _ = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, step.Event, step.Point.Usable);
+                _ = step.Point.Send(new(driver.Host, canvas));
                 return true;
             }
 
@@ -182,18 +202,16 @@ public sealed class ElementCanvasScrollingFuzzTests
         return scroll.X >= 0 && scroll.X <= across && scroll.Y >= 0 && scroll.Y <= down;
     }
 
-    /// <summary>The key, modifiers, wheel notches and usability of a pointing or key step.</summary>
-    /// <param name="Key">The key.</param>
-    /// <param name="Held">The modifiers.</param>
-    /// <param name="Notches">The wheel notches.</param>
-    /// <param name="Usable">Whether the canvas can be used.</param>
-    private sealed record Pointing(Core.Input.Key Key, Core.Input.KeyModifiers Held, int Notches, bool Usable);
+    /// <summary>A canvas and the tree it is in.</summary>
+    /// <param name="Host">The tree.</param>
+    /// <param name="Canvas">The canvas.</param>
+    private sealed record CanvasInWindow(ElementHost Host, Canvas Canvas);
 
     /// <summary>One step of a session.</summary>
     /// <param name="Action">What happens.</param>
     /// <param name="First">A number, for steps that take one.</param>
     /// <param name="Second">A second number.</param>
-    /// <param name="Event">The event, for the steps that offer one.</param>
-    /// <param name="Point">The rest of the step's input.</param>
-    private sealed record ScrollStep(ScrollAction Action, double First, double Second, WindowEvent Event, Pointing Point);
+    /// <param name="Navigate">The key or turn of the wheel, for a step that scrolls.</param>
+    /// <param name="Point">The pointer input, for a step on the scroll bars.</param>
+    private sealed record ScrollStep(ScrollAction Action, double First, double Second, InputStep<CanvasInWindow> Navigate, InputStep<CanvasInWindow> Point);
 }

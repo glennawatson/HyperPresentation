@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using HyperCodecs.Imaging;
 using HyperPresentation.Core.Layout;
 
 namespace HyperPresentation.Windowing.Rendering;

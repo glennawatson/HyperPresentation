@@ -4,6 +4,8 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -77,9 +79,6 @@ public sealed partial class StepIndicator : IGenerated
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _currentChanged.OnCompleted();
-        _currentChanged.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _currentChanged.CompleteAndDispose();
 }

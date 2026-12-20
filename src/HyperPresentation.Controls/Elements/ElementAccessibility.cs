@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Layout;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -311,8 +312,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         }
 
         _told = null;
-        _changes.OnCompleted();
-        _changes.Dispose();
+        _changes.CompleteAndDispose();
     }
 
     /// <summary>Registers any accessible canvas trees below a branch just added to the host.</summary>

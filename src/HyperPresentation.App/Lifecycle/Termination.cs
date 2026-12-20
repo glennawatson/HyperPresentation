@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using HyperPresentation.Controls.Hosting;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.App.Lifecycle;
@@ -54,8 +55,7 @@ public sealed class Termination : IDisposable
             registration.Dispose();
         }
 
-        _requested.OnCompleted();
-        _requested.Dispose();
+        _requested.CompleteAndDispose();
     }
 
     /// <summary>Takes a signal of the system: it is signalled as a request, and the process stays when a subscriber refuses.</summary>

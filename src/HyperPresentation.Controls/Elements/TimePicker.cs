@@ -5,6 +5,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -147,11 +149,8 @@ public sealed partial class TimePicker : IKeyboardElement, IGenerated
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _timeChanged.OnCompleted();
-        _timeChanged.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _timeChanged.CompleteAndDispose();
 
     /// <summary>Gets the hour a typed number means: as it is on a 24 hour clock, or in the same half of the day on a 12 hour one.</summary>
     /// <param name="time">The time typed into.</param>

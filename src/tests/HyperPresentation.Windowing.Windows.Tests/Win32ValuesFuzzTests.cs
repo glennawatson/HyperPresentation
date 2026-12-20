@@ -177,8 +177,9 @@ public sealed class Win32ValuesFuzzTests
     private static bool RunInput(Step[] steps)
     {
         var current = steps[0];
-        using var events = new Signal<WindowEvent>();
-        using var method = new Win32InputMethod(events, (_, _) => current.Text, _ => current.Cursor);
+        using var typed = new Signal<TypedCharacter>();
+        using var selected = new Signal<SurroundingSelection>();
+        using var method = new Win32InputMethod(typed, selected, (_, _) => current.Text, _ => current.Cursor);
         List<TextComposition> reported = [];
         using var subscription = method.Compositions.Subscribe(reported.Add);
         foreach (var step in steps)

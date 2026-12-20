@@ -174,8 +174,9 @@ public sealed class CocoaObjectsFuzzTests
                 static stranger => MainThread.RunAsync(() =>
                 {
                     CocoaFrameworks.Load();
-                    using var events = new Signal<WindowEvent>();
-                    using var composer = new CocoaTextComposer(events);
+                    using var characters = new Signal<TypedCharacter>();
+                    using var selections = new Signal<SurroundingSelection>();
+                    using var composer = new CocoaTextComposer(characters, selections);
                     using var client = new CocoaTextClient(new ObjectiveCRuntimeHolds(), composer);
                     using var other = new NSObject();
                     using var words = new NSString(stranger.Text);

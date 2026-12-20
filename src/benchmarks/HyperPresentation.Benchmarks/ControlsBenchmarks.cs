@@ -10,7 +10,6 @@ using HyperPresentation.Controls.Tests;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Benchmarks;
 
@@ -184,7 +183,7 @@ public class ControlsBenchmarks
     /// <summary>Moves the keyboard one control on with Tab.</summary>
     /// <returns>Whether the form used the key.</returns>
     [Benchmark]
-    public bool TabThroughForm() => ElementInput.Handle(_host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Tab, 0));
+    public bool TabThroughForm() => ElementInput.KeyDown(_host, new(Key.Tab, KeyModifiers.None));
 
     /// <summary>Reads a KDE colour scheme.</summary>
     /// <returns>The palette.</returns>

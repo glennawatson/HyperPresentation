@@ -4,6 +4,8 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -33,7 +35,7 @@ public sealed partial class ItemSpinner : IGenerated
         {
             if (SetLayout(ref field, value ?? []))
             {
-                _selectedIndex = Math.Min(_selectedIndex, field.Count - 1);
+                _ = SetValue(ref _selectedIndex, Math.Min(_selectedIndex, field.Count - 1), nameof(SelectedIndex));
             }
         }
     } = [];
@@ -93,7 +95,7 @@ public sealed partial class ItemSpinner : IGenerated
     /// <param name="index">The item, kept within the list.</param>
     public void Choose(int index)
     {
-        if (!IsEnabled || Items.Count == 0 || !SetPaint(ref _selectedIndex, Math.Clamp(index, 0, Items.Count - 1)))
+        if (!IsEnabled || Items.Count == 0 || !SetPaint(ref _selectedIndex, Math.Clamp(index, 0, Items.Count - 1), nameof(SelectedIndex)))
         {
             return;
         }
@@ -102,9 +104,6 @@ public sealed partial class ItemSpinner : IGenerated
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _selectionChanged.CompleteAndDispose();
 }

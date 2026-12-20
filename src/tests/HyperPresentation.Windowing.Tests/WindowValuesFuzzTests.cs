@@ -143,21 +143,19 @@ public sealed class WindowValuesFuzzTests
     public async Task AnyCommittedText_IsReportedACharacterAtATime()
     {
         var checkedCases = 0;
-        Gen.Select(Texts.Null(), Gen.UInt).Sample(
+        Gen.Select(Texts.Null(), Gen.Enum<KeyModifiers>()).Sample(
             (text, modifiers) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 var typed = new StringBuilder();
                 var held = true;
-                var events = new Signal<WindowEvent>();
-                using var subscription = events.SubscribeSafe(
-                    windowEvent =>
-                    {
-                        held &= windowEvent.Kind == WindowEventKind.TextInput && windowEvent.Modifiers == modifiers && windowEvent.Held == (KeyModifiers)modifiers;
-                        _ = typed.Append(new Rune(windowEvent.Code));
-                    },
-                    static _ => { });
-                TextCommits.Report(text, modifiers, events);
+                using var characters = new Signal<TypedCharacter>();
+                using var subscription = characters.SubscribeSafe(character =>
+                {
+                    held &= character.Held == modifiers;
+                    _ = typed.Append(character.Character);
+                });
+                TextCommits.Report(text, modifiers, characters);
                 return held && typed.ToString() == (text ?? string.Empty);
             },
             iter: FuzzCounts.Iterations);
@@ -193,54 +191,6 @@ public sealed class WindowValuesFuzzTests
                 }
 
                 return index == expected;
-            },
-            iter: FuzzCounts.Iterations);
-
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-    }
-
-    /// <summary>Verifies that any window event keeps its fields and reads its code as a key or buttons.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Category("Fuzz")]
-    public async Task AnyWindowEvent_ReadsItsCodeAndHeldKeys()
-    {
-        var checkedCases = 0;
-        Gen.Select(Gen.Enum<WindowEventKind>(), Gen.Int, Gen.Int, Gen.UInt, Gen.UInt).Sample(
-            (kind, x, y, code, modifiers) =>
-            {
-                _ = Interlocked.Increment(ref checkedCases);
-                var windowEvent = new WindowEvent(kind, x, y, code, modifiers);
-                var (keptKind, keptX, keptY, keptCode, keptModifiers) = windowEvent;
-                return new WindowEvent(keptKind, keptX, keptY, keptCode, keptModifiers) == windowEvent
-                    && (uint)windowEvent.Key == code && (uint)windowEvent.Buttons == code && (uint)windowEvent.Held == modifiers
-                    && WindowEvent.ScrollNotch > 0;
-            },
-            iter: FuzzCounts.Iterations);
-
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-    }
-
-    /// <summary>Verifies that any window state travels through an event unchanged, and no other event reads as a state.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Category("Fuzz")]
-    public async Task AnyWindowState_TravelsThroughItsEvent()
-    {
-        var checkedCases = 0;
-        Gen.Select(Gen.Bool, Gen.Bool, Gen.Bool, Gen.Enum<WindowEventKind>(), Gen.UInt).Sample(
-            (maximized, fullScreen, active, kind, code) =>
-            {
-                _ = Interlocked.Increment(ref checkedCases);
-                var states = WindowStateEvents.Of(maximized, fullScreen, active);
-                var read = WindowStateEvents.TryRead(WindowStateEvents.Changed(states), out var back);
-                var other = WindowStateEvents.TryRead(new(kind, 0, 0, code, 0), out var from);
-                return read && back == states
-                    && (states & WindowStates.Maximized) != 0 == maximized
-                    && (states & WindowStates.FullScreen) != 0 == fullScreen
-                    && (states & WindowStates.Active) != 0 == active
-                    && other == (kind == WindowEventKind.StateChanged)
-                    && from == (other ? (WindowStates)code : WindowStates.None);
             },
             iter: FuzzCounts.Iterations);
 

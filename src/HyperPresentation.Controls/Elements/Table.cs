@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -53,7 +54,7 @@ public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAcc
                 return;
             }
 
-            _selectedIndex = Math.Min(_selectedIndex, field.Count - 1);
+            _ = SetValue(ref _selectedIndex, Math.Min(_selectedIndex, field.Count - 1), nameof(SelectedIndex));
             if (_asked >= 0 && field.Count > 0)
             {
                 SelectedIndex = _asked;
@@ -93,7 +94,7 @@ public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAcc
     public int LoadAheadRows
     {
         get;
-        set => field = Math.Max(0, value);
+        set => SetValue(ref field, Math.Max(0, value));
     }
 
     /// <summary>
@@ -171,7 +172,7 @@ public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAcc
     /// <param name="index">The row.</param>
     public void Choose(int index)
     {
-        if (!IsEnabled || index < 0 || index >= Rows.Count || !SetPaint(ref _selectedIndex, index))
+        if (!IsEnabled || index < 0 || index >= Rows.Count || !SetPaint(ref _selectedIndex, index, nameof(SelectedIndex)))
         {
             return;
         }
@@ -249,11 +250,8 @@ public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAcc
     private void Release()
     {
         EndWatch.Dispose();
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
-        _activated.OnCompleted();
-        _activated.Dispose();
-        _sorted.OnCompleted();
-        _sorted.Dispose();
+        _selectionChanged.CompleteAndDispose();
+        _activated.CompleteAndDispose();
+        _sorted.CompleteAndDispose();
     }
 }

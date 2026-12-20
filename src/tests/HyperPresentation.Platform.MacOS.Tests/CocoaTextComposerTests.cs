@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using CsCheck;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Windows;
@@ -37,10 +38,11 @@ public sealed class CocoaTextComposerTests
     [Test]
     public async Task ControlText_IsReadAndReplaced()
     {
-        List<WindowEvent> events = [];
-        using var signal = new Signal<WindowEvent>();
-        using var composer = new CocoaTextComposer(signal);
-        using var watch = signal.SubscribeSafe(events.Add);
+        List<SurroundingSelection> chosen = [];
+        using var typed = new Signal<TypedCharacter>();
+        using var selections = new Signal<SurroundingSelection>();
+        using var composer = new CocoaTextComposer(typed, selections);
+        using var watch = selections.SubscribeSafe(chosen.Add);
         var untold = composer.SelectedRange;
         var nothing = composer.Substring(new(0, 1), out var none);
         composer.Control = new(default, TextContentPurpose.Normal, TextContentHints.None) { SurroundingText = Told, SurroundingCursor = To, SurroundingAnchor = From };
@@ -65,8 +67,7 @@ public sealed class CocoaTextComposerTests
         await Assert.That(past).IsNull();
         await Assert.That(marked).IsEqualTo(new(From, From));
         await Assert.That(within).IsEqualTo(new(From + 1, 0));
-        WindowEvent[] chosen = [.. events.Where(static e => e.Kind == WindowEventKind.SurroundingSelected)];
-        await Assert.That(chosen.Single()).IsEqualTo(new(WindowEventKind.SurroundingSelected, 0, From, 0, 0));
+        await Assert.That(chosen.Single()).IsEqualTo(new(0, From));
     }
 
     /// <summary>Verifies marked text is published with its selection, and committing ends it and types the text.</summary>
@@ -74,11 +75,12 @@ public sealed class CocoaTextComposerTests
     [Test]
     public async Task Insert_AfterMarkedText_EndsItAndTypes()
     {
-        List<WindowEvent> typed = [];
+        List<TypedCharacter> typed = [];
         List<TextComposition> compositions = [];
-        using var events = new Signal<WindowEvent>();
-        using var composer = new CocoaTextComposer(events);
-        using var watchEvents = events.SubscribeSafe(typed.Add);
+        using var characters = new Signal<TypedCharacter>();
+        using var selections = new Signal<SurroundingSelection>();
+        using var composer = new CocoaTextComposer(characters, selections);
+        using var watchTyped = characters.SubscribeSafe(typed.Add);
         using var watch = composer.Compositions.SubscribeSafe(compositions.Add);
 
         composer.Mark("ni", new(1, Longest));
@@ -90,8 +92,7 @@ public sealed class CocoaTextComposerTests
         await Assert.That(compositions.Count).IsEqualTo(1 + 1);
         await Assert.That(compositions[0]).IsEqualTo(new("ni", 1, 1 + 1));
         await Assert.That(compositions[1].Text).IsEmpty();
-        await Assert.That(typed.Count).IsEqualTo(1);
-        await Assert.That(typed[0].Code).IsEqualTo(0x4F60U);
+        await Assert.That(typed.Single()).IsEqualTo(new(new('你'), KeyModifiers.None));
     }
 
     /// <summary>Verifies a failure kept is thrown once.</summary>
@@ -99,8 +100,9 @@ public sealed class CocoaTextComposerTests
     [Test]
     public async Task ThrowKeptFailure_ThrowsOnce()
     {
-        using var events = new Signal<WindowEvent>();
-        using var composer = new CocoaTextComposer(events);
+        using var characters = new Signal<TypedCharacter>();
+        using var selections = new Signal<SurroundingSelection>();
+        using var composer = new CocoaTextComposer(characters, selections);
         composer.Fail(new InvalidOperationException("boom"));
 
         await Assert.That(composer.ThrowKeptFailure).Throws<InvalidOperationException>();
@@ -119,8 +121,9 @@ public sealed class CocoaTextComposerTests
             {
                 checkedCases++;
                 List<TextComposition> compositions = [];
-                using var events = new Signal<WindowEvent>();
-                using var composer = new CocoaTextComposer(events);
+                using var characters = new Signal<TypedCharacter>();
+                using var selections = new Signal<SurroundingSelection>();
+                using var composer = new CocoaTextComposer(characters, selections);
                 using var watch = composer.Compositions.SubscribeSafe(compositions.Add);
                 foreach (var (call, text, location, length) in steps)
                 {

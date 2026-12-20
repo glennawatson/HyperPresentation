@@ -2,12 +2,14 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
+using HyperPresentation.Controls.PropertyEditing;
+using HyperPresentation.Controls.Tests.PropertySamples;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
@@ -37,16 +39,16 @@ public sealed class EditorFuzzTests
     private static Gen<PropertyItem> Properties { get; } = Gen.Select(
         Gen.Int[-1, 1 + 1],
         Gen.Int[0, Words.Length - 1],
-        Gen.Enum<PropertyKind>(),
+        Gen.Int[0, SampleProperties.Kinds - 1],
         Gen.Int[0, Words.Length - 1],
         Gen.Int[-1, Words.Length - 1],
         Gen.Bool,
-        static (category, name, kind, value, choices, readOnly) => new PropertyItem(
-            category < 0 ? null! : Words[category],
-            Words[name],
+        static (category, name, kind, value, choices, readOnly) => SampleProperties.Make(
+            category < 0 ? null : Words[category],
+            $"Property {Words[name]}",
             kind,
             Words[value],
-            choices < 0 ? null! : Words[..choices],
+            Words[..Math.Max(0, choices)],
             readOnly));
 
     /// <summary>Gets one step.</summary>
@@ -138,7 +140,7 @@ public sealed class EditorFuzzTests
             {
                 ui.Host.Focus(element);
                 var typed = Words[step.Second % Words.Length];
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.TextInput, 0, 0, typed.Length == 0 ? 'b' : typed[0], 0));
+                _ = ElementInput.TextInput(ui.Host, new(new Rune(typed.Length == 0 ? 'b' : typed[0]), KeyModifiers.None));
                 break;
             }
 
@@ -146,7 +148,7 @@ public sealed class EditorFuzzTests
             {
                 ui.Host.Focus(element);
                 Key[] keys = [Key.Enter, Key.Space, Key.Up, Key.Down, Key.Left, Key.Right, Key.Home, Key.End, Key.PageUp, Key.PageDown];
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)keys[step.Second % keys.Length], 0));
+                _ = ElementInput.KeyDown(ui.Host, new(keys[step.Second % keys.Length], KeyModifiers.None));
                 break;
             }
 
@@ -158,11 +160,11 @@ public sealed class EditorFuzzTests
 
             default:
             {
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
+                _ = ElementInput.PointerDown(ui.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
                 ui.Draw();
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerMoved, x + step.Second - (Choices >> 1), y + step.First - (Choices >> 1), (uint)PointerButtons.Left, 0));
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.Scrolled, 0, ((step.Second % (1 + 1 + 1)) - 1) * WindowEvent.ScrollNotch, 0, 0));
+                _ = ElementInput.PointerMoved(ui.Host, new(x + step.Second - (Choices >> 1), y + step.First - (Choices >> 1), PointerButtons.Left, KeyModifiers.None));
+                _ = ElementInput.PointerUp(ui.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
+                _ = ElementInput.Scrolled(ui.Host, new(0, (step.Second % (1 + 1 + 1)) - 1, KeyModifiers.None));
                 break;
             }
         }

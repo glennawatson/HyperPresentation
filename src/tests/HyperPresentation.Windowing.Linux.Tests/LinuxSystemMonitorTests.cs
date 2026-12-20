@@ -90,9 +90,12 @@ public sealed class LinuxSystemMonitorTests
         await using var session = FakeBus.Start();
         await using var system = FakeBus.Start();
         var monitor = new LinuxSystemMonitor(session.Address, system.Address);
-        var kinds = new List<SystemNoticeKind>();
+        var kinds = new List<string>();
         var heard = new SemaphoreSlim(0);
-        using var subscription = monitor.Notices.Subscribe(notice => Hear(notice, kinds, heard));
+        using var preferences = monitor.PreferencesChanged.Subscribe(_ => Hear(nameof(ISystemMonitor.PreferencesChanged), null, kinds, heard));
+        using var suspending = monitor.Suspending.Subscribe(notice => Hear(nameof(ISystemMonitor.Suspending), notice, kinds, heard));
+        using var resumed = monitor.Resumed.Subscribe(_ => Hear(nameof(ISystemMonitor.Resumed), null, kinds, heard));
+        using var ending = monitor.SessionEnding.Subscribe(notice => Hear(nameof(ISystemMonitor.SessionEnding), notice, kinds, heard));
 
         await Task.WhenAll(session.GreetAsync(), system.GreetAsync());
         await Task.WhenAll(ServeAsync(session, CreateMonitor), ServeAsync(system, "AddMatch"));
@@ -117,10 +120,10 @@ public sealed class LinuxSystemMonitorTests
             await Assert.That(monitor.Preferences.Theme).IsEqualTo(SystemTheme.Light);
             await Assert.That(inhibit.Member).IsEqualTo("Inhibit");
             await Assert.That(response.Member).IsEqualTo("QueryEndResponse");
-            await Assert.That(kinds).Contains(SystemNoticeKind.Suspending);
-            await Assert.That(kinds).Contains(SystemNoticeKind.Resumed);
-            await Assert.That(kinds).Contains(SystemNoticeKind.SessionEnding);
-            await Assert.That(kinds).Contains(SystemNoticeKind.PreferencesChanged);
+            await Assert.That(kinds).Contains(nameof(ISystemMonitor.Suspending));
+            await Assert.That(kinds).Contains(nameof(ISystemMonitor.Resumed));
+            await Assert.That(kinds).Contains(nameof(ISystemMonitor.SessionEnding));
+            await Assert.That(kinds).Contains(nameof(ISystemMonitor.PreferencesChanged));
         }
 
         // The refusal is lifted once the session says it is running again, which also shows the signals before it were read.
@@ -245,13 +248,10 @@ public sealed class LinuxSystemMonitorTests
         using var monitor = new LinuxSystemMonitor(session.Address, system.Address);
         var slept = new SemaphoreSlim(0);
         var sleeps = 0;
-        using var subscription = monitor.Notices.Subscribe(notice =>
+        using var subscription = monitor.Suspending.Subscribe(notice =>
         {
-            if (notice.Kind == SystemNoticeKind.Suspending)
-            {
-                sleeps++;
-                _ = slept.Release();
-            }
+            sleeps += notice is null ? 0 : 1;
+            _ = slept.Release();
         });
         await Task.WhenAll(session.GreetAsync(), system.GreetAsync());
         await Task.WhenAll(ServeAsync(session, CreateMonitor), ServeAsync(system, "AddMatch"));
@@ -269,9 +269,9 @@ public sealed class LinuxSystemMonitorTests
 
         // A last change on the same bus, then a sleep on the other: once both are heard, all before them were.
         var last = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var scaled = monitor.Notices.Subscribe(notice =>
+        using var scaled = monitor.PreferencesChanged.Subscribe(preferences =>
         {
-            if (Math.Abs(notice.Preferences.TextScale - (Scale + 1)) < double.Epsilon)
+            if (Math.Abs(preferences.TextScale - (Scale + 1)) < double.Epsilon)
             {
                 _ = last.TrySetResult();
             }
@@ -284,20 +284,21 @@ public sealed class LinuxSystemMonitorTests
         return monitor.Preferences.Theme == theme && sleeps == 1;
     }
 
-    /// <summary>Refuses and answers a notice, keeping what it was.</summary>
-    /// <param name="notice">The notice.</param>
+    /// <summary>Keeps what was heard, and refuses and answers a notice that asks.</summary>
+    /// <param name="name">The observable that spoke.</param>
+    /// <param name="notice">The notice, or <see langword="null"/> for news that asks nothing.</param>
     /// <param name="kinds">What was heard.</param>
     /// <param name="heard">Signals each notice.</param>
-    private static void Hear(SystemNotice notice, List<SystemNoticeKind> kinds, SemaphoreSlim heard)
+    private static void Hear(string name, SystemNotice? notice, List<string> kinds, SemaphoreSlim heard)
     {
         lock (kinds)
         {
             // The first end of the session is refused and any later one is let pass.
-            notice.Cancel = !kinds.Contains(SystemNoticeKind.SessionEnding);
-            kinds.Add(notice.Kind);
+            notice?.Cancel = !kinds.Contains(nameof(ISystemMonitor.SessionEnding));
+            kinds.Add(name);
         }
 
-        notice.Answer();
+        notice?.Answer();
         _ = heard.Release();
     }
 

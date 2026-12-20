@@ -11,7 +11,6 @@ using HyperPresentation.Controls.Tests;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Benchmarks;
 
@@ -110,8 +109,8 @@ public class DateRangeBenchmarks
     [Benchmark]
     public bool ExtendWithShift()
     {
-        var right = ElementInput.Handle(_host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Right, (uint)KeyModifiers.Shift));
-        var left = ElementInput.Handle(_host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Left, (uint)KeyModifiers.Shift));
+        var right = ElementInput.KeyDown(_host, new(Key.Right, KeyModifiers.Shift));
+        var left = ElementInput.KeyDown(_host, new(Key.Left, KeyModifiers.Shift));
         return right && left;
     }
 

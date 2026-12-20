@@ -4,6 +4,8 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -37,7 +39,7 @@ public sealed partial class Rating : IGenerated
         {
             if (SetLayout(ref field, Math.Clamp(value, 1, MostStars)))
             {
-                _value = Math.Min(_value, field);
+                _ = SetValue(ref _value, Math.Min(_value, field), nameof(Value));
             }
         }
     } = DefaultStars;
@@ -89,7 +91,7 @@ public sealed partial class Rating : IGenerated
     /// <param name="stars">The score, from 0 to <see cref="Maximum"/>.</param>
     public void Change(int stars)
     {
-        if (!IsEnabled || IsReadOnly || !SetPaint(ref _value, Math.Clamp(stars, 0, Maximum)))
+        if (!IsEnabled || IsReadOnly || !SetPaint(ref _value, Math.Clamp(stars, 0, Maximum), nameof(Value)))
         {
             return;
         }
@@ -98,9 +100,6 @@ public sealed partial class Rating : IGenerated
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _valueChanged.OnCompleted();
-        _valueChanged.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _valueChanged.CompleteAndDispose();
 }

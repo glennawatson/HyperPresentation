@@ -4,6 +4,7 @@
 
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.MacOS.Cocoa;
+using HyperPresentation.Testing;
 using HyperPresentation.Testing.Cocoa;
 using HyperPresentation.Windowing.Windows;
 
@@ -60,7 +61,7 @@ internal static class InputChecks
     /// <param name="window">The window.</param>
     /// <param name="log">The window's events.</param>
     /// <returns><see langword="true"/> when every step worked.</returns>
-    internal static bool Run(TextWriter report, CocoaWindow window, WindowEventLog log)
+    internal static bool Run(TextWriter report, CocoaWindow window, WindowLog log)
     {
         var state = new InputState(window, log);
         var worked = CheckReport.Step(report, "pointer", state, Pointer);
@@ -122,18 +123,18 @@ internal static class InputChecks
     private static bool Pointer(InputState state)
     {
         var (window, log) = state;
-        log.Events.Clear();
+        log.Reports.Clear();
         foreach (var type in PointerTypes)
         {
             Mouse(window, type);
         }
 
-        var down = log.First(WindowEventKind.PointerDown);
+        var down = First<PointerInput>(log, nameof(IPlatformWindow.PointerDown));
         var expectedX = (int)Math.Round(PointerX * window.Scale);
-        return log.Count(WindowEventKind.PointerDown) >= 2
-            && log.Count(WindowEventKind.PointerUp) >= 2
-            && log.Count(WindowEventKind.PointerMoved) >= 2
-            && down.Code == (uint)PointerButtons.Left
+        return log.Count(nameof(IPlatformWindow.PointerDown)) >= 2
+            && log.Count(nameof(IPlatformWindow.PointerUp)) >= 2
+            && log.Count(nameof(IPlatformWindow.PointerMoved)) >= 2
+            && down.Buttons == PointerButtons.Left
             && Math.Abs(down.X - expectedX) <= 1;
     }
 
@@ -142,12 +143,12 @@ internal static class InputChecks
     /// <returns><see langword="true"/> when the step worked.</returns>
     private static bool MiddleAndBackButtons(InputState state)
     {
-        state.Log.Events.Clear();
+        state.Log.Reports.Clear();
         OtherButton(state.Window, CGMouseButton.Center);
         OtherButton(state.Window, CGMouseButton.Back);
-        return state.Log.Count(WindowEventKind.PointerDown) == 1
-            && state.Log.Count(WindowEventKind.PointerUp) == 1
-            && state.Log.First(WindowEventKind.PointerDown).Code == (uint)PointerButtons.Middle;
+        return state.Log.Count(nameof(IPlatformWindow.PointerDown)) == 1
+            && state.Log.Count(nameof(IPlatformWindow.PointerUp)) == 1
+            && First<PointerInput>(state.Log, nameof(IPlatformWindow.PointerDown)).Buttons == PointerButtons.Middle;
     }
 
     /// <summary>Presses and releases a button past the right one.</summary>
@@ -164,10 +165,10 @@ internal static class InputChecks
     /// <returns><see langword="true"/> when the step worked.</returns>
     private static bool Scroll(InputState state)
     {
-        state.Log.Events.Clear();
+        state.Log.Reports.Clear();
         ScrollBy(state.Window, CGScrollEventUnit.Pixel, TrackpadVertical, TrackpadHorizontal);
         ScrollBy(state.Window, CGScrollEventUnit.Line, WheelVertical, -WheelHorizontal);
-        return state.Log.Count(WindowEventKind.Scrolled) >= 1;
+        return state.Log.Count(nameof(IPlatformWindow.Scrolled)) >= 1;
     }
 
     /// <summary>Posts the pointer leaving a tracking area that is not the window's, which the window reads without reporting.</summary>
@@ -184,9 +185,9 @@ internal static class InputChecks
     /// <returns><see langword="true"/> when nothing was reported.</returns>
     private static bool Unused(InputState state)
     {
-        state.Log.Events.Clear();
+        state.Log.Reports.Clear();
         Post(state.Window, NSEvent.OtherEvent(SystemDefined, (nint)state.Window.NativeHandle));
-        return state.Log.Events.Count == 0;
+        return state.Log.Reports.Count == 0;
     }
 
     /// <summary>Checks that keys are reported, that only printing keys type text, and that Command and Q asks once to close.</summary>
@@ -195,24 +196,32 @@ internal static class InputChecks
     private static bool Keyboard(InputState state)
     {
         var (window, log) = state;
-        log.Events.Clear();
+        log.Reports.Clear();
         PostKey(window, NSEventType.KeyDown, LetterA, NSEventModifierMask.None, "a");
         PostKey(window, NSEventType.KeyUp, LetterA, NSEventModifierMask.None, "a");
-        var typed = log.Count(WindowEventKind.TextInput) == 1 && log.First(WindowEventKind.TextInput).Code == 'a';
-        var keys = log.First(WindowEventKind.KeyDown).Code == (uint)Key.A && log.Count(WindowEventKind.KeyUp) == 1;
+        var typed = log.Count(nameof(IPlatformWindow.TextInput)) == 1 && First<TypedCharacter>(log, nameof(IPlatformWindow.TextInput)).Character.Value == 'a';
+        var keys = First<KeyInput>(log, nameof(IPlatformWindow.KeyDown)).Key == Key.A && log.Count(nameof(IPlatformWindow.KeyUp)) == 1;
 
         // An arrow key reports a private character, which is not text, and a shortcut types nothing.
         PostKey(window, NSEventType.KeyDown, LeftArrow, NSEventModifierMask.None, "");
         PostKey(window, NSEventType.KeyDown, LetterC, NSEventModifierMask.CommandKeyMask, "c");
-        var untyped = log.Count(WindowEventKind.TextInput) == 1 && log.Count(WindowEventKind.KeyDown) == 3;
+        var untyped = log.Count(nameof(IPlatformWindow.TextInput)) == 1 && log.Count(nameof(IPlatformWindow.KeyDown)) == 3;
 
         PostKey(window, NSEventType.KeyDown, LetterQ, NSEventModifierMask.CommandKeyMask, "q");
         PostKey(window, NSEventType.KeyDown, LetterQ, NSEventModifierMask.CommandKeyMask, "q");
-        return typed && keys && untyped && log.Count(WindowEventKind.CloseRequested) == 1;
+        return typed && keys && untyped && log.Count(nameof(IPlatformWindow.CloseRequested)) == 1;
     }
+
+    /// <summary>Finds the first thing one observable gave.</summary>
+    /// <typeparam name="T">What it gives.</typeparam>
+    /// <param name="log">The window's log.</param>
+    /// <param name="name">The observable's name.</param>
+    /// <returns>What it gave, or the default when it gave nothing.</returns>
+    private static T? First<T>(WindowLog log, string name) =>
+        log.Reports.Find(report => report.Name == name) is { } found ? found.As<T>() : default;
 
     /// <summary>The window the input steps drive and the events it reported.</summary>
     /// <param name="Window">The window.</param>
     /// <param name="Log">The window's events.</param>
-    private sealed record InputState(CocoaWindow Window, WindowEventLog Log);
+    private sealed record InputState(CocoaWindow Window, WindowLog Log);
 }

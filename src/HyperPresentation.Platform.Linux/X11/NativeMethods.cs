@@ -596,7 +596,7 @@ internal static partial class NativeMethods
     /// <param name="x">The pointer across the window.</param>
     /// <param name="y">The pointer down the window.</param>
     /// <param name="mask">The buttons and modifiers held.</param>
-    /// <returns>Nonzero when the pointer is on the window\x27s screen.</returns>
+    /// <returns>Nonzero when the pointer is on the window's screen.</returns>
     [LibraryImport(Library, EntryPoint = "XQueryPointer")]
     internal static partial int XQueryPointer(
         nint display,

@@ -40,7 +40,7 @@ On macOS, Finder hands files and links to a running app through Apple events rat
 
 ## The window and the system
 
-The generated app class has these signals. Subscribe before or after the window opens. They arrive on the window thread. Without a generated class, a `UiWindow` has `HiddenChanged`, `DisplaysChanged`, `PreferencesChanged`, `SystemNotices` and `Preferences`.
+The generated app class has these signals. Subscribe before or after the window opens. They arrive on the window thread. Without a generated class, a `UiWindow` has `HiddenChanged`, `DisplaysChanged`, `PreferencesChanged`, `Suspending`, `Resumed`, `SessionEnding` and `Preferences`.
 
 | Member | What it tells |
 | --- | --- |

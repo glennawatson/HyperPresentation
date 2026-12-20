@@ -89,6 +89,66 @@ public sealed class ElementGeneratorTests
     }
 
     /// <summary>
+    /// Verifies that each property that reports its changes gets an observable an app can use, and that one that only stores its value, one
+    /// the element keeps from designers and one no app can set get none unless they are stored with a helper that reports.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task EachReportingProperty_HasAnObservable()
+    {
+        const string Gauge = """
+            namespace Sample;
+
+            using System;
+            using System.ComponentModel;
+            using HyperPresentation.Controls.Elements;
+
+            public sealed partial class Gauge : IGenerated
+            {
+                public double Level { get; set => SetPaint(ref field, value); }
+
+                public string? Unit { get; set => SetLayout(ref field, value); }
+
+                public bool IsBusy { get; private set => SetValue(ref field, value); }
+
+                [Browsable(false)]
+                public double Scroll { get; set => SetValue(ref field, value); }
+
+                [Browsable(false)]
+                public int Inner { get; set => field = Math.Max(0, value); }
+
+                public int Stored { get; set; }
+
+                public int Kept { get; private set => field = value; }
+
+                public int Fixed { get; init; }
+
+                public static int Shared { get; set => field = value; }
+            }
+
+            internal static class App
+            {
+                public static void Follow(Gauge gauge, IObserver<double> level, IObserver<string?> unit, IObserver<bool> busy)
+                {
+                    gauge.WhenLevelChanged.Subscribe(level);
+                    gauge.WhenUnitChanged.Subscribe(unit);
+                    gauge.WhenIsBusyChanged.Subscribe(busy);
+                    gauge.WhenScrollChanged.Subscribe(level);
+                    gauge.WhenIsEnabledChanged.Subscribe(busy);
+                }
+            }
+            """;
+
+        var outcome = await GeneratorRun.RunFiles([], Gauge);
+
+        await Assert.That(outcome.Errors).IsEmpty();
+        foreach (var name in new[] { "Inner", "Stored", "Kept", "Fixed", "Shared" })
+        {
+            await Assert.That(outcome.Elements).DoesNotContain($"When{name}Changed");
+        }
+    }
+
+    /// <summary>
     /// Verifies that only the part of a partial class that lists the shape interface asks for members, so another part that lists
     /// other bases adds none, and a class that lists no shape interface is left alone.
     /// </summary>

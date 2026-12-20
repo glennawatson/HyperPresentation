@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives.Advanced;
 
 namespace HyperPresentation.Controls.Binding;
 
@@ -22,11 +22,11 @@ public static class ClipboardViews
         ArgumentNullException.ThrowIfNull(root);
         if (text is null || ElementChanges.Owner(root)?.Clipboard is not { } clipboard)
         {
-            return Signal.Return(false);
+            return ImmutableReturnFalseSignal.Instance;
         }
 
         clipboard.SetText(text);
-        return Signal.Return(true);
+        return ImmutableReturnTrueSignal.Instance;
     }
 
     /// <summary>Reads the text on the clipboard of a tree's window.</summary>
@@ -35,6 +35,6 @@ public static class ClipboardViews
     public static IObservable<string?> Paste(IElement root)
     {
         ArgumentNullException.ThrowIfNull(root);
-        return Signal.Return(ElementChanges.Owner(root)?.Clipboard?.GetText());
+        return new ImmediateReturnSignal<string?>(ElementChanges.Owner(root)?.Clipboard?.GetText());
     }
 }

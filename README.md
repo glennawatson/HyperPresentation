@@ -30,6 +30,7 @@ Each guide does one job, with layouts and C# you can copy. The build checks ever
 | Lay out a window with menus, tool bars and bars that change with the task | [Menus, tool bars and modes](docs/menus-and-tool-bars.md) |
 | Ask a question, show a notice or pick a file | [Messages and dialogs](docs/messages-and-dialogs.md) |
 | Collect and check what people type | [Forms](docs/forms.md) |
+| Let people change the settings of an object | [Show an object's settings](docs/property-grid.md) |
 | Show a list, a table or a tree | [Lists, tables and trees](docs/lists-and-data.md) |
 | Give the app its own colours, or style one control | [Change how an app looks](docs/theming.md) |
 | Make my own control | [Your own controls](docs/custom-controls.md) |
@@ -37,6 +38,8 @@ Each guide does one job, with layouts and C# you can copy. The build checks ever
 | Show pages, slides or large pictures | [Pages, slides and large pictures](docs/sheets.md) |
 | Fade or slide something | [Animation](docs/animation.md) |
 | Let people change the keys | [Key bindings](docs/key-bindings.md) |
+| Act when a window is resized, loses the keyboard or closes | [Window events](docs/window-events.md) |
+| Act when a property of a control changes | [Follow a control's properties](docs/property-changes.md) |
 | Work well with screen readers | [Accessibility](docs/accessibility.md) |
 | Name the app, its icon and its file types | [Describe your app](docs/app-description.md) |
 | Keep settings, recent files and window places | [Saved app state](docs/app-state.md) |
@@ -187,22 +190,12 @@ using var opened = OperatingSystem.IsMacOSVersionAtLeast(26) ? HyperPresentation
 var window = opened.Window;
 var running = true;
 
-using var events = window.Events.SubscribeSafe(windowEvent =>
-{
-    switch (windowEvent.Kind)
-    {
-        case WindowEventKind.Exposed:
-        case WindowEventKind.Resized:
-            Draw(window);
-            break;
-        case WindowEventKind.KeyDown when windowEvent.Key == Key.Escape:
-            window.AskToClose();
-            break;
-        case WindowEventKind.CloseRequested:
-            running = false;
-            break;
-    }
-});
+using var drawing = window.Exposed.SubscribeSafe(_ => Draw(window));
+using var sizing = window.Resized.SubscribeSafe(_ => Draw(window));
+using var closing = window.CloseRequested.SubscribeSafe(_ => running = false);
+using var leaving = window.KeyDown
+    .Where(static key => key.Key == Key.Escape)
+    .SubscribeSafe(_ => window.AskToClose());
 
 window.SetTitle("Hello HyperPresentation");
 window.Show();
@@ -224,7 +217,7 @@ static void Draw(IPlatformWindow window)
 | Core contract | Role in the frame loop |
 | --- | --- |
 | `IPlatformWindow` | Controls title, size, full-screen mode, cursor shape, clipboard and `PickPaths`. On Linux, `appId` matches your `.desktop` file name. |
-| `WindowEvent` | Delivers `Exposed`, `Resized`, `CloseRequested`, `TextInput` and platform-neutral `Key`, `PointerButtons` and `KeyModifiers` values. |
+| `window.Exposed`, `Resized`, `KeyDown`, `PointerMoved` and more | One `IObservable<T>` for each event, with its size, key or place. See [window events](docs/window-events.md). |
 | `IFramePass` | Returned by `Backend.BeginFrame()`. Clears, fills rectangles, clips, fades layers and draws surfaces; disposing presents the frame. |
 | `IRenderSurface` | Allocated from `Backend.Surfaces`. Upload premultiplied BGRA pixels once with `Write`; `DrawSurface` reuses the GPU texture on later frames. |
 | `IAccessibilityBridge` | Attach your own `IAccessibleTree` with `opened.Accessibility.Attach(tree)` to publish roles, bounds, focus and text ranges to screen readers. |
@@ -351,7 +344,7 @@ Every element below works both in C# (`HyperPresentation.Controls.Elements`) and
 | `MediaBar` | Play, pause and seek bar for a video, with the time as "1:23 of 4:56". It plays nothing itself: the app sets `Position`, `Duration` and `IsPlaying` and answers `PlayToggled` and `PositionChanged`. |
 | `MediaPlayer` | Plays a video or sound file with its own picture area, sound and `MediaBar`. Decodes on a worker through HyperCodecs, with an `Acceleration` of `Auto`, `Gpu` or `Cpu` and a fall back when the GPU is not available. |
 | `Canvas` | Focusable custom-drawn box (`ICanvasContent`) with pointer capture, cursor shapes and screen reader role/label. |
-| `PropertyGrid` | Lists properties under category headings with an editor beside each name. |
+| `PropertyGrid` | Lists the properties of your object under headings, with an editor beside each name, and writes edits to it. Uses the standard .NET attributes and takes your own editors. See [show an object's settings](docs/property-grid.md). |
 | `InkPad` | Box the user draws in with a mouse, pen or finger, such as a pad for a signature. |
 | `Chart` | Line, area or bar chart of one or more series with grid lines, labels and a title; drawn once per data change, cut to the pixels it has, with arrow-key and pointer reading of each value and a text summary for screen readers. |
 | `Sparkline` | Tiny line, area or bar chart one text line high with no axes, with a spoken summary such as "12 to 30, rising". |
@@ -421,13 +414,16 @@ When hosting an element tree directly in an `IPlatformWindow` (without `UiApp`),
 var host = ElementHost.Attach(form, look);
 host.Resize(new LayoutRect(0, 0, width, height));
 using var redraw = host.Invalidated.SubscribeSafe(_ => window.RequestFrame());
-using var input = window.Events.SubscribeSafe(e => ElementInput.Handle(host, e));
+using var keys = window.KeyDown.SubscribeSafe(key => ElementInput.KeyDown(host, key));
+using var pressed = window.PointerDown.SubscribeSafe(pointer => ElementInput.PointerDown(host, pointer));
 using var readers = ElementAccessibility.Attach(host);
 opened.Accessibility.Attach(readers);
 
 // Inside your Exposed frame pass:
 ElementPainter.Paint(frame, host);
 ```
+
+Pass on each kind of input the controls need. The [window events guide](docs/window-events.md#controls-in-a-window-of-your-own) lists them all.
 
 | Feature | How it works |
 | --- | --- |

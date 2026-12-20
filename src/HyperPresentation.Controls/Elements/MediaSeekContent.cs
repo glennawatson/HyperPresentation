@@ -35,5 +35,17 @@ public sealed class MediaSeekContent : ICanvasContent
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    bool ICanvasContent.Handle(in WindowEvent windowEvent, in LayoutRect bounds) => ElementMediaBars.Handle(_bar, Look, windowEvent, bounds);
+    bool ICanvasContent.PointerDown(in PointerInput pointer, in LayoutRect bounds) => ElementMediaBars.PointerDown(_bar, Look, pointer, bounds);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    bool ICanvasContent.PointerMoved(in PointerInput pointer, in LayoutRect bounds) => ElementMediaBars.PointerMoved(_bar, Look, pointer, bounds);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    bool ICanvasContent.PointerUp(in PointerInput pointer, in LayoutRect bounds) => ElementMediaBars.PointerUp(_bar);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    bool ICanvasContent.KeyDown(in KeyInput key, in LayoutRect bounds) => ElementMediaBars.Key(_bar, key.Key);
 }

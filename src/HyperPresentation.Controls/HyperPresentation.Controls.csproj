@@ -4,6 +4,11 @@
     <RootNamespace>HyperPresentation.Controls</RootNamespace>
   </PropertyGroup>
 
+  <!-- Helpers compiled into each project that uses them, so none needs to see another's internals. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="HyperCodecs.Managed" />
     <ProjectReference Include="..\HyperPresentation.Text\HyperPresentation.Text.csproj" />

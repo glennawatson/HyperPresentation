@@ -5,7 +5,6 @@
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Linux.Wayland;
 using HyperPresentation.Platform.Linux.X11;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Windowing.Tests;
 
@@ -107,7 +106,7 @@ public sealed class InputTranslationTests
     [Test]
     public async Task WheelDownIsANegativeNotch()
     {
-        await Assert.That(X11Input.ToWheel(X11WheelDown).Upward).IsEqualTo(-WindowEvent.ScrollNotch);
-        await Assert.That(EvdevInput.ToScroll(WaylandNotchDown)).IsEqualTo(-WindowEvent.ScrollNotch);
+        await Assert.That(X11Input.ToWheel(X11WheelDown).Upward).IsEqualTo(-1);
+        await Assert.That(EvdevInput.ToNotches(WaylandNotchDown)).IsEqualTo(-1);
     }
 }

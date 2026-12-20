@@ -306,9 +306,9 @@ public static class TabStrip
 
     /// <summary>Pans the tab headers without changing selection, so background tabs can be acted on.</summary>
     /// <param name="host">The element host.</param>
-    /// <param name="windowEvent">The wheel movement.</param>
+    /// <param name="scroll">How far the wheel scrolled.</param>
     /// <returns>Whether the strip scrolled.</returns>
-    public static bool Wheel(ElementHost host, in WindowEvent windowEvent)
+    public static bool Wheel(ElementHost host, in ScrollInput scroll)
     {
         var point = host.PointerAt;
         if (ElementInput.HitTest(host, point.X, point.Y) is not TabView view || !ElementInput.IsUsable(view))
@@ -317,8 +317,8 @@ public static class TabStrip
         }
 
         var look = host.Look;
-        var delta = windowEvent.X == 0 ? windowEvent.Y : windowEvent.X;
-        var offset = view.StripOffset - (delta * (double)look.Metrics.RowHeight / WindowEvent.ScrollNotch);
+        var delta = scroll.Left == 0 ? scroll.Up : scroll.Left;
+        var offset = view.StripOffset - (delta * look.Metrics.RowHeight);
         var next = Math.Clamp(offset, 0, Most(look, view, Bounds(look, view).Width));
         if (Math.Abs(next - view.StripOffset) < Still)
         {

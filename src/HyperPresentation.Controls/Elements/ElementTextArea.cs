@@ -4,8 +4,8 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Runtime.CompilerServices;
+using HyperCodecs.Imaging;
 using HyperPresentation.Controls.Painting;
-using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Rendering;

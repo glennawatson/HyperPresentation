@@ -49,16 +49,16 @@ public sealed class X11PressTests
     public async Task HeldButton_IsTakenUpAgain()
     {
         using var run = new Run(LeftState);
-        run.Press.Follow(Down(), run.Calls);
+        run.Press.Press(Pointer(PressX, PressY, PointerButtons.Left));
         run.Press.Lose(null);
         var lost = run.Press.IsLost;
 
-        run.Press.Resume(run.Calls, run.Events);
-        run.Press.Resume(run.Calls, run.Events);
-        run.Press.Follow(new(WindowEventKind.PointerUp, FoundX, FoundY, (uint)PointerButtons.Left, 0), run.Calls);
+        run.Press.Resume(run.Calls, run.Moved, run.Cancelled);
+        run.Press.Resume(run.Calls, run.Moved, run.Cancelled);
+        run.Press.Release(Pointer(FoundX, FoundY, PointerButtons.Left), run.Calls);
 
         await Assert.That(lost).IsTrue();
-        await Assert.That(run.Seen.Single()).IsEqualTo(new(WindowEventKind.PointerMoved, FoundX, FoundY, (uint)PointerButtons.Left, 0));
+        await Assert.That(run.Seen.Single()).IsEqualTo(new(nameof(IPlatformWindow.PointerMoved), Pointer(FoundX, FoundY, PointerButtons.Left)));
         await Assert.That(run.Grabs).IsEqualTo(1);
         await Assert.That(run.Ungrabs).IsEqualTo(1);
     }
@@ -73,12 +73,12 @@ public sealed class X11PressTests
     public async Task PressThatCannotBeKept_IsCancelled(uint held, bool grants)
     {
         using var run = new Run(held) { Grants = grants };
-        run.Press.Follow(Down(), run.Calls);
+        run.Press.Press(Pointer(PressX, PressY, PointerButtons.Left));
         run.Press.Lose(null);
 
-        run.Press.Resume(run.Calls, run.Events);
+        run.Press.Resume(run.Calls, run.Moved, run.Cancelled);
 
-        await Assert.That(run.Seen.Single()).IsEqualTo(new(WindowEventKind.PointerCancelled, PressX, PressY, (uint)PointerButtons.Left, 0));
+        await Assert.That(run.Seen.Single()).IsEqualTo(new(nameof(IPlatformWindow.PointerCancelled), Pointer(PressX, PressY, PointerButtons.Left)));
         await Assert.That(run.Press.IsLost).IsFalse();
         await Assert.That(run.Ungrabs).IsEqualTo(0);
     }
@@ -92,14 +92,14 @@ public sealed class X11PressTests
     public async Task Drag_IsStartedAgainWhileHeld(uint held)
     {
         using var run = new Run(held);
-        run.Press.Follow(Down(), run.Calls);
+        run.Press.Press(Pointer(PressX, PressY, PointerButtons.Left));
         var payload = SelectionPayload.Files(["/tmp/dragged"]);
         run.Press.Lose(payload);
         run.Press.Lose(null);
 
-        run.Press.Resume(run.Calls, run.Events);
+        run.Press.Resume(run.Calls, run.Moved, run.Cancelled);
 
-        await Assert.That(run.Seen.Single().Kind).IsEqualTo(WindowEventKind.PointerCancelled);
+        await Assert.That(run.Seen.Single().Name).IsEqualTo(nameof(IPlatformWindow.PointerCancelled));
         await Assert.That(run.Dragged.Count).IsEqualTo(held == 0 ? 0 : 1);
         await Assert.That(run.Dragged.TrueForAll(drag => drag == new Started(payload, RootX, RootY))).IsTrue();
         await Assert.That(run.Grabs).IsEqualTo(0);
@@ -111,13 +111,13 @@ public sealed class X11PressTests
     public async Task TakenPointer_IsKeptUntilEveryButtonIsUp()
     {
         using var run = new Run(LeftState);
-        run.Press.Follow(Down(), run.Calls);
+        run.Press.Press(Pointer(PressX, PressY, PointerButtons.Left));
         run.Press.Lose(null);
-        run.Press.Resume(run.Calls, run.Events);
-        run.Press.Follow(new(WindowEventKind.PointerDown, PressX, PressY, (uint)PointerButtons.Right, 0), run.Calls);
-        run.Press.Follow(new(WindowEventKind.PointerUp, PressX, PressY, (uint)PointerButtons.Left, 0), run.Calls);
+        run.Press.Resume(run.Calls, run.Moved, run.Cancelled);
+        run.Press.Press(Pointer(PressX, PressY, PointerButtons.Right));
+        run.Press.Release(Pointer(PressX, PressY, PointerButtons.Left), run.Calls);
         var whileHeld = run.Ungrabs;
-        run.Press.Follow(new(WindowEventKind.PointerUp, PressX, PressY, (uint)PointerButtons.Right, 0), run.Calls);
+        run.Press.Release(Pointer(PressX, PressY, PointerButtons.Right), run.Calls);
 
         await Assert.That(whileHeld).IsEqualTo(0);
         await Assert.That(run.Ungrabs).IsEqualTo(1);
@@ -141,14 +141,13 @@ public sealed class X11PressTests
     public async Task NothingHeld_DoesNothing()
     {
         using var run = new Run(LeftState);
-        run.Press.Follow(Down(), run.Calls);
-        run.Press.Follow(new(WindowEventKind.PointerMoved, FoundX, FoundY, 0, 0), run.Calls);
-        run.Press.Follow(new(WindowEventKind.PointerUp, FoundX, FoundY, (uint)PointerButtons.Left, 0), run.Calls);
-        run.Press.Follow(new(WindowEventKind.Exposed, 0, 0, 0, 0), run.Calls);
+        run.Press.Press(Pointer(PressX, PressY, PointerButtons.Left));
+        run.Press.Move(Pointer(FoundX, FoundY, PointerButtons.None));
+        run.Press.Release(Pointer(FoundX, FoundY, PointerButtons.Left), run.Calls);
         run.Press.Lose(null);
 
-        run.Press.Resume(run.Calls, run.Events);
-        run.Press.Cancel(run.Events);
+        run.Press.Resume(run.Calls, run.Moved, run.Cancelled);
+        run.Press.Cancel(run.Cancelled);
 
         await Assert.That(run.Seen).IsEmpty();
         await Assert.That(run.Press.IsLost).IsFalse();
@@ -178,7 +177,7 @@ public sealed class X11PressTests
                         Step(run, kind);
                     }
 
-                    return run.Ungrabs <= run.Grabs && run.Seen.TrueForAll(static e => e.Kind != WindowEventKind.PointerCancelled || e.Code != 0);
+                    return run.Ungrabs <= run.Grabs && run.Seen.TrueForAll(static e => e.Name != nameof(IPlatformWindow.PointerCancelled) || e.As<PointerInput>().Buttons != PointerButtons.None);
                 },
                 iter: FuzzCounts.Iterations);
 
@@ -192,32 +191,39 @@ public sealed class X11PressTests
     {
         Action[] steps =
         [
-            () => run.Press.Follow(Down(), run.Calls),
-            () => run.Press.Follow(new(WindowEventKind.PointerUp, PressX, PressY, (uint)PointerButtons.Left, 0), run.Calls),
+            () => run.Press.Press(Pointer(PressX, PressY, PointerButtons.Left)),
+            () => run.Press.Release(Pointer(PressX, PressY, PointerButtons.Left), run.Calls),
             () => run.Press.Lose(null),
             () => run.Press.Lose(SelectionPayload.Files(["/tmp/dragged"])),
-            () => run.Press.Resume(run.Calls, run.Events),
-            () => run.Press.Cancel(run.Events),
+            () => run.Press.Resume(run.Calls, run.Moved, run.Cancelled),
+            () => run.Press.Cancel(run.Cancelled),
         ];
         steps[kind]();
     }
 
-    /// <summary>Makes a left button press.</summary>
-    /// <returns>The event.</returns>
-    private static WindowEvent Down() => new(WindowEventKind.PointerDown, PressX, PressY, (uint)PointerButtons.Left, 0);
+    /// <summary>Makes pointer input with no keys held.</summary>
+    /// <param name="x">Where, across the window.</param>
+    /// <param name="y">Where, down the window.</param>
+    /// <param name="buttons">The buttons.</param>
+    /// <returns>The input.</returns>
+    private static PointerInput Pointer(int x, int y, PointerButtons buttons) => new(x, y, buttons, KeyModifiers.None);
 
     /// <summary>A press with stand-ins for the pointer calls.</summary>
     private sealed class Run : IDisposable
     {
-        /// <summary>The watch on the events.</summary>
-        private readonly IDisposable _watch;
+        /// <summary>The watch on the moves.</summary>
+        private readonly IDisposable _watchMoves;
+
+        /// <summary>The watch on the cancelled presses.</summary>
+        private readonly IDisposable _watchCancels;
 
         /// <summary>Initializes a new instance of the <see cref="Run"/> class.</summary>
         /// <param name="held">The state bits the server reports.</param>
         internal Run(uint held)
         {
             Held = held;
-            _watch = Events.SubscribeSafe(Seen.Add);
+            _watchMoves = Moved.SubscribeSafe(pointer => Seen.Add(new(nameof(IPlatformWindow.PointerMoved), pointer)));
+            _watchCancels = Cancelled.SubscribeSafe(pointer => Seen.Add(new(nameof(IPlatformWindow.PointerCancelled), pointer)));
             Calls = new(
                 () => new(RootX, RootY, FoundX, FoundY, Held),
                 () =>
@@ -247,20 +253,25 @@ public sealed class X11PressTests
         /// <summary>Gets the calls.</summary>
         internal X11PressCalls Calls { get; }
 
-        /// <summary>Gets the event sink.</summary>
-        internal Signal<WindowEvent> Events { get; } = new();
+        /// <summary>Gets what takes the moves.</summary>
+        internal Signal<PointerInput> Moved { get; } = new();
 
-        /// <summary>Gets the events seen.</summary>
-        internal List<WindowEvent> Seen { get; } = [];
+        /// <summary>Gets what takes the cancelled presses.</summary>
+        internal Signal<PointerInput> Cancelled { get; } = new();
+
+        /// <summary>Gets what was reported.</summary>
+        internal List<WindowReport> Seen { get; } = [];
 
         /// <summary>Gets the drags started.</summary>
         internal List<Started> Dragged { get; } = [];
 
-        /// <summary>Releases the sink.</summary>
+        /// <summary>Releases the signals.</summary>
         public void Dispose()
         {
-            _watch.Dispose();
-            Events.Dispose();
+            _watchMoves.Dispose();
+            _watchCancels.Dispose();
+            Moved.Dispose();
+            Cancelled.Dispose();
         }
     }
 

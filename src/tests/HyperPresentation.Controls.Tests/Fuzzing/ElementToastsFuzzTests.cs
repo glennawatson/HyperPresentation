@@ -5,7 +5,6 @@
 using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -40,16 +39,32 @@ public sealed class ElementToastsFuzzTests
         Expire = 5,
     }
 
+    /// <summary>Gets a place inside the toast, beside it or outside the window.</summary>
+    private static Gen<int> Places { get; } = Gen.Int[-Side, Side << 1];
+
+    /// <summary>Gets an input offered to the toast.</summary>
+    private static Gen<InputStep<ElementHost>> Inputs { get; } = Gen.OneOf(
+        InputSteps.Key<ElementHost>(nameof(ElementToasts.KeyDown), static (host, key) => ElementToasts.KeyDown(host, in key)),
+        InputSteps.Pointer<ElementHost>(nameof(ElementToasts.PointerDown), Places, Places, static (host, pointer) => ElementToasts.PointerDown(host, in pointer)),
+        InputSteps.Pointer<ElementHost>(nameof(ElementToasts.PointerUp), Places, Places, static (host, pointer) => ElementToasts.PointerUp(host, in pointer)),
+        InputSteps.Pointer<ElementHost>(nameof(ElementToasts.PointerMoved), Places, Places, static (host, pointer) => ElementToasts.PointerMoved(host, pointer.X, pointer.Y)),
+        InputSteps.Pointer<ElementHost>(
+            nameof(ElementToasts.PointerLeft),
+            Places,
+            Places,
+            static (host, _) =>
+            {
+                ElementToasts.PointerLeft(host);
+                return false;
+            }));
+
     /// <summary>Gets one step with an event that may name a place inside the toast, outside the window, or anything.</summary>
     private static Gen<ToastStep> Steps { get; } = Gen.Select(
         Gen.Enum<ToastAction>(),
         FuzzValues.Text,
         Gen.Enum<InfoKind>(),
-        Gen.Enum<WindowEventKind>(),
-        Gen.Int[-Side, Side << 1],
-        Gen.Int[-Side, Side << 1],
-        FuzzValues.Int,
-        static (action, text, kind, eventKind, x, y, code) => new ToastStep(action, text, kind, new(eventKind, x, y, (uint)code, 0)));
+        Inputs,
+        static (action, text, kind, input) => new ToastStep(action, text, kind, input));
 
     /// <summary>Verifies a made toast carries what it was given, has a region and action exactly when an action was given, and that missing text or host is refused.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -130,7 +145,7 @@ public sealed class ElementToastsFuzzTests
             case ToastAction.Event:
             {
                 var before = host.Toast;
-                var taken = ElementToasts.Offer(host, step.Event);
+                var taken = step.Input.Send(host);
                 return !taken || before?.Action is not null;
             }
 
@@ -187,6 +202,6 @@ public sealed class ElementToastsFuzzTests
     /// <param name="Action">What happens.</param>
     /// <param name="Text">The toast's text, for a step that shows one.</param>
     /// <param name="Kind">The toast's kind.</param>
-    /// <param name="Event">The event, for an event step.</param>
-    private sealed record ToastStep(ToastAction Action, string? Text, InfoKind Kind, WindowEvent Event);
+    /// <param name="Input">The input, for a step that offers one.</param>
+    private sealed record ToastStep(ToastAction Action, string? Text, InfoKind Kind, InputStep<ElementHost> Input);
 }

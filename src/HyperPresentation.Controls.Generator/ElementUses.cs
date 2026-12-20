@@ -8,5 +8,6 @@ namespace HyperPresentation.Controls.Generator;
 /// <param name="Release">Whether the class declares a <c>Release</c> method, which disposing calls.</param>
 /// <param name="SetPaint">Whether the class calls <c>SetPaint</c>.</param>
 /// <param name="SetLayout">Whether the class calls <c>SetLayout</c>.</param>
+/// <param name="SetValue">Whether the class calls <c>SetValue</c>.</param>
 /// <param name="Sealed">Whether the class is sealed, so it can have no finalizer for disposing to skip.</param>
-internal readonly record struct ElementUses(bool Release, bool SetPaint, bool SetLayout, bool Sealed);
+internal readonly record struct ElementUses(bool Release, bool SetPaint, bool SetLayout, bool SetValue, bool Sealed);

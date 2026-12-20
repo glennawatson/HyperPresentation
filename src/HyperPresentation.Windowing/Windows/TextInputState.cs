@@ -14,7 +14,7 @@ namespace HyperPresentation.Windowing.Windows;
 public readonly record struct TextInputState(TextInputArea Caret, TextContentPurpose Purpose, TextContentHints Hints)
 {
     /// <summary>
-    /// Gets the control\x27s text around which the input method composes, without the composition, or <see langword="null"/> when
+    /// Gets the control's text around which the input method composes, without the composition, or <see langword="null"/> when
     /// it is not to be told: a password, sensitive text, or no text control.
     /// </summary>
     public string? SurroundingText { get; init; }
@@ -22,7 +22,7 @@ public readonly record struct TextInputState(TextInputArea Caret, TextContentPur
     /// <summary>Gets where the cursor is in <see cref="SurroundingText"/>, in UTF-16 characters.</summary>
     public int SurroundingCursor { get; init; }
 
-    /// <summary>Gets the other end of the selection in <see cref="SurroundingText"/>; the cursor\x27s place when nothing is selected.</summary>
+    /// <summary>Gets the other end of the selection in <see cref="SurroundingText"/>; the cursor's place when nothing is selected.</summary>
     public int SurroundingAnchor { get; init; }
 
     /// <summary>

@@ -62,9 +62,17 @@ internal static class LayoutSources
             output.ReportDiagnostic(problem);
         }
 
-        if (result.Spec is { } spec)
+        if (result.Spec is not { } spec)
         {
-            output.AddSource($"{spec.FullName}.ui.g.cs", SourceText.From(LayoutEmitter.Emit(spec), Encoding.UTF8));
+            return;
         }
+
+        output.AddSource($"{spec.FullName}.ui.g.cs", SourceText.From(LayoutEmitter.Emit(spec), Encoding.UTF8));
+        if (spec.Properties.Length == 0)
+        {
+            return;
+        }
+
+        output.AddSource($"{spec.FullName}.Properties.g.cs", SourceText.From(PropertyItemWriter.Write(spec.Properties), Encoding.UTF8));
     }
 }

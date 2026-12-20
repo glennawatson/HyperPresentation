@@ -59,6 +59,9 @@ internal sealed class ViewPlan : IDisposable
     /// <summary>Gets the storyboards, in the order they are written.</summary>
     internal ArrayBuilder<StoryboardSpec> Storyboards { get; } = new();
 
+    /// <summary>Gets the properties of the types of object the layout binds to property grids.</summary>
+    internal ArrayBuilder<PropertySourceSpec> Properties { get; } = new();
+
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -72,5 +75,6 @@ internal sealed class ViewPlan : IDisposable
         Setup.Dispose();
         Bindings.Dispose();
         Storyboards.Dispose();
+        Properties.Dispose();
     }
 }

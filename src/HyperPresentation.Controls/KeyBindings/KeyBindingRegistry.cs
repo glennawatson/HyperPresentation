@@ -6,6 +6,7 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.KeyBindings;
@@ -28,8 +29,11 @@ public sealed class KeyBindingRegistry : IDisposable
     /// <summary>The snapshots before each change, the newest last.</summary>
     private readonly List<KeyBindingSnapshot> _history = [];
 
+    /// <summary>Signals the actions being defined or loaded.</summary>
+    private readonly Signal<KeyBindingSnapshot> _actionsChanged = new();
+
     /// <summary>Signals each change.</summary>
-    private readonly Signal<KeyBindingChange> _changes = new();
+    private readonly Signal<KeyBindingSnapshot> _changed = new();
 
     /// <summary>Signals each time an action is invoked by its keys.</summary>
     private readonly Signal<KeyBinding> _invoked = new();
@@ -52,8 +56,11 @@ public sealed class KeyBindingRegistry : IDisposable
     /// <summary>Gets the current bindings. Read it once for a lookup and use that snapshot, which never changes.</summary>
     public KeyBindingSnapshot Snapshot => Volatile.Read(in _snapshot);
 
-    /// <summary>Gets the changes, each with the bindings after it.</summary>
-    public IObservable<KeyBindingChange> Changes => _changes;
+    /// <summary>Gets the bindings after the host defines actions or a file is loaded, which can add actions and change what they are called. It speaks before <see cref="Changed"/>.</summary>
+    public IObservable<KeyBindingSnapshot> ActionsChanged => _actionsChanged;
+
+    /// <summary>Gets the bindings after every change: keys set or reset, an undo, actions defined and files loaded.</summary>
+    public IObservable<KeyBindingSnapshot> Changed => _changed;
 
     /// <summary>Gets the bindings of the actions invoked by pressing their keys.</summary>
     public IObservable<KeyBinding> Invoked => _invoked;
@@ -76,7 +83,7 @@ public sealed class KeyBindingRegistry : IDisposable
     public void Define(KeyAction action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        _ = Commit(KeyBindingChangeKind.Defined, action.Id, false, action, static (draft, state) => draft.Define(state));
+        _ = Commit(false, action, static (draft, state) => draft.Define(state));
     }
 
     /// <summary>Defines actions.</summary>
@@ -96,7 +103,7 @@ public sealed class KeyBindingRegistry : IDisposable
     public bool Set(string id, ReadOnlySpan<KeyChord> chords)
     {
         ArgumentNullException.ThrowIfNull(id);
-        return Commit(KeyBindingChangeKind.Changed, id, true, new KeyEdit(id, [.. chords]), static (draft, state) => draft.SetChords(state.Id, state.Chords));
+        return Commit(true, new KeyEdit(id, [.. chords]), static (draft, state) => draft.SetChords(state.Id, state.Chords));
     }
 
     /// <summary>Gives an action one chord and removes that chord from every other action of its scope, in one change that one undo takes back.</summary>
@@ -106,7 +113,7 @@ public sealed class KeyBindingRegistry : IDisposable
     public bool Take(string id, KeyChord chord)
     {
         ArgumentNullException.ThrowIfNull(id);
-        return Commit(KeyBindingChangeKind.Changed, id, true, new KeyEdit(id, chord.IsEmpty ? [] : [chord]), static (draft, state) => KeyBindingEdits.Take(draft, in state));
+        return Commit(true, new KeyEdit(id, chord.IsEmpty ? [] : [chord]), static (draft, state) => KeyBindingEdits.Take(draft, in state));
     }
 
     /// <summary>Takes an action back to its standard chords.</summary>
@@ -115,13 +122,13 @@ public sealed class KeyBindingRegistry : IDisposable
     public bool Reset(string id)
     {
         ArgumentNullException.ThrowIfNull(id);
-        return Commit(KeyBindingChangeKind.Reset, id, true, id, static (draft, state) => draft.Reset(state));
+        return Commit(true, id, static (draft, state) => draft.Reset(state));
     }
 
     /// <summary>Takes every action back to its standard chords.</summary>
     /// <returns><see langword="true"/> when anything had been changed.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool ResetAll() => Commit(KeyBindingChangeKind.ResetAll, string.Empty, true, 0, static (draft, _) => draft.ResetAll());
+    public bool ResetAll() => Commit(true, 0, static (draft, _) => draft.ResetAll());
 
     /// <summary>Takes back the last change a person made, or the last reset.</summary>
     /// <returns><see langword="true"/> when there was a change to take back.</returns>
@@ -141,7 +148,7 @@ public sealed class KeyBindingRegistry : IDisposable
             Volatile.Write(ref _snapshot, next);
         }
 
-        _changes.OnNext(new(KeyBindingChangeKind.Undone, string.Empty, next));
+        _changed.OnNext(next);
         return true;
     }
 
@@ -150,7 +157,7 @@ public sealed class KeyBindingRegistry : IDisposable
     public void ApplyDefaults(KeyBindingFile file)
     {
         ArgumentNullException.ThrowIfNull(file);
-        _ = Commit(KeyBindingChangeKind.Loaded, string.Empty, false, file, static (draft, state) => KeyBindingTasks.Done(draft, state, true));
+        _ = Commit(false, file, static (draft, state) => KeyBindingTasks.Done(draft, state, true));
     }
 
     /// <summary>Applies a person's override file on top of the defaults. Chords for actions not defined yet are kept until they are.</summary>
@@ -158,7 +165,7 @@ public sealed class KeyBindingRegistry : IDisposable
     public void ApplyOverrides(KeyBindingFile file)
     {
         ArgumentNullException.ThrowIfNull(file);
-        _ = Commit(KeyBindingChangeKind.Loaded, string.Empty, false, file, static (draft, state) => KeyBindingTasks.Done(draft, state, false));
+        _ = Commit(false, file, static (draft, state) => KeyBindingTasks.Done(draft, state, false));
     }
 
     /// <summary>Loads the host's default <c>.key.json</c>, which the host ships. A problem in it is the host's mistake, so it throws.</summary>
@@ -265,21 +272,18 @@ public sealed class KeyBindingRegistry : IDisposable
     /// <summary>Completes the signals.</summary>
     public void Dispose()
     {
-        _changes.OnCompleted();
-        _changes.Dispose();
-        _invoked.OnCompleted();
-        _invoked.Dispose();
+        _actionsChanged.CompleteAndDispose();
+        _changed.CompleteAndDispose();
+        _invoked.CompleteAndDispose();
     }
 
     /// <summary>Changes a draft of the bindings and, when it changed, swaps in the snapshot built from it and tells observers.</summary>
     /// <typeparam name="TState">The type of what the change needs.</typeparam>
-    /// <param name="kind">The kind of change.</param>
-    /// <param name="id">The action that changes, or empty.</param>
-    /// <param name="remember">Whether to keep the bindings from before for undo; otherwise undo is cleared.</param>
+    /// <param name="chosen">Whether a person chose the change, which undo can take back; otherwise the host changed the actions, and undo is cleared.</param>
     /// <param name="state">What the change needs.</param>
     /// <param name="change">The change, which says whether it changed anything.</param>
     /// <returns><see langword="true"/> when something changed.</returns>
-    private bool Commit<TState>(KeyBindingChangeKind kind, string id, bool remember, TState state, Func<KeyBindingDraft, TState, bool> change)
+    private bool Commit<TState>(bool chosen, TState state, Func<KeyBindingDraft, TState, bool> change)
     {
         KeyBindingSnapshot next;
         lock (_gate)
@@ -292,11 +296,16 @@ public sealed class KeyBindingRegistry : IDisposable
             }
 
             next = draft.Build(current.Version + 1);
-            Remember(current, remember);
+            Remember(current, chosen);
             Volatile.Write(ref _snapshot, next);
         }
 
-        _changes.OnNext(new(kind, id, next));
+        if (!chosen)
+        {
+            _actionsChanged.OnNext(next);
+        }
+
+        _changed.OnNext(next);
         return true;
     }
 

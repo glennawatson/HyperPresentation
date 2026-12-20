@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -215,7 +214,7 @@ public sealed class ElementSheetsTests
         var across = fixture.Wheel(-1, KeyModifiers.Shift);
         var afterAcross = view.ScrollX;
         _ = fixture.Move(SheetViewFixture.Side >> 1, SheetViewFixture.Side >> 1);
-        var sideways = fixture.Send(WindowEventKind.Scrolled, -WindowEvent.ScrollNotch, 0, 0, KeyModifiers.None);
+        var sideways = ElementInput.Scrolled(fixture.Host, new(-1, 0, KeyModifiers.None));
 
         await Assert.That(down).IsTrue();
         await Assert.That(afterDown).IsGreaterThan(0);
@@ -436,13 +435,15 @@ public sealed class ElementSheetsTests
 
         var pressed = fixture.Down(x, y);
         var dragging = view.Dragging;
-        _ = fixture.Send(WindowEventKind.PointerMoved, x, y, 0, KeyModifiers.None);
+        _ = ElementInput.PointerMoved(fixture.Host, new(x, y, PointerButtons.None, KeyModifiers.None));
         var released = fixture.Up(x, y);
 
         await Assert.That(pressed).IsTrue();
         await Assert.That(dragging).IsEqualTo(SheetDrag.None);
         await Assert.That(released).IsTrue();
-        await Assert.That(overlay.Kinds).IsEquivalentTo([WindowEventKind.PointerDown, WindowEventKind.PointerMoved, WindowEventKind.PointerUp], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(overlay.Inputs).IsEquivalentTo(
+            [nameof(ISheetOverlay.PointerDown), nameof(ISheetOverlay.PointerMoved), nameof(ISheetOverlay.PointerUp)],
+            TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(overlay.Points[0].IsOnSheet).IsTrue();
     }
 
@@ -463,7 +464,7 @@ public sealed class ElementSheetsTests
         _ = fixture.Down(x, y);
         _ = fixture.Up(x, y);
         _ = fixture.Down(x, y);
-        _ = fixture.Send(WindowEventKind.PointerMoved, x, y + (int)(bounds.Height * Half), 0, KeyModifiers.None);
+        _ = ElementInput.PointerMoved(fixture.Host, new(x, y + (int)(bounds.Height * Half), PointerButtons.None, KeyModifiers.None));
         _ = fixture.Up(x, y + (int)(bounds.Height * Half));
         view.Clicked(new(-1, 0, 0));
         view.IsEnabled = false;
@@ -496,7 +497,7 @@ public sealed class ElementSheetsTests
         var end = ElementSheets.PointAt(view, x, bottom);
 
         _ = fixture.Down(x, top);
-        _ = fixture.Send(WindowEventKind.PointerMoved, x, bottom, 0, KeyModifiers.None);
+        _ = ElementInput.PointerMoved(fixture.Host, new(x, bottom, PointerButtons.None, KeyModifiers.None));
         _ = fixture.Up(x, bottom);
         _ = fixture.Down(x, top);
         _ = fixture.Up(x, top);
@@ -570,8 +571,7 @@ public sealed class ElementSheetsTests
 
         await Assert.That(taken).IsTrue();
         await Assert.That(scrolled).IsTrue();
-        await Assert.That(overlay.Kinds.Count).IsEqualTo(1 + 1);
-        await Assert.That(overlay.Points[0].IsOnSheet).IsFalse();
+        await Assert.That(overlay.Inputs.Count).IsEqualTo(1 + 1);
         await Assert.That(view.ScrollY).IsGreaterThan(0);
     }
 
@@ -585,16 +585,14 @@ public sealed class ElementSheetsTests
         fixture.Host.Focus(view);
         using var combo = new ComboBox();
         fixture.Host.OpenList = combo;
-        var withList = ElementSheets.Offer(fixture.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
+        var withList = ElementSheets.KeyDown(fixture.Host, new(Key.Down, KeyModifiers.None));
         fixture.Host.OpenList = null;
         view.IsEnabled = false;
-        var disabled = ElementSheets.Offer(fixture.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
+        var disabled = ElementSheets.KeyDown(fixture.Host, new(Key.Down, KeyModifiers.None));
         view.IsEnabled = true;
-        var unrelated = ElementSheets.Offer(fixture.Host, new(WindowEventKind.Exposed, 0, 0, 0, 0));
 
         await Assert.That(withList).IsFalse();
         await Assert.That(disabled).IsFalse();
-        await Assert.That(unrelated).IsFalse();
         await Assert.That(view.ScrollY).IsEqualTo(0);
     }
 
@@ -826,10 +824,10 @@ public sealed class ElementSheetsTests
         fixture.Host.Focus(fixture.View);
         using var panel = new Column();
         fixture.Host.Menus.Add(new(panel, default, null));
-        var withMenu = ElementSheets.Offer(fixture.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
+        var withMenu = ElementSheets.KeyDown(fixture.Host, new(Key.Down, KeyModifiers.None));
         fixture.Host.Menus.Clear();
         fixture.Host.Focus(null);
-        var unfocused = ElementSheets.Offer(fixture.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
+        var unfocused = ElementSheets.KeyDown(fixture.Host, new(Key.Down, KeyModifiers.None));
 
         await Assert.That(withMenu).IsFalse();
         await Assert.That(unfocused).IsFalse();

@@ -8,7 +8,6 @@ using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
@@ -214,26 +213,26 @@ public sealed class MediaBarFuzzTests
 
             case MediaAct.Press:
             {
-                var used = ElementMediaBars.Handle(bar, look, new(WindowEventKind.PointerDown, column, 0, (uint)PointerButtons.Left, 0), bounds);
+                var used = ElementMediaBars.PointerDown(bar, look, new(column, 0, PointerButtons.Left, KeyModifiers.None), bounds);
                 return used == model.Press(look, column);
             }
 
             case MediaAct.Drag:
             {
-                var used = ElementMediaBars.Handle(bar, look, new(WindowEventKind.PointerMoved, column, 0, (uint)PointerButtons.Left, 0), bounds);
+                var used = ElementMediaBars.PointerMoved(bar, look, new(column, 0, PointerButtons.Left, KeyModifiers.None), bounds);
                 return used == model.Drag(look, column);
             }
 
             case MediaAct.Hover:
             {
-                var used = ElementMediaBars.Handle(bar, look, new(WindowEventKind.PointerMoved, column, 0, 0, 0), bounds);
+                var used = ElementMediaBars.PointerMoved(bar, look, new(column, 0, PointerButtons.None, KeyModifiers.None), bounds);
                 model.Seeking = false;
                 return !used;
             }
 
             default:
             {
-                var used = ElementMediaBars.Handle(bar, look, new(WindowEventKind.PointerUp, column, 0, (uint)PointerButtons.Left, 0), bounds);
+                var used = ElementMediaBars.PointerUp(bar);
                 var held = model.Seeking;
                 model.Seeking = false;
                 return used == held;

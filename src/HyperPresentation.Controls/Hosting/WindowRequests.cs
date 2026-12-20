@@ -4,22 +4,12 @@
 
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Hosting;
 
 /// <summary>Finishes what a window is asked, and finds a canvas's pointer.</summary>
 internal static class WindowRequests
 {
-    /// <summary>Ends a signal.</summary>
-    /// <typeparam name="T">What it carries.</typeparam>
-    /// <param name="signal">The signal.</param>
-    internal static void Complete<T>(Signal<T> signal)
-    {
-        signal.OnCompleted();
-        signal.Dispose();
-    }
-
     /// <summary>Releases this window's video without disturbing newer playback started in another window.</summary>
     /// <param name="view">The video view.</param>
     /// <param name="video">The playback this window owns.</param>

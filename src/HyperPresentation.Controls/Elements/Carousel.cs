@@ -5,6 +5,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -84,9 +85,6 @@ public sealed partial class Carousel : IKeyboardElement, IGenerated, IHorizontal
     public bool Shows(IElement child) => child == SelectedItem;
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _selectionChanged.CompleteAndDispose();
 }

@@ -14,8 +14,8 @@ internal sealed class RecordingOverlay : ISheetOverlay
     /// <summary>The sheets painted over.</summary>
     private readonly List<int> _painted = [];
 
-    /// <summary>The events handled.</summary>
-    private readonly List<WindowEventKind> _kinds = [];
+    /// <summary>The names of the inputs offered.</summary>
+    private readonly List<string> _inputs = [];
 
     /// <summary>The points the events were aimed at.</summary>
     private readonly List<SheetPoint> _points = [];
@@ -23,8 +23,8 @@ internal sealed class RecordingOverlay : ISheetOverlay
     /// <summary>Gets the sheets painted over, in order.</summary>
     internal IReadOnlyList<int> Painted => _painted;
 
-    /// <summary>Gets the kinds of the events handled, in order.</summary>
-    internal IReadOnlyList<WindowEventKind> Kinds => _kinds;
+    /// <summary>Gets the names of the inputs offered, in order.</summary>
+    internal IReadOnlyList<string> Inputs => _inputs;
 
     /// <summary>Gets the points the events were aimed at, in order.</summary>
     internal IReadOnlyList<SheetPoint> Points => _points;
@@ -36,9 +36,24 @@ internal sealed class RecordingOverlay : ISheetOverlay
     public void Paint(IFramePass pass, in SheetPlace place) => _painted.Add(place.Sheet);
 
     /// <inheritdoc/>
-    public bool Handle(in WindowEvent windowEvent, in SheetPoint point)
+    public bool PointerDown(in PointerInput pointer, in SheetPoint point) => Record(nameof(PointerDown), point);
+
+    /// <inheritdoc/>
+    public bool PointerMoved(in PointerInput pointer, in SheetPoint point) => Record(nameof(PointerMoved), point);
+
+    /// <inheritdoc/>
+    public void PointerUp(in PointerInput pointer, in SheetPoint point) => _ = Record(nameof(PointerUp), point);
+
+    /// <inheritdoc/>
+    public bool KeyDown(in KeyInput key) => Record(nameof(KeyDown), default);
+
+    /// <summary>Notes an input.</summary>
+    /// <param name="input">Its name.</param>
+    /// <param name="point">Where it was aimed.</param>
+    /// <returns>What the test asked for.</returns>
+    private bool Record(string input, in SheetPoint point)
     {
-        _kinds.Add(windowEvent.Kind);
+        _inputs.Add(input);
         _points.Add(point);
         return Handles;
     }

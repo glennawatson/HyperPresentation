@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.App.Lifecycle;
@@ -94,8 +95,7 @@ public sealed class SingleInstance : IAsyncDisposable
     {
         await _ended.CancelAsync().ConfigureAwait(false);
         await _listening.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        _launches.OnCompleted();
-        _launches.Dispose();
+        _launches.CompleteAndDispose();
         _ended.Dispose();
         await _lock.DisposeAsync().ConfigureAwait(false);
     }

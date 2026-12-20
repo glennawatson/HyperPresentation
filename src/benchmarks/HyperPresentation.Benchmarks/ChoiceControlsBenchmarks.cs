@@ -6,7 +6,6 @@ using System.Globalization;
 using BenchmarkDotNet.Attributes;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Benchmarks;
 
@@ -107,8 +106,8 @@ public class ChoiceControlsBenchmarks
     public bool SegmentKeys()
     {
         _window.Host.Focus(_segments);
-        var next = ElementInput.Handle(_window.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Right, 0));
-        var back = ElementInput.Handle(_window.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Left, 0));
+        var next = ElementInput.KeyDown(_window.Host, new(Key.Right, KeyModifiers.None));
+        var back = ElementInput.KeyDown(_window.Host, new(Key.Left, KeyModifiers.None));
         return next && back;
     }
 
@@ -118,8 +117,8 @@ public class ChoiceControlsBenchmarks
     public bool RangeKeys()
     {
         _window.Host.Focus(_range);
-        var up = ElementInput.Handle(_window.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Right, 0));
-        var down = ElementInput.Handle(_window.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Left, 0));
+        var up = ElementInput.KeyDown(_window.Host, new(Key.Right, KeyModifiers.None));
+        var down = ElementInput.KeyDown(_window.Host, new(Key.Left, KeyModifiers.None));
         return up && down;
     }
 

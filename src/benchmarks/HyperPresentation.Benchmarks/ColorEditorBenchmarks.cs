@@ -10,7 +10,6 @@ using HyperPresentation.Controls.Tests;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Benchmarks;
 
@@ -65,7 +64,7 @@ public class ColorEditorBenchmarks
         _square = Host(_dragged, look);
         _wheel = Host(new() { Area = ColorArea.Wheel, Model = ColorModel.Hsl }, look);
         _rgb = Host(new() { Model = ColorModel.Rgb }, look);
-        _ = ElementInput.Handle(_square, new(WindowEventKind.PointerDown, AreaX(Near), AreaY(), (uint)PointerButtons.Left, 0));
+        _ = ElementInput.PointerDown(_square, new(AreaX(Near), AreaY(), PointerButtons.Left, KeyModifiers.None));
         for (var i = 0; i < 1 + 1; i++)
         {
             SquareFrame();
@@ -79,7 +78,7 @@ public class ColorEditorBenchmarks
     [GlobalCleanup]
     public void Cleanup()
     {
-        _ = ElementInput.Handle(_square, new(WindowEventKind.PointerUp, AreaX(Far), AreaY(), (uint)PointerButtons.Left, 0));
+        _ = ElementInput.PointerUp(_square, new(AreaX(Far), AreaY(), PointerButtons.Left, KeyModifiers.None));
         foreach (var host in (ElementHost[])[_square, _wheel, _rgb])
         {
             host.Content.Dispose();
@@ -107,9 +106,9 @@ public class ColorEditorBenchmarks
     [Benchmark]
     public bool DragAcrossTheSquare()
     {
-        var moved = ElementInput.Handle(_square, new(WindowEventKind.PointerMoved, AreaX(Far), AreaY(), 0, 0));
+        var moved = ElementInput.PointerMoved(_square, new(AreaX(Far), AreaY(), PointerButtons.None, KeyModifiers.None));
         Paint(_square);
-        moved |= ElementInput.Handle(_square, new(WindowEventKind.PointerMoved, AreaX(Near), AreaY(), 0, 0));
+        moved |= ElementInput.PointerMoved(_square, new(AreaX(Near), AreaY(), PointerButtons.None, KeyModifiers.None));
         Paint(_square);
         return moved;
     }

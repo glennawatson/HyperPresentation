@@ -4,7 +4,6 @@
 
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.HostInput;
 
@@ -119,21 +118,21 @@ internal sealed class ToastRig : IObserver<RxVoid>, IDisposable
     /// <param name="x">The x.</param>
     /// <param name="y">The y.</param>
     /// <returns>Whether the toast used the move.</returns>
-    internal bool Move(double x, double y) => ElementInput.Handle(Host, new(WindowEventKind.PointerMoved, (int)x, (int)y, 0, 0));
+    internal bool Move(double x, double y) => ElementInput.PointerMoved(Host, new((int)x, (int)y, PointerButtons.None, KeyModifiers.None));
 
     /// <summary>Presses the left button.</summary>
     /// <param name="x">The x.</param>
     /// <param name="y">The y.</param>
     /// <returns>Whether the press was used.</returns>
-    internal bool Down(double x, double y) => ElementInput.Handle(Host, new(WindowEventKind.PointerDown, (int)x, (int)y, (uint)PointerButtons.Left, 0));
+    internal bool Down(double x, double y) => ElementInput.PointerDown(Host, new((int)x, (int)y, PointerButtons.Left, KeyModifiers.None));
 
     /// <summary>Lets go of the left button.</summary>
     /// <param name="x">The x.</param>
     /// <param name="y">The y.</param>
     /// <returns>Whether the release was used.</returns>
-    internal bool Up(double x, double y) => ElementInput.Handle(Host, new(WindowEventKind.PointerUp, (int)x, (int)y, (uint)PointerButtons.Left, 0));
+    internal bool Up(double x, double y) => ElementInput.PointerUp(Host, new((int)x, (int)y, PointerButtons.Left, KeyModifiers.None));
 
     /// <summary>Takes the pointer out of the window.</summary>
     /// <returns>Whether anything used the event.</returns>
-    internal bool Leave() => ElementInput.Handle(Host, new(WindowEventKind.PointerLeft, 0, 0, 0, 0));
+    internal bool Leave() => ElementInput.PointerLeft(Host);
 }

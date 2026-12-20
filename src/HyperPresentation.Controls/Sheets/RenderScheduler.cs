@@ -9,6 +9,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Rendering;
+using HyperPresentation.Shared;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
@@ -564,10 +565,8 @@ public sealed class RenderScheduler : IDisposable
             finished.Tile.Surface.Dispose();
         }
 
-        _completed.OnCompleted();
-        _completed.Dispose();
-        _visibleRequested.OnCompleted();
-        _visibleRequested.Dispose();
+        _completed.CompleteAndDispose();
+        _visibleRequested.CompleteAndDispose();
         _signal.Dispose();
         _shutdown.Dispose();
     }
@@ -599,10 +598,11 @@ public sealed class RenderScheduler : IDisposable
 
         // The wait ends by itself, when its work is cancelled, or when the scheduler stops, so nothing needs to hold the subscription.
         // The wait object and the pipeline are allocated per tile that is prepared; this runs on the render thread, not the frame path.
-        _ = Signal.Defer(() => document.Prepare(sheet))
-            .ThrowWhenCancelled(WorkToken(next.Request))
-            .Catch<RxVoid, Exception>(exception => PreparationFailed(exception, key, stamp))
-            .TakeUntil(shutdown)
+        _ = TakeUntilSignal<RxVoid, RxVoid>.CreateWithCancellation(
+                new RecoverSignal<RxVoid, Exception>(
+                    PreparationSignals.StopWith(new DeferSignal<RxVoid>(() => document.Prepare(sheet)), WorkToken(next.Request)),
+                    exception => PreparationFailed(exception, key, stamp)),
+                shutdown)
             .SubscribeSafe(
                 _ =>
                 {
@@ -672,12 +672,12 @@ public sealed class RenderScheduler : IDisposable
     {
         if (!TileRenders.IsRecoverable(exception))
         {
-            return Signal.Throw<RxVoid>(exception);
+            return new ImmediateThrowSignal<RxVoid>(exception);
         }
 
         LogMessages.CarriedOn(Logger, exception, $"Page preparation failed for {key}.");
         Forget(key, stamp);
-        return Signal.Empty<RxVoid>();
+        return ImmutableEmptySignal<RxVoid>.Instance;
     }
 
     /// <summary>Dequeues the latest request for the next live key, discarding stale and superseded entries.</summary>

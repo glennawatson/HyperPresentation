@@ -8,7 +8,6 @@ using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -84,8 +83,8 @@ public sealed class UiWindowRunTests
         var x = (int)ElementDriver.MiddleX(button);
         var y = (int)ElementDriver.MiddleY(button);
 
-        window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+        window.PointerDown.OnNext(new(x, y, PointerButtons.Left, KeyModifiers.None));
+        window.PointerUp.OnNext(new(x, y, PointerButtons.Left, KeyModifiers.None));
         window.Close();
 
         await Assert.That(ui.IsOpen).IsFalse();
@@ -100,7 +99,7 @@ public sealed class UiWindowRunTests
         using var window = new FakeWindow(Width, Height);
         var button = new Button { Text = "Tip", ToolTip = "A hint" };
         using var ui = UiWindow.Attach(window, Column(button), new("Form", 0, 0) { ToolTipDelay = 0 });
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
 
         ui.Pump(0);
         var early = ui.Host.ToolTipShown;
@@ -118,11 +117,11 @@ public sealed class UiWindowRunTests
     {
         using var window = new FakeWindow(Width, Height);
         using var ui = UiWindow.Attach(window, Column(new ProgressBar { IsIndeterminate = true }), new("Form", 0, 0) { ReduceMotion = false });
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
         var asked = window.FramesAsked;
         var look = ui.Host.Look;
 
-        window.Raise(new(WindowEventKind.Resized, 0, 0, 0, 0));
+        window.Resized.OnNext(new(0, 0));
         var animated = window.FramesAsked > asked;
         window.Scale = Scale;
         ui.Draw();
@@ -159,7 +158,7 @@ public sealed class UiWindowRunTests
         column.Add(off);
         column.Add(button);
         using var ui = UiWindow.Attach(window, column, new("Form", 0, 0));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
 
         Move(window, canvas);
         var hand = window.Cursor;
@@ -193,11 +192,11 @@ public sealed class UiWindowRunTests
         var canvas = new Canvas { Cursor = PointerCursor.Hand };
         canvas.SetScrollExtent(new(0, Height + Height));
         using var ui = UiWindow.Attach(window, canvas, new("Form", 0, 0));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
 
         Move(window, canvas);
         var contentCursor = window.Cursor;
-        window.Raise(new(WindowEventKind.PointerMoved, (int)canvas.Bounds.Right - 1, (int)ElementDriver.MiddleY(canvas), 0, 0));
+        window.PointerMoved.OnNext(new((int)canvas.Bounds.Right - 1, (int)ElementDriver.MiddleY(canvas), PointerButtons.None, KeyModifiers.None));
 
         await Assert.That(contentCursor).IsEqualTo(PointerCursor.Hand);
         await Assert.That(window.Cursor).IsEqualTo(PointerCursor.Arrow);
@@ -212,7 +211,7 @@ public sealed class UiWindowRunTests
         var canvas = new Canvas { Cursor = PointerCursor.Hand };
         canvas.SetScrollExtent(new(0, Height + Height));
         using var ui = UiWindow.Attach(window, canvas, new("Form", 0, 0));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
         var host = ui.Host;
 
         host.Pressed = canvas;
@@ -240,7 +239,7 @@ public sealed class UiWindowRunTests
         using var window = new FakeWindow(Width, Height);
         var owned = new CountingDisposable();
         var ui = UiWindow.Attach(window, Column(new Label { Text = "x" }), new("Form", 0, 0), owned);
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
 
         ui.Dispose();
 
@@ -262,11 +261,11 @@ public sealed class UiWindowRunTests
     /// <param name="window">The window.</param>
     /// <param name="element">The element.</param>
     private static void Move(FakeWindow window, IElement element) =>
-        window.Raise(new(WindowEventKind.PointerMoved, (int)ElementDriver.MiddleX(element), (int)ElementDriver.MiddleY(element), 0, 0));
+        window.PointerMoved.OnNext(new((int)ElementDriver.MiddleX(element), (int)ElementDriver.MiddleY(element), PointerButtons.None, KeyModifiers.None));
 
     /// <summary>Moves the pointer onto a split view's divider.</summary>
     /// <param name="window">The window.</param>
     /// <param name="split">The split view.</param>
     private static void MoveToDivider(FakeWindow window, SplitView split) =>
-        window.Raise(new(WindowEventKind.PointerMoved, (int)(split.Divider.X + (split.Divider.Width * Half)), (int)(split.Divider.Y + (split.Divider.Height * Half)), 0, 0));
+        window.PointerMoved.OnNext(new((int)(split.Divider.X + (split.Divider.Width * Half)), (int)(split.Divider.Y + (split.Divider.Height * Half)), PointerButtons.None, KeyModifiers.None));
 }

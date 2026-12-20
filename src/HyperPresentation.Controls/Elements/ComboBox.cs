@@ -4,6 +4,7 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -30,7 +31,7 @@ public sealed partial class ComboBox : ITextRows, IGenerated, IEndRows
         {
             if (SetLayout(ref _items, value ?? []))
             {
-                _selectedIndex = Math.Min(_selectedIndex, _items.Count - 1);
+                _ = SetValue(ref _selectedIndex, Math.Min(_selectedIndex, _items.Count - 1), nameof(SelectedIndex));
             }
         }
     }
@@ -51,7 +52,7 @@ public sealed partial class ComboBox : ITextRows, IGenerated, IEndRows
     public int LoadAheadRows
     {
         get;
-        set => field = Math.Max(0, value);
+        set => SetValue(ref field, Math.Max(0, value));
     }
 
     /// <summary>
@@ -71,7 +72,7 @@ public sealed partial class ComboBox : ITextRows, IGenerated, IEndRows
     /// <param name="index">The item.</param>
     public void Choose(int index)
     {
-        if (!IsEnabled || index < 0 || index >= _items.Count || !SetPaint(ref _selectedIndex, index))
+        if (!IsEnabled || index < 0 || index >= _items.Count || !SetPaint(ref _selectedIndex, index, nameof(SelectedIndex)))
         {
             return;
         }
@@ -83,7 +84,6 @@ public sealed partial class ComboBox : ITextRows, IGenerated, IEndRows
     private void Release()
     {
         EndWatch.Dispose();
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
+        _selectionChanged.CompleteAndDispose();
     }
 }

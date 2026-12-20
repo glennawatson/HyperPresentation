@@ -105,7 +105,7 @@ public sealed class BindingFeatureTests
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
         await Assert.That(generated).Contains("global::HyperPresentation.Controls.Declarative.IView<global::Sample.Hub>");
-        await Assert.That(generated).Contains("properties.Then<global::Sample.Item");
+        await Assert.That(generated).Contains("PropertyChanges.Then<global::Sample.Item");
         await Assert.That(generated).Contains("BindingPaths.WriteBack<global::Sample.Item");
         await Assert.That(generated).Contains("CommandBindings.Bind");
 

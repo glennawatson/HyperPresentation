@@ -108,7 +108,7 @@ public sealed class BlockListInputTests
 
         var control = fixture.Driver.Key(Key.Down, KeyModifiers.Control);
         var letter = fixture.Driver.Key(Key.A);
-        var released = fixture.Driver.Send(WindowEventKind.KeyUp, 0, 0, (uint)Key.Down, KeyModifiers.None);
+        var released = ElementInput.KeyUp(fixture.Driver.Host, new(Key.Down, KeyModifiers.None));
 
         await Assert.That(control).IsFalse();
         await Assert.That(letter).IsFalse();
@@ -181,7 +181,7 @@ public sealed class BlockListInputTests
 
         var empty = fixture.Driver.Down(below.X + 1, bottom);
         _ = fixture.Driver.Up(below.X + 1, bottom);
-        var right = fixture.Driver.Send(WindowEventKind.PointerDown, (int)below.X + 1, (int)below.Y + 1, (uint)PointerButtons.Right, KeyModifiers.None);
+        var right = ElementInput.PointerDown(fixture.Driver.Host, new((int)below.X + 1, (int)below.Y + 1, PointerButtons.Right, KeyModifiers.None));
 
         await Assert.That(empty).IsTrue();
         await Assert.That(right).IsFalse();
@@ -197,12 +197,12 @@ public sealed class BlockListInputTests
         var pane = (Canvas)list.Children[0];
         var content = (BlockListContent)pane.Content!;
         var view = new LayoutRect(0, 0, BlockListFixture.Width, BlockListFixture.Height);
-        var press = new WindowEvent(WindowEventKind.PointerDown, 1, 1, (uint)PointerButtons.Left, 0);
+        var press = new PointerInput(1, 1, PointerButtons.Left, KeyModifiers.None);
         using var frame = new CpuFrame(1, 1);
         _ = content.Flow.Rebuild(TestLook.For(frame.Shapes), TextTypography.Default);
 
-        var taken = content.Handle(press, view);
-        _ = content.Handle(press, view);
+        var taken = content.PointerDown(press, view);
+        _ = content.PointerDown(press, view);
 
         await Assert.That(taken).IsTrue();
         await Assert.That(list.Current).IsEqualTo(0);

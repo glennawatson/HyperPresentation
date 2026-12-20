@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using HyperPresentation.Controls.Shapes;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -59,7 +60,11 @@ public sealed partial class ToolButton : IKeyboardElement, IGenerated
     } = true;
 
     /// <summary>Gets or sets a value indicating whether the button stays pressed while on, as an option.</summary>
-    public bool IsToggle { get; set; }
+    public bool IsToggle
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets a value indicating whether a toggle is on. Setting it from code signals nothing.</summary>
     public bool IsChecked
@@ -111,9 +116,7 @@ public sealed partial class ToolButton : IKeyboardElement, IGenerated
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
-        _clicked.OnCompleted();
-        _clicked.Dispose();
-        _checkedChanged.OnCompleted();
-        _checkedChanged.Dispose();
+        _clicked.CompleteAndDispose();
+        _checkedChanged.CompleteAndDispose();
     }
 }

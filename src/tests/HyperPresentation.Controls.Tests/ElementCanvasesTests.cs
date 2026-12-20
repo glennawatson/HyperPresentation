@@ -2,9 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -75,11 +75,11 @@ public sealed class ElementCanvasesTests
         var up = driver.Up(inside, canvas.Bounds.Y + Near);
         var released = driver.Host.Pressed;
         var key = driver.Key(Key.A);
-        var text = driver.Send(WindowEventKind.TextInput, 0, 0, 'x', KeyModifiers.None);
+        var text = ElementInput.TextInput(driver.Host, new(new Rune('x'), KeyModifiers.None));
         _ = driver.Move(inside, canvas.Bounds.Y + Near);
         var wheel = driver.Wheel(1);
-        var keyUp = driver.Send(WindowEventKind.KeyUp, 0, 0, 0, KeyModifiers.None);
-        var last = content.LastKind;
+        var keyUp = ElementInput.KeyUp(driver.Host, new(Key.Other, KeyModifiers.None));
+        var last = content.LastInput;
         var again = driver.Down(inside, canvas.Bounds.Y + Near);
         _ = driver.Up(inside, canvas.Bounds.Y + Near);
 
@@ -88,7 +88,7 @@ public sealed class ElementCanvasesTests
         await Assert.That(down).IsTrue();
         await Assert.That(pressed).IsEqualTo(canvas);
         await Assert.That(focused).IsEqualTo(canvas);
-        await Assert.That(last).IsEqualTo(WindowEventKind.KeyUp);
+        await Assert.That(last).IsEqualTo(nameof(ICanvasContent.KeyUp));
         await Assert.That(up).IsTrue();
         await Assert.That(released).IsNull();
         await Assert.That(key).IsTrue();
@@ -117,13 +117,11 @@ public sealed class ElementCanvasesTests
         _ = driver.Up(canvas.Bounds.X + Near, canvas.Bounds.Y + Near);
         var onOff = driver.Down(off.Bounds.X + Near, off.Bounds.Y + Near);
         var onBare = driver.Down(bare.Bounds.X + Near, bare.Bounds.Y + Near);
-        var none = driver.Send(WindowEventKind.None, 0, 0, 0, KeyModifiers.None);
 
         await Assert.That(content.Handled).IsGreaterThan(0);
         await Assert.That(down).IsTrue();
         await Assert.That(onOff).IsFalse();
         await Assert.That(onBare).IsTrue();
-        await Assert.That(none).IsFalse();
     }
 
     /// <summary>Verifies that an open menu or list keeps canvases from taking events.</summary>

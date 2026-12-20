@@ -305,7 +305,7 @@ internal static class FluentWriter
         var once = $"Runs the command for each <c>{name}</c>, disabling the element while it cannot run.";
         Open(code, target, once, $"{name}Command", $"global::System.Windows.Input.ICommand command, {Bindings}");
         _ = code.Append("        element.").Append(name)
-            .AppendLine("Command(global::ReactiveUI.Primitives.Signals.Signal.Return<global::System.Windows.Input.ICommand?>(command), onError, bindings);");
+            .AppendLine("Command(new global::ReactiveUI.Primitives.Advanced.ImmediateReturnSignal<global::System.Windows.Input.ICommand?>(command), onError, bindings);");
         Close(code);
     }
 

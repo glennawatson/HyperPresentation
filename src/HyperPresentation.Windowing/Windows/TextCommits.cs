@@ -3,21 +3,23 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Text;
+using HyperPresentation.Core.Input;
 
 namespace HyperPresentation.Windowing.Windows;
 
-/// <summary>Turns text an input method committed into the typed text events a text box takes, and finds places in text the way input methods count them.</summary>
+/// <summary>Turns text an input method committed into the typed characters a text box takes, and finds places in text the way input methods count them.</summary>
 public static class TextCommits
 {
-    /// <summary>Publishes committed text as one <see cref="WindowEventKind.TextInput"/> event for each Unicode scalar value.</summary>
+    /// <summary>Publishes committed text as one typed character for each Unicode scalar value.</summary>
     /// <param name="text">The committed text, or <see langword="null"/> or empty for none.</param>
-    /// <param name="modifiers">The modifier keys held.</param>
-    /// <param name="events">Receives the events.</param>
-    public static void Report(string? text, uint modifiers, IObserver<WindowEvent> events)
+    /// <param name="held">The modifier keys held.</param>
+    /// <param name="typed">Receives the characters.</param>
+    public static void Report(string? text, KeyModifiers held, IObserver<TypedCharacter> typed)
     {
+        ArgumentNullException.ThrowIfNull(typed);
         foreach (var rune in (text ?? string.Empty).EnumerateRunes())
         {
-            events.OnNext(new(WindowEventKind.TextInput, 0, 0, (uint)rune.Value, modifiers));
+            typed.OnNext(new(rune, held));
         }
     }
 

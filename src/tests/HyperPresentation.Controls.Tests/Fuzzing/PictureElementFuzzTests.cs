@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -132,7 +131,7 @@ public sealed class PictureElementFuzzTests
 
             case 1 + 1:
             {
-                _ = driver.Send(WindowEventKind.Scrolled, x, y, unchecked((uint)(((step.Second % Kinds) - (Kinds / (1 + 1))) * WindowEvent.ScrollNotch)), KeyModifiers.None);
+                _ = ElementInput.Scrolled(driver.Host, new(0, (step.Second % Kinds) - (Kinds / (1 + 1)), KeyModifiers.None));
                 break;
             }
 

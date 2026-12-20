@@ -8,7 +8,6 @@ using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.WindowInput;
 
@@ -88,8 +87,8 @@ public sealed class CollectionsTests
         using var ui = Open(window, scroll);
         var before = button.Bounds.X;
 
-        window.Raise(new(WindowEventKind.PointerMoved, Width >> 1, Height >> 1, 0, 0));
-        window.Raise(new(WindowEventKind.Scrolled, 0, -WindowEvent.ScrollNotch, 0, (uint)KeyModifiers.Shift));
+        window.PointerMoved.OnNext(new(Width >> 1, Height >> 1, PointerButtons.None, KeyModifiers.None));
+        window.Scrolled.OnNext(new(0, -1, KeyModifiers.Shift));
         Draw(window);
 
         await Assert.That(scroll.ScrollAcross).IsGreaterThan(0);

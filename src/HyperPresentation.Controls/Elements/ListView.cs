@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -51,7 +52,7 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
                 return;
             }
 
-            _selectedIndex = Math.Min(_selectedIndex, _items.Count - 1);
+            _ = SetValue(ref _selectedIndex, Math.Min(_selectedIndex, _items.Count - 1), nameof(SelectedIndex));
             if (_asked >= 0 && _items.Count > 0)
             {
                 SelectedIndex = _asked;
@@ -107,6 +108,11 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
 
         set
         {
+            if (CheckedRows.SetEquals(value ?? []))
+            {
+                return;
+            }
+
             CheckedRows.Clear();
             foreach (var row in value ?? [])
             {
@@ -114,6 +120,7 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
             }
 
             Invalidate(false);
+            ElementState.RaisePropertyChanged(this, nameof(CheckedIndices));
         }
     }
 
@@ -129,7 +136,7 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     public double ScrollStep
     {
         get;
-        set => field = double.IsFinite(value) ? Math.Max(0, value) : 0;
+        set => SetValue(ref field, double.IsFinite(value) ? Math.Max(0, value) : 0);
     }
 
     /// <summary>Gets or sets the shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size.</summary>
@@ -145,14 +152,18 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     /// the user scrolls stays where it is until the selection moves again.
     /// </summary>
     [System.ComponentModel.DefaultValue(true)]
-    public bool FollowsSelection { get; set; } = true;
+    public bool FollowsSelection
+    {
+        get;
+        set => SetValue(ref field, value);
+    } = true;
 
     /// <summary>Gets or sets how many rows before the end <see cref="EndNeared"/> tells; 0 for as many as are in view.</summary>
     [Range(0, int.MaxValue)]
     public int LoadAheadRows
     {
         get;
-        set => field = Math.Max(0, value);
+        set => SetValue(ref field, Math.Max(0, value));
     }
 
     /// <summary>
@@ -175,7 +186,11 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     public IObservable<int> Activated => _activated;
 
     /// <summary>Gets how far the rows are scrolled up, in device pixels.</summary>
-    public double Scroll { get; internal set; }
+    public double Scroll
+    {
+        get;
+        internal set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets the row under the pointer, or -1.</summary>
     public int HoverRow { get; internal set; } = -1;
@@ -190,7 +205,7 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     /// <param name="index">The row.</param>
     public void Choose(int index)
     {
-        if (!IsEnabled || index < 0 || index >= _items.Count || !SetPaint(ref _selectedIndex, index))
+        if (!IsEnabled || index < 0 || index >= _items.Count || !SetPaint(ref _selectedIndex, index, nameof(SelectedIndex)))
         {
             return;
         }
@@ -209,6 +224,7 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
 
         _ = CheckedRows.Remove(row) || CheckedRows.Add(row);
         Invalidate(false);
+        ElementState.RaisePropertyChanged(this, nameof(CheckedIndices));
         _checkedChanged.OnNext(CheckedIndices);
     }
 
@@ -231,7 +247,10 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
             return;
         }
 
-        _ = CheckedRows.RemoveWhere(row => row >= _items.Count);
+        if (CheckedRows.RemoveWhere(row => row >= _items.Count) > 0)
+        {
+            ElementState.RaisePropertyChanged(this, nameof(CheckedIndices));
+        }
     }
 
     /// <inheritdoc/>
@@ -271,11 +290,8 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     private void Release()
     {
         EndWatch.Dispose();
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
-        _activated.OnCompleted();
-        _activated.Dispose();
-        _checkedChanged.OnCompleted();
-        _checkedChanged.Dispose();
+        _selectionChanged.CompleteAndDispose();
+        _activated.CompleteAndDispose();
+        _checkedChanged.CompleteAndDispose();
     }
 }

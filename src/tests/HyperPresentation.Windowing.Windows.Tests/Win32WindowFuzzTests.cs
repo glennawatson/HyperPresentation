@@ -310,14 +310,14 @@ public sealed class Win32WindowFuzzTests
                     window.PumpEvents(0);
                 }
 
-                List<WindowEvent> events = [];
-                using var seen = window.Events.Subscribe(events.Add);
+                var reported = 0;
+                using var seen = window.CloseRequested.Subscribe(_ => reported++);
                 for (var i = 0; i <= pumps; i++)
                 {
                     window.PumpEvents(0);
                 }
 
-                return events.Count(static found => found.Kind == WindowEventKind.CloseRequested) == 1;
+                return reported == 1;
             },
             iter: FuzzCounts.Common + FuzzCounts.Common,
             threads: 1);
@@ -339,7 +339,7 @@ public sealed class Win32WindowFuzzTests
         var answered = NativeMethods.SendMessage((nint)window.WindowHandle, GetObjectMessage, 0, 0);
         if (answers != (answered == AnsweringAccessibilityBridge.Answer))
         {
-            return false;
+            return Mismatch($"the bridge was asked to answer={answers} and the window replied {answered}");
         }
 
         _ = NativeMethods.SendMessage((nint)window.WindowHandle, SizeMessage, 0, (side << 16) | side);
@@ -354,7 +354,18 @@ public sealed class Win32WindowFuzzTests
             | ((held & (1 << (1 + 1))) != 0 ? KeyModifiers.Alt : KeyModifiers.None);
         var read = Win32Cursors.Modifiers();
         HoldModifiers(0);
-        return read == (uint)expected && window.ClientSize.Width == side;
+        return read == expected
+            ? window.ClientSize.Width == side || Mismatch($"the window was told a width of {side} and reports {window.ClientSize.Width}")
+            : Mismatch($"the keys held were {expected} and the window read {read}");
+    }
+
+    /// <summary>Writes what differed to the test's output, which TUnit shows with a failed test.</summary>
+    /// <param name="reason">What differed.</param>
+    /// <returns><see langword="false"/>, for the property to answer with.</returns>
+    private static bool Mismatch(string reason)
+    {
+        TestContext.Current?.Output.WriteLine(reason);
+        return false;
     }
 
     /// <summary>Runs one sequence of steps on a new window.</summary>
@@ -367,9 +378,8 @@ public sealed class Win32WindowFuzzTests
         IAccessibilityBridge bridge = answering ? new AnsweringAccessibilityBridge { Answers = true } : new RecordingAccessibilityBridge();
         using var window = new Win32Window(preference, bridge);
         List<string[]> drops = [];
-        List<WindowEvent> events = [];
+        using var events = new WindowLog(window);
         using var dropped = window.FileDrops.Subscribe(drops.Add);
-        using var seen = window.Events.Subscribe(events.Add);
         var open = true;
         foreach (var step in steps)
         {
@@ -378,9 +388,9 @@ public sealed class Win32WindowFuzzTests
                 window.Close();
                 open = false;
             }
-            else if (!Holds(window, step, drops, events, open))
+            else if (!Holds(window, step, drops, events.Reports, open))
             {
-                return Failed(window, step, $"the step's result was wrong: open={open}, drops={drops.Count}, last event {(events.Count > 0 ? events[^1] : default)}");
+                return Failed(window, step, $"the step's result was wrong: open={open}, drops={drops.Count}, last report {events.Reports.LastOrDefault()}");
             }
 
             if (window.ClientSize.Width < 0 || window.ClientSize.Height < 0 || window.Scale <= 0)
@@ -411,11 +421,11 @@ public sealed class Win32WindowFuzzTests
     /// <param name="window">The window.</param>
     /// <param name="step">The step.</param>
     /// <param name="drops">The drops seen so far.</param>
-    /// <param name="events">The events seen so far.</param>
+    /// <param name="reports">What the window reported so far.</param>
     /// <param name="open">Whether the window is still open.</param>
     /// <returns><see langword="true"/> when what came back was right.</returns>
-    private static bool Holds(Win32Window window, Step step, List<string[]> drops, List<WindowEvent> events, bool open) =>
-        Make(window, step, drops, open) && (!open || step.Call != Call.Scale || events is [.., { Kind: WindowEventKind.Resized }]);
+    private static bool Holds(Win32Window window, Step step, List<string[]> drops, List<WindowReport> reports, bool open) =>
+        Make(window, step, drops, open) && (!open || step.Call != Call.Scale || reports is [.., { Name: nameof(IPlatformWindow.Resized) }]);
 
     /// <summary>
     /// Sets which of Shift, Control and Alt this thread sees held. Each is set as the key that does not tell left from right and as

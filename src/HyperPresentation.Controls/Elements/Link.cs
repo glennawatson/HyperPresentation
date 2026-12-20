@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -27,7 +29,7 @@ public sealed partial class Link : IKeyboardElement, IGenerated
     public string Target
     {
         get;
-        set => field = value ?? string.Empty;
+        set => SetValue(ref field, value ?? string.Empty);
     } = string.Empty;
 
     /// <summary>Gets the times the link is followed, by pointer, Space or Enter.</summary>
@@ -45,9 +47,6 @@ public sealed partial class Link : IKeyboardElement, IGenerated
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _clicked.OnCompleted();
-        _clicked.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _clicked.CompleteAndDispose();
 }

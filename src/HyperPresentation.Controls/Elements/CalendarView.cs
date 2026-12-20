@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -144,7 +145,11 @@ public sealed partial class CalendarView : IKeyboardElement, IAccessibleParts, I
     public IObservable<DateSpan> RangeChanged => _rangeChanged;
 
     /// <summary>Gets whether a run has its start and waits for its end.</summary>
-    public bool IsPending { get; internal set; }
+    public bool IsPending
+    {
+        get;
+        internal set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets the run of days chosen, or <see langword="null"/> until <see cref="IsRange"/> is on and both ends are set.</summary>
     public DateSpan? Range => IsRange && SelectedDate is { } start && RangeEnd is { } end ? DateSpan.Between(start, end) : null;
@@ -331,9 +336,7 @@ public sealed partial class CalendarView : IKeyboardElement, IAccessibleParts, I
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
-        _dateChanged.OnCompleted();
-        _dateChanged.Dispose();
-        _rangeChanged.OnCompleted();
-        _rangeChanged.Dispose();
+        _dateChanged.CompleteAndDispose();
+        _rangeChanged.CompleteAndDispose();
     }
 }

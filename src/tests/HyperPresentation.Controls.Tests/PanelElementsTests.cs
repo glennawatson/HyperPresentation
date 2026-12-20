@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.WindowInput;
 
@@ -123,9 +122,9 @@ public sealed class PanelElementsTests
         var middle = split.Divider;
 
         var y = (int)(middle.Y + (middle.Height / (1 + 1)));
-        window.Raise(new(WindowEventKind.PointerDown, (int)middle.X + 1, y, (uint)PointerButtons.Left, 0));
-        window.Raise(new(WindowEventKind.PointerMoved, DragTo, y, (uint)PointerButtons.Left, 0));
-        window.Raise(new(WindowEventKind.PointerUp, DragTo, y, (uint)PointerButtons.Left, 0));
+        window.PointerDown.OnNext(new((int)middle.X + 1, y, PointerButtons.Left, KeyModifiers.None));
+        window.PointerMoved.OnNext(new(DragTo, y, PointerButtons.Left, KeyModifiers.None));
+        window.PointerUp.OnNext(new(DragTo, y, PointerButtons.Left, KeyModifiers.None));
         Draw(window);
         var dragged = first.Bounds.Width;
         var draggedTo = split.Divider.X;

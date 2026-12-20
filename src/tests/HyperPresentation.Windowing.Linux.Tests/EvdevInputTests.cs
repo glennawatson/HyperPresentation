@@ -4,7 +4,6 @@
 
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Linux.Wayland;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Windowing.Tests;
 
@@ -137,10 +136,10 @@ public sealed class EvdevInputTests
     /// <summary>Verifies a wheel notch is one notch of scroll in the app's direction.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task ToScroll_FlipsTheDirectionAndScalesToNotches()
+    public async Task ToNotches_FlipsTheDirectionAndCountsNotches()
     {
-        await Assert.That(EvdevInput.ToScroll(NotchAmount)).IsEqualTo(-WindowEvent.ScrollNotch);
-        await Assert.That(EvdevInput.ToScroll(-NotchAmount)).IsEqualTo(WindowEvent.ScrollNotch);
-        await Assert.That(EvdevInput.ToScroll(0)).IsEqualTo(0);
+        await Assert.That(EvdevInput.ToNotches(NotchAmount)).IsEqualTo(-1);
+        await Assert.That(EvdevInput.ToNotches(-NotchAmount)).IsEqualTo(1);
+        await Assert.That(EvdevInput.ToNotches(0)).IsEqualTo(0);
     }
 }

@@ -5,7 +5,6 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -23,10 +22,10 @@ public sealed class SheetPagingTests
     private const double Fits = 0.4;
 
     /// <summary>The part of a wheel notch a touchpad reports at a time.</summary>
-    private const int TouchPart = WholeNotch / TouchParts;
+    private const double TouchPart = 1.0 / TouchParts;
 
-    /// <summary>The wheel units of a notch.</summary>
-    private const int WholeNotch = 120;
+    /// <summary>The most frames a glide is given to settle.</summary>
+    private const int MostFrames = 120;
 
     /// <summary>The parts a touchpad reports a notch in.</summary>
     private const int TouchParts = 10;
@@ -103,12 +102,12 @@ public sealed class SheetPagingTests
         for (var part = 0; part < TouchParts; part++)
         {
             early = view.CurrentSheet;
-            _ = fixture.Send(WindowEventKind.Scrolled, 0, -TouchPart, 0, KeyModifiers.None);
+            _ = ElementInput.Scrolled(fixture.Host, new(0, -TouchPart, KeyModifiers.None));
         }
 
         var touched = view.CurrentSheet;
-        _ = fixture.Send(WindowEventKind.Scrolled, 0, -TouchPart, 0, KeyModifiers.None);
-        _ = fixture.Send(WindowEventKind.Scrolled, 0, TouchPart, 0, KeyModifiers.None);
+        _ = ElementInput.Scrolled(fixture.Host, new(0, -TouchPart, KeyModifiers.None));
+        _ = ElementInput.Scrolled(fixture.Host, new(0, TouchPart, KeyModifiers.None));
 
         using (Assert.Multiple())
         {
@@ -277,7 +276,7 @@ public sealed class SheetPagingTests
         var clock = Start(fixture, Speed);
         var line = fixture.Host.Look.Metrics.RowHeight * (1 + 1);
         var places = new HashSet<double>();
-        for (var frame = 0; frame < WholeNotch; frame++)
+        for (var frame = 0; frame < MostFrames; frame++)
         {
             fixture.Paint();
             _ = places.Add(fixture.View.ScrollY);
@@ -325,7 +324,7 @@ public sealed class SheetPagingTests
         using var fixture = Paged(Fits);
         var clock = Start(fixture, SheetViewFixture.Side);
         var frames = 0;
-        while (fixture.View.CurrentSheet == 0 && frames < WholeNotch)
+        while (fixture.View.CurrentSheet == 0 && frames < MostFrames)
         {
             fixture.Paint();
             clock.Advance(Frame);

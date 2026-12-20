@@ -51,6 +51,7 @@ public sealed partial class BlockList : IGenerated, IComposedControl
 
             field = value;
             BlockListScroll.SetSource(_content, value);
+            ElementState.RaisePropertyChanged(this, nameof(Source));
         }
     }
 
@@ -61,7 +62,7 @@ public sealed partial class BlockList : IGenerated, IComposedControl
         get;
         set
         {
-            field = value ?? string.Empty;
+            _ = SetValue(ref field, value ?? string.Empty);
             _content.Pane.Label = field;
             _content.Tree.Label = field;
             _content.Version++;
@@ -129,7 +130,7 @@ public sealed partial class BlockList : IGenerated, IComposedControl
         get => _content.Dimming;
         set
         {
-            _content.Dimming = double.IsFinite(value) ? Math.Clamp(value, 0, 1) : 0;
+            ElementChanges.Value(this, _content.Dimming, double.IsFinite(value) ? Math.Clamp(value, 0, 1) : 0, static (e, v) => e._content.Dimming = v);
             _content.Pane.Redraw();
         }
     }
@@ -140,9 +141,10 @@ public sealed partial class BlockList : IGenerated, IComposedControl
         get => _highlights;
         set
         {
-            _highlights = value ?? [];
-            _content.SetHighlights(_highlights);
+            var highlights = value ?? [];
+            _content.SetHighlights(highlights);
             _content.Pane.Redraw();
+            _ = SetValue(ref _highlights, highlights);
         }
     }
 
@@ -152,7 +154,7 @@ public sealed partial class BlockList : IGenerated, IComposedControl
         get => _content.HighlightColor;
         set
         {
-            _content.HighlightColor = value;
+            ElementChanges.Value(this, _content.HighlightColor, value, static (e, v) => e._content.HighlightColor = v);
             _content.Pane.Redraw();
         }
     }
@@ -163,7 +165,7 @@ public sealed partial class BlockList : IGenerated, IComposedControl
         get => _content.SentenceHighlight;
         set
         {
-            _content.SentenceHighlight = value;
+            ElementChanges.Value(this, _content.SentenceHighlight, value, static (e, v) => e._content.SentenceHighlight = v);
             _content.Pane.Redraw();
         }
     }
@@ -174,7 +176,7 @@ public sealed partial class BlockList : IGenerated, IComposedControl
         get => _content.SentenceHighlightColor;
         set
         {
-            _content.SentenceHighlightColor = value;
+            ElementChanges.Value(this, _content.SentenceHighlightColor, value, static (e, v) => e._content.SentenceHighlightColor = v);
             _content.Pane.Redraw();
         }
     }
@@ -185,7 +187,7 @@ public sealed partial class BlockList : IGenerated, IComposedControl
         get => _content.WordHighlight;
         set
         {
-            _content.WordHighlight = value;
+            ElementChanges.Value(this, _content.WordHighlight, value, static (e, v) => e._content.WordHighlight = v);
             _content.Pane.Redraw();
         }
     }
@@ -196,7 +198,7 @@ public sealed partial class BlockList : IGenerated, IComposedControl
         get => _content.WordHighlightColor;
         set
         {
-            _content.WordHighlightColor = value;
+            ElementChanges.Value(this, _content.WordHighlightColor, value, static (e, v) => e._content.WordHighlightColor = v);
             _content.Pane.Redraw();
         }
     }
@@ -262,7 +264,8 @@ public sealed partial class BlockList : IGenerated, IComposedControl
 
     /// <summary>Sets the typography and asks for a frame when it changed.</summary>
     /// <param name="typography">The new typography.</param>
-    private void Typeset(in TextTypography typography)
+    /// <param name="propertyName">The name of the setting that changed, which the compiler fills in inside its setter.</param>
+    private void Typeset(in TextTypography typography, [CallerMemberName] string propertyName = "")
     {
         if (_content.Typography == typography)
         {
@@ -271,6 +274,7 @@ public sealed partial class BlockList : IGenerated, IComposedControl
 
         _content.Typography = typography;
         _content.Pane.Redraw();
+        ElementState.RaisePropertyChanged(this, propertyName);
     }
 
     /// <summary>Stops loading and completes the element's change signals once it is disposed.</summary>

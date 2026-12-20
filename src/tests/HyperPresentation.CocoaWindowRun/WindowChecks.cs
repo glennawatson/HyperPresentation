@@ -5,7 +5,9 @@
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Rendering.Metal.ObjectiveC;
+using HyperPresentation.Testing;
 using HyperPresentation.Testing.Cocoa;
+using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.CocoaWindowRun;
@@ -42,7 +44,7 @@ internal static class WindowChecks
     /// <param name="window">The window, already shown.</param>
     /// <param name="log">The events the window reports.</param>
     /// <returns><see langword="true"/> when every step worked.</returns>
-    internal static bool Run(TextWriter report, CocoaWindow window, WindowEventLog log)
+    internal static bool Run(TextWriter report, CocoaWindow window, WindowLog log)
     {
         var state = new WindowState(window, log);
         var worked = CheckReport.Step(report, "properties", state, Properties);
@@ -66,7 +68,7 @@ internal static class WindowChecks
         var window = state.Window;
         _ = window.ScreenOrigin;
         _ = window.IsMaximized;
-        return window.NativeHandle > 0 && window.Scale >= 1 && !window.ClientSize.IsEmpty && window.Events is not null && window.Accessibility is not null;
+        return window.NativeHandle > 0 && window.Scale >= 1 && !window.ClientSize.IsEmpty && window.Accessibility is not null;
     }
 
     /// <summary>Sets the title and raises the window.</summary>
@@ -110,12 +112,12 @@ internal static class WindowChecks
         var window = state.Window;
         window.SetSize(0, NewHeight);
         window.SetSize(NewWidth, 0);
-        state.Log.Events.Clear();
+        state.Log.Reports.Clear();
         window.SetSize(NewWidth, NewHeight);
         window.PumpEvents(PumpMilliseconds);
-        var reported = state.Log.Events.LastOrDefault(static e => e.Kind == WindowEventKind.Resized);
+        var reported = state.Log.Reports.LastOrDefault(static report => report.Name == nameof(IPlatformWindow.Resized));
         var width = (int)Math.Round(NewWidth * window.Scale);
-        return window.ClientSize.Width == width && reported.X == width && window.Backend.IsAlive;
+        return window.ClientSize.Width == width && reported?.As<SurfaceSize>().Width == width && window.Backend.IsAlive;
     }
 
     /// <summary>Zooms the window and takes it back, then asks for full screen and leaves it. Each is asked for twice, so the check that skips a call that changes nothing runs too.</summary>
@@ -174,10 +176,10 @@ internal static class WindowChecks
     private static bool WakeAndFrame(WindowState state)
     {
         var window = state.Window;
-        state.Log.Events.Clear();
+        state.Log.Reports.Clear();
         window.RequestFrame();
         window.PumpEvents(PumpMilliseconds);
-        var exposed = state.Log.Count(WindowEventKind.Exposed) == 1;
+        var exposed = state.Log.Count(nameof(IPlatformWindow.Exposed)) == 1;
 
         // The woken wait ends because the wake event is already queued, so the wait with no limit returns at once.
         window.Wake();
@@ -222,5 +224,5 @@ internal static class WindowChecks
     /// <summary>What the window steps share.</summary>
     /// <param name="Window">The window.</param>
     /// <param name="Log">The events the window reports.</param>
-    private sealed record WindowState(CocoaWindow Window, WindowEventLog Log);
+    private sealed record WindowState(CocoaWindow Window, WindowLog Log);
 }

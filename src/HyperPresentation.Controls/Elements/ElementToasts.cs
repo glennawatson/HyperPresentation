@@ -118,34 +118,64 @@ public static class ElementToasts
         ToastPainter.Draw(pass, look, in bounds, toast.Text, (int)toast.Kind, toast.ActionText, ElementPainter.StateOf(host, action));
     }
 
-    /// <summary>Gives a toast with an action the pointer and keys meant for it, before the rest of the window sees them.</summary>
+    /// <summary>Tracks the pointer over a toast with an action.</summary>
     /// <param name="host">The host.</param>
-    /// <param name="windowEvent">The event.</param>
-    /// <returns><see langword="true"/> when the toast used the event.</returns>
-    public static bool Offer(ElementHost host, in WindowEvent windowEvent)
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns><see langword="true"/> while the pointer is over the toast.</returns>
+    public static bool PointerMoved(ElementHost host, double x, double y) =>
+        ToastInUse(host) is { Region: { } region, Action: { } action } && Moved(host, region, action, x, y);
+
+    /// <summary>Presses a toast's action when the press lands on it, and keeps a press anywhere else on the toast from the window under it.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="pointer">The pointer.</param>
+    /// <returns><see langword="true"/> when the press was on the toast.</returns>
+    public static bool PointerDown(ElementHost host, in PointerInput pointer) =>
+        ToastInUse(host) is { Region: { } region, Action: { } action }
+        && (pointer.Buttons & PointerButtons.Left) != 0
+        && Down(host, region, action, pointer.X, pointer.Y);
+
+    /// <summary>Follows a toast's action when the button comes up over it.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="pointer">The pointer.</param>
+    /// <returns><see langword="true"/> when the action was held.</returns>
+    public static bool PointerUp(ElementHost host, in PointerInput pointer) =>
+        ToastInUse(host) is { Action: { } action } && (pointer.Buttons & PointerButtons.Left) != 0 && Up(host, action, pointer.X, pointer.Y);
+
+    /// <summary>Notes that the pointer left the window, which lets a toast run out.</summary>
+    /// <param name="host">The host.</param>
+    public static void PointerLeft(ElementHost host)
     {
         ArgumentNullException.ThrowIfNull(host);
-        if (host.Toast is not { Region: { } region, Action: { } action })
+        host.ToastHovered = false;
+    }
+
+    /// <summary>Handles the keys for a toast with an action: F6 moves the keyboard to it and back, Enter and Space press it, Escape and Tab leave.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    public static bool KeyDown(ElementHost host, in KeyInput key) =>
+        ToastInUse(host) is { Action: { } action } && UseKey(host, action, key.Key, key.Held);
+
+    /// <summary>Gets the toast with an action that input can reach.</summary>
+    /// <param name="host">The host.</param>
+    /// <returns>The toast, or <see langword="null"/>.</returns>
+    private static ToastNote? ToastInUse(ElementHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        if (host.Toast is not { Region: not null, Action: not null } toast)
         {
-            return false;
+            return null;
+        }
+
+        if (!host.IsMenuOpen && host.OpenList is null && host.Popup is null && host.Dialog is null)
+        {
+            return toast;
         }
 
         // A menu, list, popup or dialog owns the input while it is open, and a pointer over the toast no longer holds it.
-        if (host.IsMenuOpen || host.OpenList is not null || host.Popup is not null || host.Dialog is not null)
-        {
-            host.ToastHovered = false;
-            return false;
-        }
-
-        return windowEvent.Kind switch
-        {
-            WindowEventKind.PointerMoved => Moved(host, region, action, windowEvent.X, windowEvent.Y),
-            WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 => Down(host, region, action, windowEvent.X, windowEvent.Y),
-            WindowEventKind.PointerUp when (windowEvent.Buttons & PointerButtons.Left) != 0 => Up(host, action, windowEvent.X, windowEvent.Y),
-            WindowEventKind.PointerLeft => Left(host),
-            WindowEventKind.KeyDown => KeyDown(host, action, windowEvent.Key, windowEvent.Held),
-            _ => false,
-        };
+        host.ToastHovered = false;
+        return null;
     }
 
     /// <summary>Tracks the pointer over the toast and its action.</summary>
@@ -237,22 +267,13 @@ public static class ElementToasts
         return true;
     }
 
-    /// <summary>Notes that the pointer left the window, which lets the toast run out.</summary>
-    /// <param name="host">The host.</param>
-    /// <returns><see langword="false"/>, so the window puts out what was lit.</returns>
-    private static bool Left(ElementHost host)
-    {
-        host.ToastHovered = false;
-        return false;
-    }
-
     /// <summary>Handles the keys for the toast: F6 moves the keyboard to it and back, Enter and Space press the action, Escape and Tab leave.</summary>
     /// <param name="host">The host.</param>
     /// <param name="action">The action's button.</param>
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    private static bool KeyDown(ElementHost host, Button action, Key key, KeyModifiers held)
+    private static bool UseKey(ElementHost host, Button action, Key key, KeyModifiers held)
     {
         if (key == Key.F6 && held == KeyModifiers.None)
         {

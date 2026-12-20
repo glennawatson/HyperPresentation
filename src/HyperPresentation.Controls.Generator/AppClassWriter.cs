@@ -128,7 +128,7 @@ internal static class AppClassWriter
         Signal(code, "A signal of a display being added, removed or rearranged.", "global::ReactiveUI.Primitives.RxVoid", "DisplaysChanged");
         Signal(code, "A signal of the theme, contrast, motion, text size, language or power saving changing.", PreferencesType, "PreferencesChanged");
         Signal(code, "A signal that the computer is about to sleep.", NoticeType, "Suspending");
-        Signal(code, "A signal that the computer woke.", NoticeType, "Resumed");
+        Signal(code, "A signal that the computer woke.", "global::ReactiveUI.Primitives.RxVoid", "Resumed");
         Signal(code, "A signal of a log out, shut down or quit event, which can ask the session not to end.", NoticeType, "SessionEnding");
         Documented(code, "The system preferences as last heard.");
         _ = code.Append("    public ").Append(PreferencesType).Append(" Preferences => _signals.Preferences;\n\n");

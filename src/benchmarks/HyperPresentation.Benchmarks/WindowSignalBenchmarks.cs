@@ -6,6 +6,7 @@ using BenchmarkDotNet.Attributes;
 using HyperPresentation.App.Lifecycle;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
@@ -53,7 +54,10 @@ public class WindowSignalBenchmarks
         _ = _ui.HiddenChanged.SubscribeSafe(_ => _heard++);
         _ = _ui.DisplaysChanged.SubscribeSafe(_ => _heard++);
         _ = _ui.PreferencesChanged.SubscribeSafe(_ => _heard++);
-        _ = _ui.SystemNotices.SubscribeSafe(_ => _heard++);
+        _ = _ui.SessionEnding.SubscribeSafe(_ => _heard++);
+        _ = _window.KeyDown.SubscribeSafe(_ => _heard++);
+        _ = _window.PointerMoved.SubscribeSafe(_ => _heard++);
+        _ = _window.Resized.SubscribeSafe(_ => _heard++);
         _signals = new();
         _ = _signals.HiddenChanged.SubscribeSafe(_ => _heard++);
         _ = _signals.DisplaysChanged.SubscribeSafe(_ => _heard++);
@@ -69,7 +73,7 @@ public class WindowSignalBenchmarks
         });
         thread.Start();
         thread.Join();
-        _ = _elsewhere.SystemNotices.SubscribeSafe(_ => _heard++);
+        _ = _elsewhere.Resumed.SubscribeSafe(_ => _heard++);
     }
 
     /// <summary>Releases the windows.</summary>
@@ -87,8 +91,17 @@ public class WindowSignalBenchmarks
     [Benchmark]
     public int HiddenAndShown()
     {
-        _window.Raise(WindowStateEvents.Changed(WindowStates.Hidden));
-        _window.Raise(WindowStateEvents.Changed(WindowStates.None));
+        _window.StateChanged.OnNext(WindowStates.Hidden);
+        _window.StateChanged.OnNext(WindowStates.None);
+        return _heard;
+    }
+
+    /// <summary>The pointer moves, which only the stream of moves passes on.</summary>
+    /// <returns>What has been heard.</returns>
+    [Benchmark]
+    public int PointerMoved()
+    {
+        _window.PointerMoved.OnNext(new(_heard & 1, 0, PointerButtons.None, KeyModifiers.None));
         return _heard;
     }
 
@@ -97,7 +110,7 @@ public class WindowSignalBenchmarks
     [Benchmark]
     public int DisplaysChanged()
     {
-        _window.Raise(new(WindowEventKind.DisplaysChanged, 0, 0, 0, 0));
+        _window.DisplaysChanged.OnNext(default);
         return _heard;
     }
 
@@ -125,7 +138,7 @@ public class WindowSignalBenchmarks
     [Benchmark]
     public int SessionEnding()
     {
-        _ = _system.Raise(SystemNoticeKind.SessionEnding, null);
+        _ = _system.EndSession(null);
         return _heard;
     }
 
@@ -134,7 +147,7 @@ public class WindowSignalBenchmarks
     [Benchmark]
     public int NoticeFromAnotherThread()
     {
-        _ = _elsewhereSystem.Raise(SystemNoticeKind.Resumed, null);
+        _elsewhereSystem.Resume();
         _ = _elsewhere.Context.Drain();
         return _heard;
     }

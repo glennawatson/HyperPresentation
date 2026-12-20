@@ -6,7 +6,7 @@ using System.Diagnostics;
 
 namespace HyperPresentation.Platform.Linux;
 
-/// <summary>One scroll step in notch units.</summary>
+/// <summary>One turn of the wheel, in notches.</summary>
 /// <param name="Sideways">The sideways amount, positive to the left.</param>
 /// <param name="Upward">The up and down amount, positive upward.</param>
 [DebuggerDisplay("WheelStep ({Sideways}, {Upward})")]

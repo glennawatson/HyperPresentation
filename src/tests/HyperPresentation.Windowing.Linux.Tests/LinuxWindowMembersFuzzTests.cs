@@ -38,7 +38,7 @@ public sealed class LinuxWindowMembersFuzzTests
                     var held = mask.Depressed | mask.Latched;
                     var expected = Bit(held, ShiftBit, KeyModifiers.Shift) | Bit(held, ControlBit, KeyModifiers.Control)
                         | Bit(held, AltBit, KeyModifiers.Alt) | Bit(held, MetaBit, KeyModifiers.Meta);
-                    return keyboard.Modifiers == (uint)expected;
+                    return keyboard.Modifiers == expected;
                 },
                 iter: FuzzCounts.Iterations);
 

@@ -75,7 +75,7 @@ public sealed class UiWindowTextInputTests
         using var ui = Open(window, name);
         Focus(ui, window, name);
 
-        window.Raise(new(WindowEventKind.Reconnected, Width, Height, 0, 0));
+        window.Reconnected.OnNext(new(Width, Height));
 
         await Assert.That(window.TextInputs.Count).IsEqualTo(1 + 1);
         await Assert.That(window.TextInputs[1]).IsEqualTo(window.TextInputs[0]);
@@ -182,16 +182,16 @@ public sealed class UiWindowTextInputTests
         using var ui = Open(window, field);
         Focus(ui, window, field);
         field.Select(From, Picked);
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
         var told = window.TextInputs[^1]!.Value;
 
-        window.Raise(new(WindowEventKind.SurroundingSelected, 0, From, 0, 0));
+        window.SurroundingSelected.OnNext(new(0, From));
         var selected = field.SelectedText;
         field.MoveCaret(Picked);
-        window.Raise(new(WindowEventKind.SurroundingDeleted, 1, 1, 0, 0));
+        window.SurroundingDeleted.OnNext(new(1, 1));
         var deleted = field.Text;
-        window.Raise(new(WindowEventKind.SurroundingDeleted, 0, 0, 0, 0));
-        window.Raise(new(WindowEventKind.SurroundingDeleted, Wild, Wild, 0, 0));
+        window.SurroundingDeleted.OnNext(new(0, 0));
+        window.SurroundingDeleted.OnNext(new(Wild, Wild));
 
         await Assert.That(told.SurroundingText).IsEqualTo(Around);
         await Assert.That(told.SurroundingCursor).IsEqualTo(From + Picked);
@@ -201,7 +201,7 @@ public sealed class UiWindowTextInputTests
         await Assert.That(field.Text).IsEmpty();
     }
 
-    /// <summary>A secret field\x27s text is never told, and no request edits it; neither does one for a read-only field or a button.</summary>
+    /// <summary>A secret field's text is never told, and no request edits it; neither does one for a read-only field or a button.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task SecretText_IsNeverToldOrEdited()
@@ -215,15 +215,15 @@ public sealed class UiWindowTextInputTests
         foreach (var control in new IElement[] { password, sensitive, readOnly, button })
         {
             Focus(ui, window, control);
-            window.Raise(new(WindowEventKind.SurroundingDeleted, Wild, Wild, 0, 0));
-            window.Raise(new(WindowEventKind.SurroundingSelected, 0, From, 0, 0));
+            window.SurroundingDeleted.OnNext(new(Wild, Wild));
+            window.SurroundingSelected.OnNext(new(0, From));
         }
 
         await Assert.That(window.TextInputs.TrueForAll(static told => told?.SurroundingText is null)).IsTrue();
         await Assert.That(string.Concat(password.Text, sensitive.Text, readOnly.Text)).IsEqualTo(string.Concat(Around, Around, Around));
     }
 
-    /// <summary>Whatever an input method asks, a field\x27s text only shrinks by deletion, and no half of a surrogate pair is left.</summary>
+    /// <summary>Whatever an input method asks, a field's text only shrinks by deletion, and no half of a surrogate pair is left.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
@@ -246,8 +246,15 @@ public sealed class UiWindowTextInputTests
                     checkedCases++;
                     field.Text = text;
                     field.MoveCaret(caret);
-                    var kind = delete ? WindowEventKind.SurroundingDeleted : WindowEventKind.SurroundingSelected;
-                    window.Raise(new(kind, request.Item1, request.Item2, 0, 0));
+                    if (delete)
+                    {
+                        window.SurroundingDeleted.OnNext(new(request.Item1, request.Item2));
+                    }
+                    else
+                    {
+                        window.SurroundingSelected.OnNext(new(request.Item1, request.Item2));
+                    }
+
                     var whole = field.Text.EnumerateRunes().All(static rune => rune != System.Text.Rune.ReplacementChar);
                     return whole && field.Text.Length <= text.Length && (delete || field.Text == text);
                 },
@@ -279,7 +286,7 @@ public sealed class UiWindowTextInputTests
     private static void Focus(UiWindow ui, FakeWindow window, IElement control)
     {
         ui.Host.Focus(control);
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
     }
 
     /// <summary>Tells whether a caret starts within a control.</summary>

@@ -30,5 +30,9 @@ public sealed class MediaPictureContent : ICanvasContent
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    bool ICanvasContent.Handle(in WindowEvent windowEvent, in LayoutRect bounds) => ElementMediaPlayers.Handle(_player, windowEvent);
+    bool ICanvasContent.PointerDown(in PointerInput pointer, in LayoutRect bounds) => ElementMediaPlayers.PointerDown(_player, pointer);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    bool ICanvasContent.KeyDown(in KeyInput key, in LayoutRect bounds) => ElementMediaPlayers.KeyDown(_player, key);
 }

@@ -5,6 +5,11 @@
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
   </PropertyGroup>
 
+  <!-- Helpers compiled into each project that uses them, so none needs to see another's internals. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\HyperPresentation.Platform.Media\HyperPresentation.Platform.Media.csproj" />
     <ProjectReference Include="..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />

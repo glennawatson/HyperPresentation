@@ -143,7 +143,7 @@ public sealed class X11WindowStateTests
         await Task.Run(() => harness.Window.PumpEvents(LongWaitMilliseconds)).WaitAsync(TimeSpan.FromSeconds(WakeSeconds));
 
         await Assert.That(harness.Events.Count).IsEqualTo(1);
-        await Assert.That(harness.Events[0].Kind).IsEqualTo(WindowEventKind.Exposed);
+        await Assert.That(harness.Events[0].Name).IsEqualTo(nameof(IPlatformWindow.Exposed));
     }
 
     /// <summary>Verifies a frame the app draws reaches the server, and the window keeps working after.</summary>

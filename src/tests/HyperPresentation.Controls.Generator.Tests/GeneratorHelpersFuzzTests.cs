@@ -89,7 +89,7 @@ public sealed class GeneratorHelpersFuzzTests
                 var type = compilation.GetTypeByMetadataName(Names[name])!;
                 var shape = GeneratedShapes.Of(type);
                 return (whole || declaresBoth)
-                    && symbols.Notifies(type) == (whole && Names[name] == "Notifying")
+                    && symbols.Notifies(type) == (whole && Names[name] is "Notifying" or "Marked")
                     && symbols.IsCommand(type) == (whole && Names[name] == "Command")
                     && symbols.ItemsOf(type) is not null == (whole && Names[name] == "Plain")
                     && symbols.ObservedBy(type) is not null == (whole && Names[name] == "Counts")

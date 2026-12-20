@@ -7,6 +7,7 @@ using HyperPresentation.Controls.Binding;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Testing;
+using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.Primitives.Signals;
 
@@ -85,14 +86,13 @@ public sealed class HelperFuzzTests
 
     /// <summary>Takes steps against a tree, a slot and a watched property.</summary>
     /// <param name="steps">The steps.</param>
-    /// <returns><see langword="true"/> when the slot held at most one view.</returns>
+    /// <returns><see langword="true"/> when the slot held at most one view and the last value watched is one the model could give.</returns>
     private static bool Follow(Step[] steps)
     {
         using var parts = new Parts();
-        using var values = new Signal<int>();
         var model = new FuzzModel();
-        var watching = new PropertySubscription<FuzzModel, int>(model, nameof(FuzzModel.Value), values, static source => source.Value);
-        watching.Start();
+        var last = 0;
+        using var watching = PropertyChanges.Observe(model, nameof(FuzzModel.Value), static source => source.Value).SubscribeSafe(value => last = value, static _ => { });
         var held = true;
         foreach (var step in steps)
         {
@@ -100,10 +100,7 @@ public sealed class HelperFuzzTests
             held &= parts.Panel.Children.Count <= 1;
         }
 
-        // A change that arrives after the property is no longer followed reports nothing.
-        watching.Dispose();
-        watching.OnChanged(model, new(nameof(FuzzModel.Value)));
-        return held;
+        return held && last == 1;
     }
 
     /// <summary>Takes one step.</summary>

@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -44,7 +45,7 @@ public sealed partial class Dialog : IGenerated, IPanel
         get;
         set
         {
-            field = value;
+            _ = SetValue(ref field, value);
             if (value is { } accepted)
             {
                 Finish(accepted);
@@ -73,9 +74,6 @@ public sealed partial class Dialog : IGenerated, IPanel
     private void Finish(bool accepted) => _ = ElementState.Host?.CloseDialog(this, accepted);
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _closed.OnCompleted();
-        _closed.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _closed.CompleteAndDispose();
 }

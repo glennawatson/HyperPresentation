@@ -30,7 +30,7 @@ public sealed class AppSignals : IDisposable
     private readonly Signal<SystemNotice> _suspending = new();
 
     /// <summary>Signals that the computer woke.</summary>
-    private readonly Signal<SystemNotice> _resumed = new();
+    private readonly Signal<RxVoid> _resumed = new();
 
     /// <summary>Signals that the session wants the app to end.</summary>
     private readonly Signal<SystemNotice> _sessionEnding = new();
@@ -48,7 +48,7 @@ public sealed class AppSignals : IDisposable
     public IObservable<SystemNotice> Suspending => _suspending;
 
     /// <summary>Gets a signal that the computer woke.</summary>
-    public IObservable<SystemNotice> Resumed => _resumed;
+    public IObservable<RxVoid> Resumed => _resumed;
 
     /// <summary>Gets a signal of a log out, shut down or quit event. Set <see cref="SystemNotice.Cancel"/> to ask the session not to end.</summary>
     public IObservable<SystemNotice> SessionEnding => _sessionEnding;
@@ -66,7 +66,10 @@ public sealed class AppSignals : IDisposable
         // The window completes its signals as it closes, which ends these subscriptions.
         _ = window.HiddenChanged.SubscribeSafe(_hiddenChanged.OnNext, _hiddenChanged.OnError);
         _ = window.DisplaysChanged.SubscribeSafe(_displaysChanged.OnNext, _displaysChanged.OnError);
-        _ = window.SystemNotices.SubscribeSafe(Hear, _sessionEnding.OnError);
+        _ = window.PreferencesChanged.SubscribeSafe(Keep, _preferencesChanged.OnError);
+        _ = window.Suspending.SubscribeSafe(_suspending.OnNext, _suspending.OnError);
+        _ = window.Resumed.SubscribeSafe(_resumed.OnNext, _resumed.OnError);
+        _ = window.SessionEnding.SubscribeSafe(_sessionEnding.OnNext, _sessionEnding.OnError);
     }
 
     /// <inheritdoc/>
@@ -80,36 +83,11 @@ public sealed class AppSignals : IDisposable
         _sessionEnding.Dispose();
     }
 
-    /// <summary>Passes a notice to the signal of its kind.</summary>
-    /// <param name="notice">The notice.</param>
-    private void Hear(SystemNotice notice)
+    /// <summary>Keeps changed preferences and passes them on.</summary>
+    /// <param name="preferences">The preferences.</param>
+    private void Keep(SystemPreferences preferences)
     {
-        switch (notice.Kind)
-        {
-            case SystemNoticeKind.PreferencesChanged:
-            {
-                Preferences = notice.Preferences;
-                _preferencesChanged.OnNext(notice.Preferences);
-                break;
-            }
-
-            case SystemNoticeKind.Suspending:
-            {
-                _suspending.OnNext(notice);
-                break;
-            }
-
-            case SystemNoticeKind.Resumed:
-            {
-                _resumed.OnNext(notice);
-                break;
-            }
-
-            default:
-            {
-                _sessionEnding.OnNext(notice);
-                break;
-            }
-        }
+        Preferences = preferences;
+        _preferencesChanged.OnNext(preferences);
     }
 }

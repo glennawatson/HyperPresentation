@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -26,7 +28,7 @@ public sealed partial class RadioButton : IGenerated
     public string GroupName
     {
         get;
-        set => field = value ?? string.Empty;
+        set => SetValue(ref field, value ?? string.Empty);
     } = string.Empty;
 
     /// <summary>Gets or sets a value indicating whether the option is chosen. Setting it from code signals nothing.</summary>
@@ -58,11 +60,8 @@ public sealed partial class RadioButton : IGenerated
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _checkedChanged.OnCompleted();
-        _checkedChanged.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _checkedChanged.CompleteAndDispose();
 
     /// <summary>Turns off the other chosen options of the same set.</summary>
     /// <param name="panel">The panel that holds the set.</param>

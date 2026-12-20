@@ -5,7 +5,6 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.HostInput;
 
@@ -38,7 +37,7 @@ public sealed class ElementInputTests
 
         Click(host, button.Bounds);
         Press(host, button.Bounds);
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerUp, Side - 1, Side - 1, (uint)PointerButtons.Left, 0));
+        _ = ElementInput.PointerUp(host, new(Side - 1, Side - 1, PointerButtons.Left, KeyModifiers.None));
 
         await Assert.That(clicks).IsEqualTo(1);
     }
@@ -223,14 +222,14 @@ public sealed class ElementInputTests
     private static void Click(ElementHost host, in LayoutRect bounds)
     {
         Press(host, bounds);
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerUp, MiddleX(bounds), MiddleY(bounds), (uint)PointerButtons.Left, 0));
+        _ = ElementInput.PointerUp(host, new(MiddleX(bounds), MiddleY(bounds), PointerButtons.Left, KeyModifiers.None));
     }
 
     /// <summary>Presses the left button in the middle of a box.</summary>
     /// <param name="host">The host.</param>
     /// <param name="bounds">The box.</param>
     private static void Press(ElementHost host, in LayoutRect bounds) =>
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerDown, MiddleX(bounds), MiddleY(bounds), (uint)PointerButtons.Left, 0));
+        _ = ElementInput.PointerDown(host, new(MiddleX(bounds), MiddleY(bounds), PointerButtons.Left, KeyModifiers.None));
 
     /// <summary>Presses a key.</summary>
     /// <param name="host">The host.</param>
@@ -238,7 +237,7 @@ public sealed class ElementInputTests
     /// <param name="held">The modifiers held.</param>
     /// <returns>Whether the tree used it.</returns>
     private static bool Key(ElementHost host, Key key, KeyModifiers held) =>
-        ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)key, (uint)held));
+        ElementInput.KeyDown(host, new(key, held));
 
     /// <summary>Gets the middle column of a box.</summary>
     /// <param name="bounds">The box.</param>

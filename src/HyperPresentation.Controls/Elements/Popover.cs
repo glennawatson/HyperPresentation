@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using HyperPresentation.Core.Layout;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -36,7 +37,11 @@ public sealed partial class Popover : IGenerated, IPanel
     /// <see cref="ElementHost.ClosePopover"/> closes it, and a press also reaches what is under it. Put nothing in it that must be
     /// pressed, and nothing that is not available without it. Set it before the popover is shown.
     /// </summary>
-    public bool LeavesPointer { get; set; }
+    public bool LeavesPointer
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets the times the popover closes, by the user or from code.</summary>
     public IObservable<RxVoid> Closed => _closed;
@@ -63,9 +68,7 @@ public sealed partial class Popover : IGenerated, IPanel
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
-        _dismissed.OnCompleted();
-        _dismissed.Dispose();
-        _closed.OnCompleted();
-        _closed.Dispose();
+        _dismissed.CompleteAndDispose();
+        _closed.CompleteAndDispose();
     }
 }

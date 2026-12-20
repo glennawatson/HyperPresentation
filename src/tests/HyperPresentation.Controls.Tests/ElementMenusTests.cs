@@ -2,10 +2,10 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -82,9 +82,9 @@ public sealed class ElementMenusTests
         using var driver = new ElementDriver(parts.Window, Width, Height);
         driver.Click(parts.File);
 
-        var typed = driver.Send(WindowEventKind.TextInput, 0, 0, 'a', KeyModifiers.None);
-        var released = driver.Send(WindowEventKind.PointerUp, 0, 0, (uint)PointerButtons.Left, KeyModifiers.None);
-        var keyUp = driver.Send(WindowEventKind.KeyUp, 0, 0, (uint)Key.A, KeyModifiers.None);
+        var typed = ElementInput.TextInput(driver.Host, new(new Rune('a'), KeyModifiers.None));
+        var released = ElementInput.PointerUp(driver.Host, new(0, 0, PointerButtons.Left, KeyModifiers.None));
+        var keyUp = ElementInput.KeyUp(driver.Host, new(Key.A, KeyModifiers.None));
         var left = driver.Leave();
 
         await Assert.That(typed).IsTrue();
@@ -350,9 +350,9 @@ public sealed class ElementMenusTests
         driver.Host.ShowMenu(menu, 1, 1);
 
         var left = driver.Key(Key.Right);
-        var typed = driver.Send(WindowEventKind.TextInput, 0, 0, 'x', KeyModifiers.None);
-        var up = driver.Send(WindowEventKind.PointerUp, 1, 1, (uint)PointerButtons.Left, KeyModifiers.None);
-        var scrolled = driver.Send(WindowEventKind.Scrolled, 1, 1, 0, KeyModifiers.None);
+        var typed = ElementInput.TextInput(driver.Host, new(new Rune('x'), KeyModifiers.None));
+        var up = ElementInput.PointerUp(driver.Host, new(1, 1, PointerButtons.Left, KeyModifiers.None));
+        var scrolled = ElementInput.Scrolled(driver.Host, new(1, 1, KeyModifiers.None));
         driver.Paint();
         _ = driver.Key(Key.Escape);
 

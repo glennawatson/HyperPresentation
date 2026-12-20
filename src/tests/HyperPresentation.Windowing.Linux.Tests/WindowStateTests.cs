@@ -11,7 +11,7 @@ using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Windowing.Tests;
 
-/// <summary>Checks the window state events and how the Wayland and X11 layers read the states from their protocols.</summary>
+/// <summary>Checks how the Wayland and X11 layers read the states from their protocols.</summary>
 public sealed class WindowStateTests
 {
     /// <summary>The size of an XEvent union in bytes.</summary>
@@ -43,36 +43,6 @@ public sealed class WindowStateTests
 
     /// <summary>The xdg_toplevel state of a window that is being resized, which this layer does not report.</summary>
     private const uint ResizingState = 3;
-
-    /// <summary>Verifies the states put into an event come back out of it.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Category("Fuzz")]
-    public async Task StateEvent_RoundTripsTheStates()
-    {
-        var checkedCases = 0;
-        Gen.Select(Gen.Bool, Gen.Bool, Gen.Bool, WindowStateEvents.Of).Sample(
-            states =>
-            {
-                checkedCases++;
-                var read = WindowStateEvents.TryRead(WindowStateEvents.Changed(states), out var back);
-                return read && back == states;
-            },
-            iter: FuzzCounts.Iterations);
-
-        await Assert.That(checkedCases).IsGreaterThan(0);
-    }
-
-    /// <summary>Verifies an event of another kind is no state change.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task TryRead_AnotherKind_IsRefused()
-    {
-        var read = WindowStateEvents.TryRead(new(WindowEventKind.Exposed, 0, 0, (uint)WindowStates.Active, 0), out var states);
-
-        await Assert.That(read).IsFalse();
-        await Assert.That(states).IsEqualTo(WindowStates.None);
-    }
 
     /// <summary>Verifies each xdg_toplevel state value sets its own flag, and a state this layer does not report sets none.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

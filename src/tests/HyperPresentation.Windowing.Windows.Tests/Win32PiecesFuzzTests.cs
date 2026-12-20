@@ -12,7 +12,6 @@ using HyperPresentation.Platform.Windows.Shell;
 using HyperPresentation.Platform.Windows.Win32;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HyperPresentation.Windowing.Tests;
@@ -29,51 +28,6 @@ public sealed class Win32PiecesFuzzTests
 
     /// <summary>The largest side of a generated bitmap.</summary>
     private const int LargestSide = 4096;
-
-    /// <summary>The bits of a pointer message's button that the fuzz varies.</summary>
-    private const int Buttons = 8;
-
-    /// <summary>Verifies that any message with any words reads into an event, or into none.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Category("Fuzz")]
-    public async Task AnyKnownMessage_ReadsItsOwnKindOfEvent()
-    {
-        var checkedCases = 0;
-
-        // Close, size, paint, the key, pointer, wheel and character messages, and one that means nothing.
-        var message = Gen.OneOf<uint>(
-            0x0010,
-            0x0005,
-            0x000F,
-            0x0100,
-            0x0101,
-            0x0104,
-            0x0105,
-            0x0200,
-            0x02A3,
-            0x0201,
-            0x0202,
-            0x0204,
-            0x0205,
-            0x0207,
-            0x0208,
-            0x020A,
-            0x020E,
-            0x0102,
-            0x0400);
-        var primary = Gen.OneOf(Gen.UInt[0, Buttons * Buttons].Select(static value => (ulong)value), Gen.Const(0xD800UL), Gen.ULong);
-        Gen.Select(message, primary, Gen.Long, Gen.UInt).Sample(
-            (code, word, place, modifiers) =>
-            {
-                _ = Interlocked.Increment(ref checkedCases);
-                var read = Win32MessageReader.Read(code, (nuint)word, (nint)place, modifiers);
-                return Enum.IsDefined(read.Kind);
-            },
-            iter: FuzzCounts.Iterations);
-
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-    }
 
     /// <summary>Verifies that any pointer shape has a system cursor and any bitmap size is written top line first.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

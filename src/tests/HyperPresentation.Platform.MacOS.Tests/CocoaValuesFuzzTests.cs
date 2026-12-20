@@ -110,16 +110,16 @@ public sealed class CocoaValuesFuzzTests
                 },
                 iter: FuzzCounts.Iterations);
 
-    /// <summary>Verifies only printable characters of any typed text are reported, one event each.</summary>
+    /// <summary>Verifies only printable characters of any typed text are reported, one at a time.</summary>
     [Test]
     public void Text_AnyCharacters_ReportsThePrintable() =>
         Gen.String.Sample(
             static text =>
             {
-                using var events = new Signal<WindowEvent>();
-                List<WindowEvent> seen = [];
-                using var subscription = events.Subscribe(seen.Add);
-                CocoaText.Report(text, 0, events);
+                using var typed = new Signal<TypedCharacter>();
+                List<TypedCharacter> seen = [];
+                using var subscription = typed.Subscribe(seen.Add);
+                CocoaText.Report(text, KeyModifiers.None, typed);
                 var expected = 0;
                 foreach (var rune in text.EnumerateRunes())
                 {
@@ -183,18 +183,16 @@ public sealed class CocoaValuesFuzzTests
                 static pointer =>
                 {
                     var asked = 0;
-                    var change = CocoaWindow.PointerChangeOf(pointer.Type, pointer.Button, button =>
+                    var button = CocoaWindow.ButtonOf(pointer.Type, pointer.Button, number =>
                     {
                         asked++;
-                        return button;
+                        return number;
                     });
                     var other = pointer.Type is CocoaEventType.OtherMouseDown or CocoaEventType.OtherMouseUp;
-                    var exited = CocoaWindow.Exited(pointer.Area, pointer.Own);
                     return asked == (other ? 1 : 0)
-                        && (!other || (change.Button == PointerButtons.Middle) == (pointer.Button == MiddleButton))
-                        && (exited.Kind == WindowEventKind.PointerLeft) == (pointer.Area == pointer.Own)
-                        && !CocoaWindow.CanPresent(pointer.Button, new(pointer.Area, pointer.Own), ObjectiveCObject.None)
-                        && new CocoaPointerChange(change.Kind, change.Button) == change;
+                        && (!other || (button == PointerButtons.Middle) == (pointer.Button == MiddleButton))
+                        && (!CocoaWindow.IsMove(pointer.Type) || (button == PointerButtons.None && !CocoaWindow.IsPress(pointer.Type)))
+                        && !CocoaWindow.CanPresent(pointer.Button, new(pointer.Area, pointer.Own), ObjectiveCObject.None);
                 },
                 iter: FuzzCounts.Iterations);
 
@@ -213,8 +211,9 @@ public sealed class CocoaValuesFuzzTests
     /// <returns><see langword="true"/> when the reports are well formed.</returns>
     private static bool RunEdits(Edit[] edits)
     {
-        using var events = new Signal<WindowEvent>();
-        using var composer = new CocoaTextComposer(events);
+        using var typed = new Signal<TypedCharacter>();
+        using var selections = new Signal<SurroundingSelection>();
+        using var composer = new CocoaTextComposer(typed, selections);
         List<TextComposition> seen = [];
         using var subscription = composer.Compositions.Subscribe(seen.Add);
         var marked = 0;

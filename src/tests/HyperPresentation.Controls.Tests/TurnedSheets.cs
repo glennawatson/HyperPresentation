@@ -6,7 +6,6 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
-using HyperPresentation.Windowing.Windows;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HyperPresentation.Controls.Tests;
@@ -86,7 +85,7 @@ internal sealed class TurnedSheets : IDisposable
         }
 
         Host.Focus(View);
-        _ = ElementInput.Handle(Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.PageDown, 0));
+        _ = ElementInput.KeyDown(Host, new(Key.PageDown, KeyModifiers.None));
         Paint();
         return areReady;
     }

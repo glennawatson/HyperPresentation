@@ -9,7 +9,6 @@ using HyperPresentation.Rendering.Direct3D;
 using HyperPresentation.Rendering.Direct3D12;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Windowing.Tests;
@@ -38,8 +37,8 @@ public sealed class Win32LostDeviceTests
         using var tile = Filled(first.Surfaces);
         Draw(first, tile);
         var asked = 0;
-        using var following = window.Events.SubscribeSafe(
-            found => asked += found.Kind == WindowEventKind.Exposed && window.Backend != first ? 1 : 0,
+        using var following = window.Exposed.SubscribeSafe(
+            _ => asked += window.Backend != first ? 1 : 0,
             static _ => { });
 
         Remove(first);

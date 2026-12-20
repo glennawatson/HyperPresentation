@@ -5,6 +5,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives.Signals;
 
@@ -102,7 +103,11 @@ public sealed partial class TextField : IGenerated
     } = DefaultColumns;
 
     /// <summary>Gets or sets a value indicating whether the field takes the keyboard each time it comes into view in an open window, as the box of a find bar does.</summary>
-    public bool TakesFocusWhenShown { get; set; }
+    public bool TakesFocusWhenShown
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets a value indicating whether the user can select and copy the text but not change it.</summary>
     public bool IsReadOnly
@@ -249,7 +254,11 @@ public sealed partial class TextField : IGenerated
     /// lands: it can accept the edit, refuse it, or replace its inserted text. <see langword="null"/> asks nothing. A view model gives
     /// it with a binding.
     /// </summary>
-    public TextEditHandler? EditHandler { get; set; }
+    public TextEditHandler? EditHandler
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets the number of lines a multi-line field shows before it scrolls.</summary>
     [Range(1, int.MaxValue)]
@@ -325,7 +334,11 @@ public sealed partial class TextField : IGenerated
 
     /// <summary>Gets or sets how far the text is scrolled to keep the caret in view, in device pixels.</summary>
     [System.ComponentModel.Browsable(false)]
-    public double Scroll { get; set; }
+    public double Scroll
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets how far a multi-line field is scrolled down its lines.</summary>
     [System.ComponentModel.Browsable(false)]
@@ -393,7 +406,7 @@ public sealed partial class TextField : IGenerated
             return;
         }
 
-        var changed = SetPaint(ref _text, kept);
+        var changed = SetPaint(ref _text, kept, nameof(Text));
         MoveCaret(review.Caret, false);
         if (!changed)
         {
@@ -443,17 +456,16 @@ public sealed partial class TextField : IGenerated
     {
         // A mask fixes the length of the text itself.
         Rules = new(MaskSlots.Length == 0 ? MaxLength : 0, Casing, CharacterSet, _allowed);
-        _text = Shape(_text);
-        _caret = Math.Min(_caret, _text.Length);
-        _anchor = Math.Min(_anchor, _text.Length);
+        var text = Shape(_text);
+        _caret = Math.Min(_caret, text.Length);
+        _anchor = Math.Min(_anchor, text.Length);
+        _ = SetValue(ref _text, text, nameof(Text));
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
-        _textChanged.OnCompleted();
-        _textChanged.Dispose();
-        _submitted.OnCompleted();
-        _submitted.Dispose();
+        _textChanged.CompleteAndDispose();
+        _submitted.CompleteAndDispose();
     }
 }

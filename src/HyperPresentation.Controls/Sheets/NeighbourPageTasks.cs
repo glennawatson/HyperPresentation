@@ -5,6 +5,7 @@
 using HyperPresentation.Core.Diagnostics;
 using Microsoft.Extensions.Logging;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Sheets;
@@ -29,11 +30,11 @@ internal static class NeighbourPageTasks
     {
         if (exception is OutOfMemoryException or AccessViolationException)
         {
-            return Signal.Throw<RxVoid>(exception);
+            return new ImmediateThrowSignal<RxVoid>(exception);
         }
 
         // A damaged page is drawn, and reported, when the reader reaches it.
         LogMessages.CarriedOn(logger, exception, $"Neighbour preparation failed for page {page}.");
-        return Signal.Empty<RxVoid>();
+        return ImmutableEmptySignal<RxVoid>.Instance;
     }
 }

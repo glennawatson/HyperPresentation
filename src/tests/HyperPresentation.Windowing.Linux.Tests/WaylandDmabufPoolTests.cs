@@ -54,7 +54,7 @@ public sealed class WaylandDmabufPoolTests
         await Assert.That(window.TakeFreeFrame()).IsEqualTo(-1);
 
         var accepted = SetFrames(window, TwoFrames);
-        await Assert.That(harness.PumpUntil(() => harness.Events.Any(static found => found.Kind == WindowEventKind.Exposed))).IsTrue();
+        await Assert.That(harness.PumpUntil(() => harness.Events.Any(static found => found.Name == nameof(IPlatformWindow.Exposed)))).IsTrue();
         var first = window.TakeFreeFrame();
         var second = window.TakeFreeFrame();
         var none = window.TakeFreeFrame();
@@ -103,7 +103,7 @@ public sealed class WaylandDmabufPoolTests
         await Assert.That(harness.PumpUntil(() => harness.Compositor.Count(DestroyRequest) == 1)).IsTrue();
 
         await Assert.That(window.TakeFreeFrame()).IsEqualTo(-1);
-        await Assert.That(harness.Events.Any(static found => found.Kind == WindowEventKind.Exposed)).IsFalse();
+        await Assert.That(harness.Events.Any(static found => found.Name == nameof(IPlatformWindow.Exposed))).IsFalse();
     }
 
     /// <summary>Verifies a compositor that never answers leaves the buffers pending, and that they are let go without trouble.</summary>
@@ -162,7 +162,7 @@ public sealed class WaylandDmabufPoolTests
         using var harness = WaylandWindowHarness.Start(new() { HasDmabuf = true });
         IDmabufWindow window = harness.Window;
         _ = SetFrames(window, 1);
-        await Assert.That(harness.PumpUntil(() => harness.Events.Any(static found => found.Kind == WindowEventKind.Exposed))).IsTrue();
+        await Assert.That(harness.PumpUntil(() => harness.Events.Any(static found => found.Name == nameof(IPlatformWindow.Exposed)))).IsTrue();
         var taken = window.TakeFreeFrame();
 
         // Object 0 matches the empty slots past the frames in use, and an event other than 0 is not a release.

@@ -18,7 +18,8 @@ public static class KeyBindingEditorActions
         ArgumentNullException.ThrowIfNull(state);
         var parts = state.Parts;
         var onError = LogMessages.SignalFailures(ElementChanges.LoggerOf(state.Editor));
-        state.Subscriptions.Add(state.Registry.Changes.SubscribeSafe(change => Post(state, change), onError));
+        state.Subscriptions.Add(state.Registry.ActionsChanged.SubscribeSafe(_ => Post(state, KeyBindingEditorBuilder.BuildRows), onError));
+        state.Subscriptions.Add(state.Registry.Changed.SubscribeSafe(_ => Post(state, KeyBindingEditorView.Refresh), onError));
         state.Subscriptions.Add(parts.Undo.Clicked.SubscribeSafe(_ => Undo(state), onError));
         state.Subscriptions.Add(parts.ResetAll.Clicked.SubscribeSafe(_ => ResetAll(state), onError));
         state.Subscriptions.Add(parts.ClearSearch.Clicked.SubscribeSafe(_ => ClearSearch(state), onError));
@@ -66,31 +67,18 @@ public static class KeyBindingEditorActions
         ElementChanges.Owner(state.Editor)?.Reader?.Announce(message);
     }
 
-    /// <summary>Applies a change of the registry to the editor on the window's thread, posting it when it was made on another.</summary>
+    /// <summary>Brings the editor up to date on the window's thread, posting the work when the registry changed on another.</summary>
     /// <param name="state">The editor's state.</param>
-    /// <param name="change">The change.</param>
-    private static void Post(KeyBindingEditorState state, KeyBindingChange change)
+    /// <param name="update">Brings part of the editor up to date.</param>
+    private static void Post(KeyBindingEditorState state, Action<KeyBindingEditorState> update)
     {
         if (state.Context is null || ReferenceEquals(SynchronizationContext.Current, state.Context))
         {
-            Apply(state, change);
+            update(state);
             return;
         }
 
-        state.Context.Post(static posted => Apply(((PostedChange)posted!).State, ((PostedChange)posted).Change), new PostedChange(state, change));
-    }
-
-    /// <summary>Brings the editor up to date after a change of the registry.</summary>
-    /// <param name="state">The editor's state.</param>
-    /// <param name="change">The change.</param>
-    private static void Apply(KeyBindingEditorState state, KeyBindingChange change)
-    {
-        if (change.Kind is KeyBindingChangeKind.Defined or KeyBindingChangeKind.Loaded)
-        {
-            KeyBindingEditorBuilder.BuildRows(state);
-        }
-
-        KeyBindingEditorView.Refresh(state);
+        state.Context.Post(static posted => ((PostedUpdate)posted!).Update(((PostedUpdate)posted).State), new PostedUpdate(state, update));
     }
 
     /// <summary>Takes back the last change; the button is only enabled while there is one.</summary>
@@ -121,8 +109,8 @@ public static class KeyBindingEditorActions
         Say(state, "Search cleared.");
     }
 
-    /// <summary>A change of the registry waiting to be applied on the window's thread.</summary>
+    /// <summary>An update of the editor waiting for the window's thread.</summary>
     /// <param name="State">The editor's state.</param>
-    /// <param name="Change">The change.</param>
-    private sealed record PostedChange(KeyBindingEditorState State, KeyBindingChange Change);
+    /// <param name="Update">Brings part of the editor up to date.</param>
+    private sealed record PostedUpdate(KeyBindingEditorState State, Action<KeyBindingEditorState> Update);
 }

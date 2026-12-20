@@ -2,11 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -496,9 +496,9 @@ public sealed class MediaBarTests
 
         var pressed = driver.Down(first, y);
         var held = driver.Host.Pressed;
-        var dragged = driver.Send(WindowEventKind.PointerMoved, second, y, (uint)PointerButtons.Left, KeyModifiers.None);
+        var dragged = ElementInput.PointerMoved(driver.Host, new(second, y, PointerButtons.Left, KeyModifiers.None));
         var released = driver.Up(second, y);
-        _ = driver.Send(WindowEventKind.PointerMoved, first, y, (uint)PointerButtons.Left, KeyModifiers.None);
+        _ = ElementInput.PointerMoved(driver.Host, new(first, y, PointerButtons.Left, KeyModifiers.None));
 
         await Assert.That(pressed).IsTrue();
         await Assert.That(held).IsSameReferenceAs(seek);
@@ -526,7 +526,7 @@ public sealed class MediaBarTests
 
         await Assert.That(bar.IsSeeking).IsFalse();
         await Assert.That(bar.Position).IsEqualTo(held);
-        await Assert.That(ElementMediaBars.Handle(bar, driver.Host.Look, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0), seek.Bounds)).IsFalse();
+        await Assert.That(ElementMediaBars.PointerUp(bar)).IsFalse();
     }
 
     /// <summary>Verifies a press does not seek before the bar is first drawn, while the duration is not known, or with another button.</summary>
@@ -542,10 +542,10 @@ public sealed class MediaBarTests
         var y = (int)ElementDriver.MiddleY(seek);
         var content = ((Canvas)seek).Content!;
 
-        var undrawn = content.Handle(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0), seek.Bounds);
+        var undrawn = content.PointerDown(new(x, y, PointerButtons.Left, KeyModifiers.None), seek.Bounds);
         driver.Paint();
-        var right = content.Handle(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Right, 0), seek.Bounds);
-        var noDuration = ElementMediaBars.Handle(unknown, driver.Host.Look, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0), seek.Bounds);
+        var right = content.PointerDown(new(x, y, PointerButtons.Right, KeyModifiers.None), seek.Bounds);
+        var noDuration = ElementMediaBars.PointerDown(unknown, driver.Host.Look, new(x, y, PointerButtons.Left, KeyModifiers.None), seek.Bounds);
 
         await Assert.That(undrawn).IsFalse();
         await Assert.That(right).IsFalse();
@@ -553,20 +553,17 @@ public sealed class MediaBarTests
         await Assert.That(bar.Position).IsEqualTo(TimeSpan.FromSeconds(PlaceSeconds));
     }
 
-    /// <summary>Verifies the seek bar takes no other kind of event, whatever its number.</summary>
-    /// <param name="kind">The kind of event.</param>
+    /// <summary>Verifies the seek bar leaves a key coming up, the wheel and text for the tree.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [Arguments(WindowEventKind.None)]
-    [Arguments(WindowEventKind.KeyUp)]
-    [Arguments(WindowEventKind.Scrolled)]
-    [Arguments(WindowEventKind.TextInput)]
-    [Arguments(WindowEventKind.PointerLeft)]
-    public async Task OtherEvents_AreNotUsed(WindowEventKind kind)
+    public async Task OtherInput_IsNotUsed()
     {
         using var bar = Bar();
+        var content = ((Canvas)bar.Children[SeekChild]).Content!;
 
-        await Assert.That(ElementMediaBars.Handle(bar, null, new(kind, 0, 0, (uint)Key.Space, 0), default)).IsFalse();
+        await Assert.That(content.KeyUp(new(Key.Space, KeyModifiers.None), default)).IsFalse();
+        await Assert.That(content.Scrolled(new(0, 1, KeyModifiers.None), default)).IsFalse();
+        await Assert.That(content.TextInput(new(new Rune(' '), KeyModifiers.None), default)).IsFalse();
     }
 
     /// <summary>Verifies a drag the content has no look for, which only a held bar without a frame can be, is not followed.</summary>
@@ -578,7 +575,7 @@ public sealed class MediaBarTests
         var content = ((Canvas)bar.Children[SeekChild]).Content!;
         bar.IsSeeking = true;
 
-        var moved = content.Handle(new(WindowEventKind.PointerMoved, 0, 0, (uint)PointerButtons.Left, 0), default);
+        var moved = content.PointerMoved(new(0, 0, PointerButtons.Left, KeyModifiers.None), default);
 
         await Assert.That(moved).IsFalse();
     }

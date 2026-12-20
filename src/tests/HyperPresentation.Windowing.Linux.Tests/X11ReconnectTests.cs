@@ -110,8 +110,10 @@ public sealed class X11ReconnectTests
         using var peer = new X11Peer(display);
         using var window = Open(proxy.DisplayName);
         using var seen = new Seen(window);
-        List<WindowEvent> pressed = [];
-        using var watch = window.Events.SubscribeSafe(pressed.Add, static _ => { });
+        var presses = 0;
+        var cancels = 0;
+        using var watchPresses = window.PointerDown.SubscribeSafe(_ => presses++, static _ => { });
+        using var watchCancels = window.PointerCancelled.SubscribeSafe(_ => cancels++, static _ => { });
         window.SetSize(Width, Height);
         window.Show();
         await PumpUntil(window, () => window.ClientSize is { Width: Width, Height: Height });
@@ -119,15 +121,15 @@ public sealed class X11ReconnectTests
         await PumpUntil(window, () => window.ScreenOrigin == new ScreenPoint(Left, Top));
         var placed = window.ScreenOrigin;
         peer.SendInput((nint)window.NativeHandle, new(ButtonPress, 1, 1, 0, 1));
-        await PumpUntil(window, () => pressed.Exists(static e => e.Kind == WindowEventKind.PointerDown));
+        await PumpUntil(window, () => presses > 0);
 
         proxy.Restart(int.MaxValue);
-        await PumpUntil(window, () => pressed.Exists(static e => e.Kind == WindowEventKind.PointerCancelled));
+        await PumpUntil(window, () => cancels > 0);
         await PumpUntil(window, () => window.ScreenOrigin == placed);
 
         await Assert.That(seen.Reconnects).IsEqualTo(1);
         await Assert.That(window.ScreenOrigin).IsEqualTo(placed);
-        await Assert.That(pressed.Count(static e => e.Kind == WindowEventKind.PointerCancelled)).IsEqualTo(1);
+        await Assert.That(cancels).IsEqualTo(1);
     }
 
     /// <summary>A window rebuilt while maximised and full screen asks for both again, and a hidden one stays hidden.</summary>
@@ -298,14 +300,11 @@ public sealed class X11ReconnectTests
         using var proxy = new X11Proxy(display);
         var window = Open(proxy.DisplayName);
         var closed = false;
-        using var following = window.Events.SubscribeSafe(
-            found =>
+        using var following = window.Reconnected.SubscribeSafe(
+            _ =>
             {
-                if (found.Kind == WindowEventKind.Reconnected)
-                {
-                    closed = true;
-                    window.Dispose();
-                }
+                closed = true;
+                window.Dispose();
             },
             static _ => { });
         window.Show();
@@ -484,12 +483,19 @@ public sealed class X11ReconnectTests
     /// <summary>Counts what a window reports about its connection.</summary>
     private sealed class Seen : IDisposable
     {
-        /// <summary>The subscription.</summary>
-        private readonly IDisposable _following;
+        /// <summary>The watch on the rebuilds.</summary>
+        private readonly IDisposable _followingReconnects;
+
+        /// <summary>The watch on the close requests.</summary>
+        private readonly IDisposable _followingCloses;
 
         /// <summary>Initializes a new instance of the <see cref="Seen"/> class.</summary>
         /// <param name="window">The window.</param>
-        internal Seen(X11Window window) => _following = window.Events.SubscribeSafe(Count, static _ => { });
+        internal Seen(X11Window window)
+        {
+            _followingReconnects = window.Reconnected.SubscribeSafe(_ => Reconnects++, static _ => { });
+            _followingCloses = window.CloseRequested.SubscribeSafe(_ => Closes++, static _ => { });
+        }
 
         /// <summary>Gets the times the window was rebuilt.</summary>
         internal int Reconnects { get; private set; }
@@ -498,14 +504,10 @@ public sealed class X11ReconnectTests
         internal int Closes { get; private set; }
 
         /// <inheritdoc/>
-        public void Dispose() => _following.Dispose();
-
-        /// <summary>Counts one event.</summary>
-        /// <param name="found">The event.</param>
-        private void Count(WindowEvent found)
+        public void Dispose()
         {
-            Reconnects += found.Kind == WindowEventKind.Reconnected ? 1 : 0;
-            Closes += found.Kind == WindowEventKind.CloseRequested ? 1 : 0;
+            _followingReconnects.Dispose();
+            _followingCloses.Dispose();
         }
     }
 }

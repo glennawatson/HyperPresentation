@@ -40,6 +40,9 @@ internal sealed record ViewSpec(
     /// <summary>Gets the storyboards, in the order they are written.</summary>
     internal StoryboardSpec[] Storyboards { get; init; } = [];
 
+    /// <summary>Gets the properties of the types of object the layout binds to property grids.</summary>
+    internal PropertySourceSpec[] Properties { get; init; } = [];
+
     /// <summary>Gets the class's full name.</summary>
     internal string FullName => Namespace.Length == 0 ? ClassName : $"{Namespace}.{ClassName}";
 
@@ -66,6 +69,7 @@ internal sealed record ViewSpec(
         hash = ArrayEquality.Combine(hash, ArrayEquality.Hash(Icons));
         hash = ArrayEquality.Combine(hash, ArrayEquality.Hash(Setup));
         hash = ArrayEquality.Combine(hash, ArrayEquality.Hash(Storyboards));
+        hash = ArrayEquality.Combine(hash, ArrayEquality.Hash(Properties));
         return ArrayEquality.Combine(hash, ArrayEquality.Hash(Bindings));
     }
 
@@ -90,7 +94,7 @@ internal sealed record ViewSpec(
             elements,
             plan.Icons.ToArray(),
             plan.Bindings.ToArray(),
-            plan.Setup.ToArray()) { IsControl = plan.IsControl, Storyboards = plan.Storyboards.ToArray() };
+            plan.Setup.ToArray()) { IsControl = plan.IsControl, Storyboards = plan.Storyboards.ToArray(), Properties = plan.Properties.ToArray() };
     }
 
     /// <summary>Gets whether another spec has the same icons, setup, bindings and storyboards.</summary>
@@ -100,5 +104,6 @@ internal sealed record ViewSpec(
         ArrayEquality.Equal(Icons, other.Icons)
         && ArrayEquality.Equal(Setup, other.Setup)
         && ArrayEquality.Equal(Bindings, other.Bindings)
-        && ArrayEquality.Equal(Storyboards, other.Storyboards);
+        && ArrayEquality.Equal(Storyboards, other.Storyboards)
+        && ArrayEquality.Equal(Properties, other.Properties);
 }

@@ -6,6 +6,7 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Windowing.Tests;
@@ -41,7 +42,55 @@ internal sealed class StubPlatformWindow : IPlatformWindow
     public IAccessibilityBridge Accessibility => null!;
 
     /// <inheritdoc/>
-    public IObservable<WindowEvent> Events { get; } = Signal.Never<WindowEvent>();
+    public IObservable<RxVoid> Exposed { get; } = Signal.Never<RxVoid>();
+
+    /// <inheritdoc/>
+    public IObservable<SurfaceSize> Resized { get; } = Signal.Never<SurfaceSize>();
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> CloseRequested { get; } = Signal.Never<RxVoid>();
+
+    /// <inheritdoc/>
+    public IObservable<WindowStates> StateChanged { get; } = Signal.Never<WindowStates>();
+
+    /// <inheritdoc/>
+    public IObservable<SurfaceSize> Reconnected { get; } = Signal.Never<SurfaceSize>();
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> DisplaysChanged { get; } = Signal.Never<RxVoid>();
+
+    /// <inheritdoc/>
+    public IObservable<KeyInput> KeyDown { get; } = Signal.Never<KeyInput>();
+
+    /// <inheritdoc/>
+    public IObservable<KeyInput> KeyUp { get; } = Signal.Never<KeyInput>();
+
+    /// <inheritdoc/>
+    public IObservable<TypedCharacter> TextInput { get; } = Signal.Never<TypedCharacter>();
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerDown { get; } = Signal.Never<PointerInput>();
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerUp { get; } = Signal.Never<PointerInput>();
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerMoved { get; } = Signal.Never<PointerInput>();
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerCancelled { get; } = Signal.Never<PointerInput>();
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> PointerLeft { get; } = Signal.Never<RxVoid>();
+
+    /// <inheritdoc/>
+    public IObservable<ScrollInput> Scrolled { get; } = Signal.Never<ScrollInput>();
+
+    /// <inheritdoc/>
+    public IObservable<SurroundingDeletion> SurroundingDeleted { get; } = Signal.Never<SurroundingDeletion>();
+
+    /// <inheritdoc/>
+    public IObservable<SurroundingSelection> SurroundingSelected { get; } = Signal.Never<SurroundingSelection>();
 
     /// <summary>Gets the text cursor places given.</summary>
     internal List<TextInputArea> Areas { get; } = [];

@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Layout;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -156,7 +157,11 @@ public sealed partial class Chart : IKeyboardElement, IGenerated
     public IObservable<ChartPoint> PointChosen => _pointChosen;
 
     /// <summary>Gets or sets the value under the pointer, or <see cref="ChartPoint.None"/>.</summary>
-    public ChartPoint HoverPoint { get; set; } = ChartPoint.None;
+    public ChartPoint HoverPoint
+    {
+        get;
+        set => SetValue(ref field, value);
+    } = ChartPoint.None;
 
     /// <summary>Gets a number that changes whenever the data, or anything the picture is drawn from, changes.</summary>
     public int Version { get; private set; }
@@ -165,10 +170,18 @@ public sealed partial class Chart : IKeyboardElement, IGenerated
     public ChartLayout Layout { get; } = new();
 
     /// <summary>Gets or sets where the plot was last drawn, in the window's device pixels.</summary>
-    public LayoutRect Plot { get; set; }
+    public LayoutRect Plot
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets the room a line keeps at either end of the plot for its width, as last drawn.</summary>
-    public double Edge { get; set; }
+    public double Edge
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets how many places the series run along: the longest series.</summary>
     public int PointCount
@@ -242,8 +255,7 @@ public sealed partial class Chart : IKeyboardElement, IGenerated
     /// <summary>Completes the element's change signals and lets the picture go once it is disposed.</summary>
     private void Release()
     {
-        _pointChosen.OnCompleted();
-        _pointChosen.Dispose();
+        _pointChosen.CompleteAndDispose();
         Raster.Dispose();
     }
 

@@ -34,6 +34,13 @@ internal static class ElementWriter
             private readonly ElementState _elementState = new();
 
             /// <inheritdoc/>
+            public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged
+            {
+                add => _elementState.PropertyChanged += value;
+                remove => _elementState.PropertyChanged -= value;
+            }
+
+            /// <inheritdoc/>
             public ElementState ElementState => _elementState;
 
             /// <inheritdoc/>
@@ -47,14 +54,14 @@ internal static class ElementWriter
             public bool IsEnabled
             {
                 get => _elementState.IsEnabled;
-                set => _elementState.IsEnabled = ElementChanges.Paint(this, _elementState.IsEnabled, value);
+                set => ElementChanges.Paint(this, _elementState.IsEnabled, value, static (e, v) => e._elementState.IsEnabled = v);
             }
 
             /// <inheritdoc/>
             public bool IsVisible
             {
                 get => _elementState.IsVisible;
-                set => _elementState.IsVisible = ElementChanges.Visibility(this, _elementState.IsVisible, value);
+                set => ElementChanges.Visibility(this, value);
             }
 
             /// <inheritdoc/>
@@ -62,7 +69,7 @@ internal static class ElementWriter
             public double Width
             {
                 get => _elementState.Width;
-                set => _elementState.Width = ElementChanges.Layout(this, _elementState.Width, value);
+                set => ElementChanges.Layout(this, _elementState.Width, value, static (e, v) => e._elementState.Width = v);
             }
 
             /// <inheritdoc/>
@@ -70,7 +77,7 @@ internal static class ElementWriter
             public double Height
             {
                 get => _elementState.Height;
-                set => _elementState.Height = ElementChanges.Layout(this, _elementState.Height, value);
+                set => ElementChanges.Layout(this, _elementState.Height, value, static (e, v) => e._elementState.Height = v);
             }
 
             /// <inheritdoc/>
@@ -78,14 +85,14 @@ internal static class ElementWriter
             public double Grow
             {
                 get => _elementState.Grow;
-                set => _elementState.Grow = ElementChanges.Layout(this, _elementState.Grow, double.IsFinite(value) ? Math.Max(0, value) : 0);
+                set => ElementChanges.Layout(this, _elementState.Grow, double.IsFinite(value) ? Math.Max(0, value) : 0, static (e, v) => e._elementState.Grow = v);
             }
 
             /// <inheritdoc/>
             public DockSide Dock
             {
                 get => _elementState.Dock;
-                set => _elementState.Dock = ElementChanges.Layout(this, _elementState.Dock, value);
+                set => ElementChanges.Layout(this, _elementState.Dock, value, static (e, v) => e._elementState.Dock = v);
             }
 
             /// <inheritdoc/>
@@ -93,21 +100,21 @@ internal static class ElementWriter
             public double Opacity
             {
                 get => _elementState.Opacity;
-                set => _elementState.Opacity = ElementChanges.Paint(this, _elementState.Opacity, ElementChanges.Share(value));
+                set => ElementChanges.Paint(this, _elementState.Opacity, ElementChanges.Share(value), static (e, v) => e._elementState.Opacity = v);
             }
 
             /// <inheritdoc/>
             public double OffsetX
             {
                 get => _elementState.OffsetX;
-                set => _elementState.OffsetX = ElementChanges.Layout(this, _elementState.OffsetX, double.IsFinite(value) ? value : 0);
+                set => ElementChanges.Layout(this, _elementState.OffsetX, double.IsFinite(value) ? value : 0, static (e, v) => e._elementState.OffsetX = v);
             }
 
             /// <inheritdoc/>
             public double OffsetY
             {
                 get => _elementState.OffsetY;
-                set => _elementState.OffsetY = ElementChanges.Layout(this, _elementState.OffsetY, double.IsFinite(value) ? value : 0);
+                set => ElementChanges.Layout(this, _elementState.OffsetY, double.IsFinite(value) ? value : 0, static (e, v) => e._elementState.OffsetY = v);
             }
 
             /// <inheritdoc/>
@@ -115,7 +122,7 @@ internal static class ElementWriter
             public string ToolTip
             {
                 get => _elementState.ToolTip;
-                set => _elementState.ToolTip = ElementChanges.Paint(this, _elementState.ToolTip, ElementChanges.OrEmpty(value));
+                set => ElementChanges.Paint(this, _elementState.ToolTip, ElementChanges.OrEmpty(value), static (e, v) => e._elementState.ToolTip = v);
             }
 
             /// <inheritdoc/>
@@ -123,7 +130,7 @@ internal static class ElementWriter
             public string AccessibleName
             {
                 get => _elementState.Hints.Name;
-                set => _elementState.Hints = ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { Name = ElementChanges.OrEmpty(value) });
+                set => ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { Name = ElementChanges.OrEmpty(value) }, static (e, v) => e._elementState.Hints = v);
             }
 
             /// <inheritdoc/>
@@ -131,7 +138,7 @@ internal static class ElementWriter
             public string AccessibleDescription
             {
                 get => _elementState.Hints.Description;
-                set => _elementState.Hints = ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { Description = ElementChanges.OrEmpty(value) });
+                set => ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { Description = ElementChanges.OrEmpty(value) }, static (e, v) => e._elementState.Hints = v);
             }
 
             /// <inheritdoc/>
@@ -139,7 +146,7 @@ internal static class ElementWriter
             public string AccessibleHint
             {
                 get => _elementState.Hints.Hint;
-                set => _elementState.Hints = ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { Hint = ElementChanges.OrEmpty(value) });
+                set => ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { Hint = ElementChanges.OrEmpty(value) }, static (e, v) => e._elementState.Hints = v);
             }
 
             /// <inheritdoc/>
@@ -147,42 +154,42 @@ internal static class ElementWriter
             public int AccessibleHeadingLevel
             {
                 get => _elementState.Hints.HeadingLevel;
-                set => _elementState.Hints = ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { HeadingLevel = Math.Clamp(value, 0, 6) });
+                set => ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { HeadingLevel = Math.Clamp(value, 0, 6) }, static (e, v) => e._elementState.Hints = v);
             }
 
             /// <inheritdoc/>
             public AccessibleLandmark AccessibleLandmark
             {
                 get => _elementState.Hints.Landmark;
-                set => _elementState.Hints = ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { Landmark = value });
+                set => ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { Landmark = value }, static (e, v) => e._elementState.Hints = v);
             }
 
             /// <inheritdoc/>
             public bool IsDecorative
             {
                 get => _elementState.Hints.IsDecorative;
-                set => _elementState.Hints = ElementChanges.Layout(this, _elementState.Hints, _elementState.Hints with { IsDecorative = value });
+                set => ElementChanges.Layout(this, _elementState.Hints, _elementState.Hints with { IsDecorative = value }, static (e, v) => e._elementState.Hints = v);
             }
 
             /// <inheritdoc/>
             public bool AnnouncesChanges
             {
                 get => _elementState.Hints.AnnouncesChanges;
-                set => _elementState.Hints = ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { AnnouncesChanges = value });
+                set => ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { AnnouncesChanges = value }, static (e, v) => e._elementState.Hints = v);
             }
 
             /// <inheritdoc/>
             public string Style
             {
                 get => _elementState.Style;
-                set => _elementState.Style = ElementChanges.Paint(this, _elementState.Style, ElementChanges.OrEmpty(value));
+                set => ElementChanges.Paint(this, _elementState.Style, ElementChanges.OrEmpty(value), static (e, v) => e._elementState.Style = v);
             }
 
             /// <inheritdoc/>
             public Menu? ContextMenu
             {
                 get => _elementState.ContextMenu;
-                set => _elementState.ContextMenu = value;
+                set => ElementChanges.Value(this, _elementState.ContextMenu, value, static (e, v) => e._elementState.ContextMenu = v);
             }
 
             /// <inheritdoc/>
@@ -209,7 +216,7 @@ internal static class ElementWriter
             public double Spacing
             {
                 get => _panelState.Spacing;
-                set => _panelState.Spacing = ElementChanges.Layout(this, _panelState.Spacing, value);
+                set => ElementChanges.Layout(this, _panelState.Spacing, value, static (e, v) => e._panelState.Spacing = v);
             }
 
             /// <inheritdoc/>
@@ -217,7 +224,7 @@ internal static class ElementWriter
             public double Padding
             {
                 get => _panelState.Padding;
-                set => _panelState.Padding = ElementChanges.Layout(this, _panelState.Padding, value);
+                set => ElementChanges.Layout(this, _panelState.Padding, value, static (e, v) => e._panelState.Padding = v);
             }
 
         """;
@@ -231,28 +238,28 @@ internal static class ElementWriter
             public int VisibleRows
             {
                 get => _rowViewState.VisibleRows;
-                set => _rowViewState.VisibleRows = ElementChanges.Layout(this, _rowViewState.VisibleRows, Math.Max(1, value));
+                set => ElementChanges.Layout(this, _rowViewState.VisibleRows, Math.Max(1, value), static (e, v) => e._rowViewState.VisibleRows = v);
             }
 
             /// <inheritdoc/>
             public ScrollBarVisibility BarVisibility
             {
                 get => _rowViewState.BarVisibility;
-                set => _rowViewState.BarVisibility = ElementChanges.Layout(this, _rowViewState.BarVisibility, value);
+                set => ElementChanges.Layout(this, _rowViewState.BarVisibility, value, static (e, v) => e._rowViewState.BarVisibility = v);
             }
 
             /// <inheritdoc/>
             public double ScrollStep
             {
                 get => _rowViewState.ScrollStep;
-                set => _rowViewState.ScrollStep = double.IsFinite(value) ? Math.Max(0, value) : 0;
+                set => ElementChanges.Value(this, _rowViewState.ScrollStep, double.IsFinite(value) ? Math.Max(0, value) : 0, static (e, v) => e._rowViewState.ScrollStep = v);
             }
 
             /// <inheritdoc/>
             public double ThumbSize
             {
                 get => _rowViewState.ThumbSize;
-                set => _rowViewState.ThumbSize = ElementChanges.Layout(this, _rowViewState.ThumbSize, double.IsFinite(value) ? Math.Max(0, value) : 0);
+                set => ElementChanges.Layout(this, _rowViewState.ThumbSize, double.IsFinite(value) ? Math.Max(0, value) : 0, static (e, v) => e._rowViewState.ThumbSize = v);
             }
 
             /// <inheritdoc/>
@@ -260,7 +267,7 @@ internal static class ElementWriter
             public bool FollowsSelection
             {
                 get => _rowViewState.FollowsSelection;
-                set => _rowViewState.FollowsSelection = value;
+                set => ElementChanges.Value(this, _rowViewState.FollowsSelection, value, static (e, v) => e._rowViewState.FollowsSelection = v);
             }
 
         """;
@@ -279,24 +286,42 @@ internal static class ElementWriter
     /// <summary>The forward of a paint-only field change.</summary>
     private const string SetPaint = """
 
-            /// <summary>Sets a field and asks for a new frame when it changed.</summary>
+            /// <summary>Sets a field. When it changed, asks for a new frame and raises <see cref="PropertyChanged"/>.</summary>
             /// <typeparam name="T">The field's type.</typeparam>
             /// <param name="field">The field.</param>
             /// <param name="value">The new value.</param>
+            /// <param name="propertyName">The name of the property that shows the field, which the compiler fills in inside its setter.</param>
             /// <returns><see langword="true"/> when the value changed.</returns>
-            private bool SetPaint<T>(ref T field, T value) => ElementChanges.SetPaint(this, ref field, value);
+            private bool SetPaint<T>(ref T field, T value, [global::System.Runtime.CompilerServices.CallerMemberName] string propertyName = "") =>
+                ElementChanges.SetPaint(this, ref field, value, propertyName);
 
         """;
 
     /// <summary>The forward of a field change that can move elements.</summary>
     private const string SetLayout = """
 
-            /// <summary>Sets a field and asks for new layout when it changed.</summary>
+            /// <summary>Sets a field. When it changed, asks for new layout and raises <see cref="PropertyChanged"/>.</summary>
             /// <typeparam name="T">The field's type.</typeparam>
             /// <param name="field">The field.</param>
             /// <param name="value">The new value.</param>
+            /// <param name="propertyName">The name of the property that shows the field, which the compiler fills in inside its setter.</param>
             /// <returns><see langword="true"/> when the value changed.</returns>
-            private bool SetLayout<T>(ref T field, T value) => ElementChanges.SetLayout(this, ref field, value);
+            private bool SetLayout<T>(ref T field, T value, [global::System.Runtime.CompilerServices.CallerMemberName] string propertyName = "") =>
+                ElementChanges.SetLayout(this, ref field, value, propertyName);
+
+        """;
+
+    /// <summary>The forward of a field change that needs no new frame.</summary>
+    private const string SetValue = """
+
+            /// <summary>Sets a field that changes neither how the element looks nor where it is, and raises <see cref="PropertyChanged"/> when it changed.</summary>
+            /// <typeparam name="T">The field's type.</typeparam>
+            /// <param name="field">The field.</param>
+            /// <param name="value">The new value.</param>
+            /// <param name="propertyName">The name of the property that shows the field, which the compiler fills in inside its setter.</param>
+            /// <returns><see langword="true"/> when the value changed.</returns>
+            private bool SetValue<T>(ref T field, T value, [global::System.Runtime.CompilerServices.CallerMemberName] string propertyName = "") =>
+                ElementChanges.SetValue(this, ref field, value, propertyName);
 
         """;
 
@@ -367,7 +392,9 @@ internal static class ElementWriter
         }
 
         AppendMethods(text, model);
-        return text.AppendLine("}").ToString();
+        _ = text.AppendLine("}");
+        ObservableWriter.Append(text, model.Name, model.Observables);
+        return text.ToString();
     }
 
     /// <summary>Names the interface of an element shape.</summary>
@@ -417,9 +444,9 @@ internal static class ElementWriter
         var panel = model.Shape == ChildrenShape;
         _ = text.AppendLine("        if (_elementState.Retire())")
             .AppendLine("        {")
-            .AppendLine("            _elementState.ContextMenu?.Dispose();")
             .Append(panel ? "            Panels.DisposeChildren(this);\n" : string.Empty)
             .Append(model.Uses.Release ? "            Release();\n" : string.Empty)
+            .AppendLine("            _elementState.ContextMenu?.Dispose();")
             .AppendLine("        }");
 
         // A sealed class has no finalizer to skip, and the analyzers flag the call there.
@@ -427,6 +454,7 @@ internal static class ElementWriter
             .AppendLine("    }")
             .Append(panel ? Mark(ChildMethods) : string.Empty)
             .Append(model.Uses.SetPaint ? Mark(SetPaint) : string.Empty)
-            .Append(model.Uses.SetLayout ? Mark(SetLayout) : string.Empty);
+            .Append(model.Uses.SetLayout ? Mark(SetLayout) : string.Empty)
+            .Append(model.Uses.SetValue ? Mark(SetValue) : string.Empty);
     }
 }

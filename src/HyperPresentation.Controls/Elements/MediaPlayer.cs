@@ -6,6 +6,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Accessibility;
+using HyperPresentation.Shared;
 using HyperPresentation.Windowing.Rendering;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
@@ -110,11 +111,17 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
             {
                 Begin(path, MediaStreams.Open);
             }
+
+            ElementState.RaisePropertyChanged(this, nameof(Source));
         }
     } = string.Empty;
 
     /// <summary>Gets or sets a value indicating whether the media plays as soon as it is open. With the window's reduce motion setting on it only shows the first picture.</summary>
-    public bool AutoPlay { get; set; }
+    public bool AutoPlay
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets a value indicating whether the media starts again when it ends.</summary>
     public bool Loop
@@ -122,7 +129,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         get;
         set
         {
-            field = value;
+            _ = SetValue(ref field, value);
             _controls.SetLoop(value);
         }
     }
@@ -134,7 +141,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         get => _volume;
         set
         {
-            _volume = double.IsNaN(value) ? 1 : Math.Clamp(value, 0, 1);
+            _ = SetValue(ref _volume, double.IsNaN(value) ? 1 : Math.Clamp(value, 0, 1));
             ShowGain();
         }
     }
@@ -145,7 +152,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         get;
         set
         {
-            field = value;
+            _ = SetValue(ref field, value);
             ShowGain();
         }
     }
@@ -154,19 +161,35 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
     /// Gets or sets where the pictures are decoded and shown. <see cref="Acceleration.Auto"/> follows the system and the window's render
     /// backend. A change applies to the next media opened. <see cref="ActiveAcceleration"/> says what is in use.
     /// </summary>
-    public Acceleration Acceleration { get; set; }
+    public Acceleration Acceleration
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>
     /// Gets the acceleration in use: <see cref="Acceleration.Gpu"/> when the pictures decode on hardware and show through a GPU render
     /// backend, otherwise <see cref="Acceleration.Cpu"/>.
     /// </summary>
-    public Acceleration ActiveAcceleration { get; private set; } = Acceleration.Cpu;
+    public Acceleration ActiveAcceleration
+    {
+        get;
+        private set => SetValue(ref field, value);
+    } = Acceleration.Cpu;
 
     /// <summary>Gets why <see cref="ActiveAcceleration"/> is not the one asked for, in plain words, or empty.</summary>
-    public string AccelerationReason { get; private set; } = string.Empty;
+    public string AccelerationReason
+    {
+        get;
+        private set => SetValue(ref field, value);
+    } = string.Empty;
 
     /// <summary>Gets the length of the media, or zero when it is not open or does not say.</summary>
-    public TimeSpan Duration => _bar.Duration;
+    public TimeSpan Duration
+    {
+        get => _bar.Duration;
+        private set => ElementChanges.Value(this, _bar.Duration, value, static (e, v) => e._bar.Duration = v);
+    }
 
     /// <summary>Gets or sets the place in the media. Setting it goes there; the place is kept between 0 and the duration.</summary>
     public TimeSpan Position
@@ -183,10 +206,18 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
     }
 
     /// <summary>Gets a value indicating whether the player waits for a picture, as it does while it opens the media or seeks.</summary>
-    public bool IsBuffering { get; private set; }
+    public bool IsBuffering
+    {
+        get;
+        private set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets what went wrong in plain words when the media could not be opened or played, or empty.</summary>
-    public string Error { get; private set; } = string.Empty;
+    public string Error
+    {
+        get;
+        private set => SetValue(ref field, value);
+    } = string.Empty;
 
     /// <summary>Gets the changes of play and pause the user asks for, with whether to play.</summary>
     public IObservable<bool> IsPlayingChanged => _playToggled;
@@ -210,7 +241,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         get;
         set
         {
-            field = value ?? string.Empty;
+            _ = SetValue(ref field, value ?? string.Empty);
             _picture.Label = field;
         }
     } = "Video";
@@ -222,7 +253,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         get;
         set
         {
-            field = value ?? string.Empty;
+            _ = SetValue(ref field, value ?? string.Empty);
             ShowState();
         }
     } = "Playing";
@@ -234,7 +265,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         get;
         set
         {
-            field = value ?? string.Empty;
+            _ = SetValue(ref field, value ?? string.Empty);
             ShowState();
         }
     } = "Paused";
@@ -246,7 +277,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         get;
         set
         {
-            field = value ?? string.Empty;
+            _ = SetValue(ref field, value ?? string.Empty);
             ShowState();
         }
     } = "Loading";
@@ -258,7 +289,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         get;
         set
         {
-            field = value ?? string.Empty;
+            _ = SetValue(ref field, value ?? string.Empty);
             ShowState();
         }
     } = "Ended";
@@ -382,16 +413,11 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         _watches.Dispose();
         _bar.Dispose();
         _picture.Dispose();
-        _playToggled.OnCompleted();
-        _playToggled.Dispose();
-        _positionChanged.OnCompleted();
-        _positionChanged.Dispose();
-        _ended.OnCompleted();
-        _ended.Dispose();
-        _failed.OnCompleted();
-        _failed.Dispose();
-        _accelerationChanged.OnCompleted();
-        _accelerationChanged.Dispose();
+        _playToggled.CompleteAndDispose();
+        _positionChanged.CompleteAndDispose();
+        _ended.CompleteAndDispose();
+        _failed.CompleteAndDispose();
+        _accelerationChanged.CompleteAndDispose();
     }
 
     /// <summary>Keeps a way to open the media and opens it now when the player is already in a window.</summary>
@@ -444,12 +470,12 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         Video?.Dispose();
         Video = null;
         VideoSize = default;
-        _bar.Duration = TimeSpan.Zero;
-        _bar.Position = TimeSpan.Zero;
+        Duration = TimeSpan.Zero;
+        ShowPosition(TimeSpan.Zero);
         IsBuffering = false;
         Error = string.Empty;
         _atEnd = false;
-        _playing = false;
+        _ = SetValue(ref _playing, false, nameof(IsPlaying));
         _bar.IsPlaying = false;
         ShowState();
         Invalidate(true);
@@ -464,7 +490,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         {
             _atEnd = false;
             _startAt = 0;
-            _bar.Position = TimeSpan.Zero;
+            ShowPosition(TimeSpan.Zero);
             _session!.Seek(0, true);
         }
         else if (_playing != play)
@@ -481,7 +507,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
 
         if (_playing != play)
         {
-            _playing = play;
+            _ = SetValue(ref _playing, play, nameof(IsPlaying));
             _bar.IsPlaying = play;
             ShowState();
         }
@@ -503,7 +529,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
             place = _bar.Duration;
         }
 
-        _bar.Position = place;
+        ShowPosition(place);
         _startAt = place.TotalSeconds;
         _atEnd = false;
         if (_session is not null)
@@ -536,6 +562,18 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
     /// <summary>Passes the volume and the mute to the worker.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void ShowGain() => _controls.SetGain(Muted ? 0F : (float)_volume);
+
+    /// <summary>Puts the bar at a position, and reports it when it moved.</summary>
+    /// <param name="position">The position.</param>
+    private void ShowPosition(TimeSpan position)
+    {
+        var before = _bar.Position;
+        _bar.Position = position;
+        if (_bar.Position != before)
+        {
+            ElementState.RaisePropertyChanged(this, nameof(Position));
+        }
+    }
 
     /// <summary>Works out the words of the state and marks the change for a screen reader.</summary>
     private void ShowState()
@@ -576,7 +614,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
 
         if ((events & MediaEvents.Position) != 0)
         {
-            _bar.Position = _mailbox!.Position;
+            ShowPosition(_mailbox!.Position);
         }
 
         if ((events & MediaEvents.Buffering) != 0)
@@ -600,7 +638,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
     /// <param name="info">What opening found.</param>
     private void Opened(MediaInfo info)
     {
-        _bar.Duration = info.Duration;
+        Duration = info.Duration;
         AccelerationReason = info.Reason;
         if (ActiveAcceleration == info.Mode)
         {
@@ -614,9 +652,9 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
     /// <summary>Marks the media as ended.</summary>
     private void Finished()
     {
-        _bar.Position = _bar.Duration;
+        ShowPosition(_bar.Duration);
         _atEnd = true;
-        _playing = false;
+        _ = SetValue(ref _playing, false, nameof(IsPlaying));
         _bar.IsPlaying = false;
         ShowState();
         _ended.OnNext(RxVoid.Default);
@@ -627,7 +665,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
     private void Broke(string error)
     {
         Error = error;
-        _playing = false;
+        _ = SetValue(ref _playing, false, nameof(IsPlaying));
         _bar.IsPlaying = false;
         IsBuffering = false;
         ShowState();

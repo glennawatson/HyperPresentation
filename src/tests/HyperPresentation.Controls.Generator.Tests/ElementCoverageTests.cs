@@ -89,8 +89,8 @@ public sealed class ElementCoverageTests
             public System.IObservable<System.Collections.Generic.IReadOnlyList<TreeNode>> Chapters { get; } = null!;
             public System.IObservable<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>> Documents { get; } = null!;
             public System.IObservable<ImagePixels?> Cover { get; } = null!;
-            public System.IObservable<System.Collections.Generic.IReadOnlyList<PropertyItem>> Settings { get; } = null!;
-            public void Apply(PropertyEdit edit) { }
+            public System.IObservable<System.Collections.Generic.IReadOnlyList<HyperPresentation.Controls.PropertyEditing.PropertyItem>> Settings { get; } = null!;
+            public void Apply(HyperPresentation.Controls.PropertyEditing.PropertyItem edit) { }
             public System.IObservable<string> Help { get; } = null!;
             public ReactiveUI.Primitives.Signals.Signal<System.TimeSpan> Place { get; } = new();
             public System.IObservable<System.TimeSpan> Length { get; } = null!;

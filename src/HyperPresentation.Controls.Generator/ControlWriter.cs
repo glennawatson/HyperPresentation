@@ -62,7 +62,7 @@ internal static class ControlWriter
     /// <param name="control">The control.</param>
     /// <returns>What the element writer takes.</returns>
     internal static ElementModel Element(ControlDeclaration control) =>
-        new(control.Namespace, control.ClassName, ElementWriter.ChildrenShape, 0, new(true, false, false, false));
+        new(control.Namespace, control.ClassName, ElementWriter.ChildrenShape, 0, new(true, false, false, false, false), string.Empty);
 
     /// <summary>Resolves a type as a control writes it: a C# keyword, <c>command</c>, or a full name, with <c>[]</c> or <c>?</c>.</summary>
     /// <param name="compilation">The compilation.</param>
@@ -136,14 +136,9 @@ internal static class ControlWriter
         }
 
         _ = code.Append("public partial class ").Append(control.ClassName)
-            .Append(" : global::HyperPresentation.Controls.Elements.IGenerated, global::HyperPresentation.Controls.Elements.IPanel, ")
-            .Append(control.Content.Length > 0 ? string.Empty : "global::HyperPresentation.Controls.Elements.IComposedControl, ")
-            .AppendLine("global::System.ComponentModel.INotifyPropertyChanged")
-            .AppendLine("{")
-            .AppendLine("    /// <inheritdoc/>")
-            .Append(GeneratedMarks.MemberLines(Indent))
-            .AppendLine("    public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;")
-            .AppendLine();
+            .Append(" : global::HyperPresentation.Controls.Elements.IGenerated, global::HyperPresentation.Controls.Elements.IPanel")
+            .AppendLine(control.Content.Length > 0 ? string.Empty : ", global::HyperPresentation.Controls.Elements.IComposedControl")
+            .AppendLine("{");
 
         var members = Typed(control, compilation);
         var written = compilation.GetTypeByMetadataName(control.FullName);
@@ -161,8 +156,44 @@ internal static class ControlWriter
         }
 
         Release(code, members);
-        return code.AppendLine("}").ToString();
+        _ = code.AppendLine("}");
+        ObservableWriter.Append(code, control.ClassName, Observables(control.ClassName, members));
+        return code.ToString();
     }
+
+    /// <summary>Writes the observables of a control's properties.</summary>
+    /// <param name="name">The control's class.</param>
+    /// <param name="members">Its members.</param>
+    /// <returns>The observables, or empty for a control with no properties.</returns>
+    private static string Observables(string name, List<KeyValuePair<ControlMember, ITypeSymbol?>> members)
+    {
+        using var code = new PooledStringBuilder(PooledStringBuilder.SourceCapacity);
+        foreach (var member in members)
+        {
+            if (member.Key.Kind == ControlMemberKind.Property)
+            {
+                ObservableWriter.Member(code, name, member.Key.Name, Written(member.Value!, Initial(member.Value!, member.Key)));
+            }
+        }
+
+        return code.ToString();
+    }
+
+    /// <summary>Gets what a property starts as, in C#.</summary>
+    /// <param name="type">The property's type.</param>
+    /// <param name="member">The property.</param>
+    /// <returns>The value, or empty for the default of its type.</returns>
+    private static string Initial(ITypeSymbol type, ControlMember member)
+    {
+        var written = Default(type, member) ?? string.Empty;
+        return written.Length == 0 && type.SpecialType == SpecialType.System_String ? "string.Empty" : written;
+    }
+
+    /// <summary>Gets the type a property is written with: one that starts with no value may be null.</summary>
+    /// <param name="type">The property's type.</param>
+    /// <param name="initial">What it starts as.</param>
+    /// <returns>The type in C#.</returns>
+    private static string Written(ITypeSymbol type, string initial) => !type.IsValueType && initial.Length == 0 ? $"{Names.Type(type)}?" : Names.Annotated(type);
 
     /// <summary>Resolves each member's type, leaving out a member whose type is not there, which the analyzer reports.</summary>
     /// <param name="control">The control.</param>
@@ -228,9 +259,8 @@ internal static class ControlWriter
     /// <param name="declared">The partial property the hand-written half declares for it, or <see langword="null"/>.</param>
     private static void Property(PooledStringBuilder code, ControlMember member, ITypeSymbol type, IPropertySymbol? declared)
     {
-        var written = Default(type, member) ?? string.Empty;
-        var initial = written.Length == 0 && type.SpecialType == SpecialType.System_String ? "string.Empty" : written;
-        var name = !type.IsValueType && initial.Length == 0 ? $"{Names.Type(type)}?" : Names.Annotated(type);
+        var initial = Initial(type, member);
+        var name = Written(type, initial);
         var field = $"_{Names.Camel(member.Name)}";
         _ = code.Append(GeneratedMarks.FieldLines(Indent)).Append("    private ").Append(name).Append(' ').Append(field)
             .Append(initial.Length > 0 ? $" = {initial}" : string.Empty).AppendLine(";").AppendLine();
@@ -254,7 +284,7 @@ internal static class ControlWriter
             .AppendLine()
             .Append("            ").Append(field).AppendLine(" = value;")
             .Append(member.Kind == ControlMemberKind.Property ? $"            {field}Changed.OnNext(value);\n" : string.Empty)
-            .Append("            PropertyChanged?.Invoke(this, new(nameof(").Append(member.Name).AppendLine(")));")
+            .Append("            ElementState.RaisePropertyChanged(this, nameof(").Append(member.Name).AppendLine("));")
             .AppendLine("        }")
             .AppendLine(Close)
             .AppendLine();

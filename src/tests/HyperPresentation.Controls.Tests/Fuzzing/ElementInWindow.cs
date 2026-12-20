@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -35,11 +34,8 @@ internal static class ElementInWindow
     /// <summary>How far outside the window a pointer event may land.</summary>
     private const int Margin = 10;
 
-    /// <summary>The largest ordinary event code, past the last key.</summary>
+    /// <summary>The largest number a screen reader asks with.</summary>
     private const int CodeLimit = 600;
-
-    /// <summary>The parts of a notch a scroll amount is measured in.</summary>
-    private const int NotchParts = 60;
 
     /// <summary>What a screen reader asks.</summary>
     private enum ReaderAsk
@@ -61,22 +57,7 @@ internal static class ElementInWindow
     }
 
     /// <summary>Gets window input of every kind, mostly inside the window.</summary>
-    private static Gen<WindowEvent> Events { get; } = Gen.Select(
-        Gen.OneOf(
-            WindowEventKind.KeyDown,
-            WindowEventKind.KeyUp,
-            WindowEventKind.PointerDown,
-            WindowEventKind.PointerUp,
-            WindowEventKind.PointerMoved,
-            WindowEventKind.Scrolled,
-            WindowEventKind.TextInput,
-            WindowEventKind.PointerLeft,
-            WindowEventKind.None),
-        Gen.Int[-Margin, Width + Margin],
-        Gen.Int[-Margin, Height + Margin],
-        Gen.Frequency((FuzzCounts.Common, Gen.Int[0, CodeLimit].Select(static code => (uint)code)), (FuzzCounts.Rare, Gen.UInt)),
-        FuzzInputs.Modifiers,
-        static (kind, x, y, code, held) => new WindowEvent(kind, x, y, kind == WindowEventKind.Scrolled ? Scroll(code) : code, (uint)held));
+    private static Gen<InputStep<ElementHost>> Events { get; } = InputSteps.ToHost(Gen.Int[-Margin, Width + Margin], Gen.Int[-Margin, Height + Margin]);
 
     /// <summary>Gets what a screen reader asks of the published tree.</summary>
     private static Gen<ReaderStep> ReaderSteps { get; } = Gen.Select(Gen.Enum<ReaderAsk>(), Gen.Int[0, CodeLimit], PropertyValues.Int, static (ask, pick, number) => new ReaderStep(ask, pick, number));
@@ -164,7 +145,7 @@ internal static class ElementInWindow
 
         for (var index = 0; index < fuzz.Events.Length; index++)
         {
-            _ = ElementInput.Handle(ui.Host, fuzz.Events[index]);
+            _ = fuzz.Events[index].Send(ui.Host);
             if (!rule(element))
             {
                 return false;
@@ -186,11 +167,6 @@ internal static class ElementInWindow
 
         return rule(element);
     }
-
-    /// <summary>Turns a generated code into a scroll amount of up to five notches either way, including parts of a notch.</summary>
-    /// <param name="code">The generated code.</param>
-    /// <returns>The scroll amount as the event carries it.</returns>
-    private static uint Scroll(uint code) => unchecked((uint)((((int)(code % CodeLimit)) - (CodeLimit >> 1)) * WindowEvent.ScrollNotch / NotchParts));
 
     /// <summary>Asks the published tree what a screen reader would, on nodes that exist and on ids that do not.</summary>
     /// <param name="tree">The published tree.</param>
@@ -236,7 +212,7 @@ internal static class ElementInWindow
     /// <param name="Events">The window input.</param>
     /// <param name="Reader">The screen reader's questions after the input.</param>
     /// <param name="Bridge">Whether the window publishes the tree to screen readers.</param>
-    private sealed record InputCase(WindowEvent[] Events, ReaderStep[] Reader, bool Bridge)
+    private sealed record InputCase(InputStep<ElementHost>[] Events, ReaderStep[] Reader, bool Bridge)
     {
         /// <inheritdoc/>
         public override string ToString() => $"bridge {Bridge} events [{string.Join(", ", Events)}] reader [{string.Join(", ", Reader)}]";

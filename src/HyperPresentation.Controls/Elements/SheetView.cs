@@ -8,6 +8,7 @@ using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Diagnostics;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.Primitives.Signals;
@@ -83,11 +84,12 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
             field = value;
             ScrollX = 0;
             ScrollY = 0;
-            _sheet = 0;
+            _ = SetValue(ref _sheet, 0, nameof(CurrentSheet));
             PendingSheet = IsRightToLeft ? 0 : PendingSheet;
             Layout.Forget();
             _ = Client.Advance();
             Invalidate(true);
+            ElementState.RaisePropertyChanged(this, nameof(Source));
         }
     }
 
@@ -106,6 +108,7 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
             field = value;
             _arrivals = value is null ? null : Follow(value);
             Invalidate(false);
+            ElementState.RaisePropertyChanged(this, nameof(Renderer));
         }
     }
 
@@ -176,6 +179,7 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
             field = value;
             PendingArea = value.IsUsable ? value : null;
             Invalidate(false);
+            ElementState.RaisePropertyChanged(this, nameof(ShownArea));
         }
     }
 
@@ -196,6 +200,7 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
             field = value;
             PendingGoal = value;
             Invalidate(false);
+            ElementState.RaisePropertyChanged(this, nameof(Goal));
         }
     }
 
@@ -345,9 +350,9 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
                 return;
             }
 
-            _sheet = Math.Max(0, value);
-            PendingSheet = _sheet;
+            PendingSheet = Math.Max(0, value);
             Invalidate(false);
+            _ = SetValue(ref _sheet, PendingSheet);
         }
     }
 
@@ -400,11 +405,19 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
 
     /// <summary>Gets or sets how far the layout is scrolled across, in device pixels.</summary>
     [System.ComponentModel.Browsable(false)]
-    public double ScrollX { get; set; }
+    public double ScrollX
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets how far the layout is scrolled down, in device pixels.</summary>
     [System.ComponentModel.Browsable(false)]
-    public double ScrollY { get; set; }
+    public double ScrollY
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets the point across the view held still when the layout changes, or NaN for the middle.</summary>
     [System.ComponentModel.Browsable(false)]
@@ -558,7 +571,7 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
 
     /// <summary>Records the sheet a jump from code ended on, which signals nothing, as the jump itself does not.</summary>
     /// <param name="sheet">The sheet.</param>
-    public void Arrived(int sheet) => _sheet = sheet;
+    public void Arrived(int sheet) => _ = SetValue(ref _sheet, sheet, nameof(CurrentSheet));
 
     /// <summary>Records the sheet in the middle of the view as the user reached it, and signals.</summary>
     /// <param name="sheet">The sheet.</param>
@@ -569,7 +582,7 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
             return;
         }
 
-        _sheet = sheet;
+        _ = SetValue(ref _sheet, sheet, nameof(CurrentSheet));
         _sheetChanged.OnNext(sheet);
     }
 
@@ -703,21 +716,13 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
         SheetPictures.Trim(Pictures, []);
         _arrivals?.Dispose();
         _arrivals = null;
-        _zoomChanged.OnCompleted();
-        _zoomChanged.Dispose();
-        _sheetChanged.OnCompleted();
-        _sheetChanged.Dispose();
-        _spotChanged.OnCompleted();
-        _spotChanged.Dispose();
-        _clicked.OnCompleted();
-        _clicked.Dispose();
-        _contextRequested.OnCompleted();
-        _contextRequested.Dispose();
-        _spanChosen.OnCompleted();
-        _spanChosen.Dispose();
-        _hovered.OnCompleted();
-        _hovered.Dispose();
-        _scrollSpeedChanged.OnCompleted();
-        _scrollSpeedChanged.Dispose();
+        _zoomChanged.CompleteAndDispose();
+        _sheetChanged.CompleteAndDispose();
+        _spotChanged.CompleteAndDispose();
+        _clicked.CompleteAndDispose();
+        _contextRequested.CompleteAndDispose();
+        _spanChosen.CompleteAndDispose();
+        _hovered.CompleteAndDispose();
+        _scrollSpeedChanged.CompleteAndDispose();
     }
 }

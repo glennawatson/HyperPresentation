@@ -4,7 +4,6 @@
 
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -51,7 +50,7 @@ public sealed class ElementInputKeysTests
         var menu = new Menu();
         menu.Add(new MenuItem { Text = "Item" });
         driver.Host.ShowMenu(menu, 1, 1);
-        _ = driver.Send(WindowEventKind.Scrolled, 0, 0, 0, KeyModifiers.None);
+        _ = ElementInput.Scrolled(driver.Host, new(0, 0, KeyModifiers.None));
 
         await Assert.That(driver.Host.Menus.Count).IsEqualTo(1);
     }

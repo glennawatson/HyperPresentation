@@ -4,6 +4,7 @@
 
 using System.Text;
 using CsCheck;
+using HyperCodecs.Imaging;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Testing;
 

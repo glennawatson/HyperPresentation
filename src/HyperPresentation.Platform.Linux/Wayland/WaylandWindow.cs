@@ -5,18 +5,21 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text;
 using HyperPresentation.Controls.Icons;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Rendering.Vulkan;
+using HyperPresentation.Shared;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.Linux.Wayland;
 
-/// <summary>A native Wayland window: an xdg toplevel that shows CPU frames through shared memory and reports its input as <see cref="WindowEvent"/> values.</summary>
+/// <summary>A native Wayland window: an xdg toplevel that shows CPU frames through shared memory and reports its input as observables.</summary>
 [DebuggerDisplay("WaylandWindow: {ClientSize}")]
 public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
 {
@@ -38,32 +41,56 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// </summary>
     private const string OwnFrameVariable = "HYPERPRESENTATION_OWN_WINDOW_FRAME";
 
-    /// <summary>The wl_seat capability bit for a pointer.</summary>
-    private const uint PointerCapability = 1;
+    /// <summary>Signals that part of the window needs drawing again.</summary>
+    private readonly Signal<RxVoid> _exposed = new();
 
-    /// <summary>The wl_seat capability bit for a keyboard.</summary>
-    private const uint KeyboardCapability = 2;
+    /// <summary>Signals the drawing area's new size.</summary>
+    private readonly Signal<SurfaceSize> _resized = new();
 
-    /// <summary>The wl_seat capability bit for a touchscreen.</summary>
-    private const uint TouchCapability = 4;
+    /// <summary>Signals that the user asked to close the window.</summary>
+    private readonly Signal<RxVoid> _closeRequested = new();
 
-    /// <summary>The wl_seat.get_touch request.</summary>
-    private const int SeatGetTouch = 2;
+    /// <summary>Signals the window's new states.</summary>
+    private readonly Signal<WindowStates> _stateChanged = new();
 
-    /// <summary>The wl_keyboard.leave event.</summary>
-    private const int KeyboardLeave = 2;
+    /// <summary>Signals that the window was rebuilt, with its size.</summary>
+    private readonly Signal<SurfaceSize> _reconnected = new();
 
-    /// <summary>The wl_keyboard.repeat_info event.</summary>
-    private const int KeyboardRepeatInfo = 5;
+    /// <summary>Signals that a display was added, removed or rearranged.</summary>
+    private readonly Signal<RxVoid> _displaysChanged = new();
 
-    /// <summary>The wl_pointer button state for pressed.</summary>
-    private const uint ButtonPressed = 1;
+    /// <summary>Signals each key going down.</summary>
+    private readonly Signal<KeyInput> _keyDown = new();
 
-    /// <summary>The wl_keyboard key state for pressed.</summary>
-    private const uint KeyPressed = 1;
+    /// <summary>Signals each key coming up.</summary>
+    private readonly Signal<KeyInput> _keyUp = new();
 
-    /// <summary>The wl_pointer axis number of the vertical wheel.</summary>
-    private const uint VerticalAxis = 0;
+    /// <summary>Signals each character typed.</summary>
+    private readonly Signal<TypedCharacter> _textInput = new();
+
+    /// <summary>Signals each pointer button going down.</summary>
+    private readonly Signal<PointerInput> _pointerDown = new();
+
+    /// <summary>Signals each pointer button coming up.</summary>
+    private readonly Signal<PointerInput> _pointerUp = new();
+
+    /// <summary>Signals each move of the pointer.</summary>
+    private readonly Signal<PointerInput> _pointerMoved = new();
+
+    /// <summary>Signals each press that ended without its button coming up.</summary>
+    private readonly Signal<PointerInput> _pointerCancelled = new();
+
+    /// <summary>Signals the pointer leaving the drawing area.</summary>
+    private readonly Signal<RxVoid> _pointerLeft = new();
+
+    /// <summary>Signals each turn of the wheel.</summary>
+    private readonly Signal<ScrollInput> _scrolled = new();
+
+    /// <summary>Signals the text an input method takes away beside the cursor.</summary>
+    private readonly Signal<SurroundingDeletion> _surroundingDeleted = new();
+
+    /// <summary>Signals the text an input method selects.</summary>
+    private readonly Signal<SurroundingSelection> _surroundingSelected = new();
 
     /// <summary>Makes the backend that replaces a lost one.</summary>
     private readonly BackendRecovery _recovery = new();
@@ -93,16 +120,13 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     private readonly WaylandClipboard _clipboard;
 
     /// <summary>The window's side of the input method protocol.</summary>
-    private readonly WaylandTextInput _textInput;
-
-    /// <summary>Carries the window's events to whoever follows the window.</summary>
-    private readonly Signal<WindowEvent> _events = new();
+    private readonly WaylandTextInput _inputMethod;
 
     /// <summary>Repeats a held key.</summary>
     private readonly WaylandKeyRepeat _repeat = new();
 
     /// <summary>Turns touches into pointer events.</summary>
-    private readonly WaylandTouch _touch = new();
+    private readonly WaylandTouch _touch;
 
     /// <summary>Draws the pointer on a compositor that cannot be asked for one by shape.</summary>
     private readonly WaylandThemeCursor _themeCursor;
@@ -117,10 +141,10 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     private SurfaceSize _size = new(InitialWidth, InitialHeight);
 
     /// <summary>The last pointer position.</summary>
-    private WindowEvent _pointer;
+    private PointerInput _pointer;
 
-    /// <summary>The modifier keys the keyboard last reported, as <see cref="KeyModifiers"/> bits.</summary>
-    private uint _modifiers;
+    /// <summary>The modifier keys the keyboard last reported.</summary>
+    private KeyModifiers _modifiers;
 
     /// <summary>The size the compositor gave the window, in its own units.</summary>
     private SurfaceSize _logical = new(InitialWidth, InitialHeight);
@@ -198,7 +222,8 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         _applicationId = applicationId;
         _connection = WaylandConnection.TryConnect() ?? throw new PlatformNotSupportedException("No Wayland compositor could be reached.");
         _clipboard = new(_connection);
-        _textInput = new(_connection, _events);
+        _inputMethod = new(_connection, _textInput, _surroundingDeleted);
+        _touch = new(_pointerMoved, _pointerDown, _pointerUp, _pointerLeft);
         _activation = new(_connection);
         _themeCursor = new(_connection, XcursorTheme.FromEnvironment());
         _wake = new();
@@ -244,10 +269,58 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     public IAccessibilityBridge Accessibility { get; }
 
     /// <inheritdoc/>
-    public IObservable<WindowEvent> Events => _events;
+    public ISystemMonitor SystemMonitor => _systemMonitor ??= LinuxSystemMonitor.ForSession();
 
     /// <inheritdoc/>
-    public ISystemMonitor SystemMonitor => _systemMonitor ??= LinuxSystemMonitor.ForSession();
+    public IObservable<RxVoid> Exposed => _exposed;
+
+    /// <inheritdoc/>
+    public IObservable<SurfaceSize> Resized => _resized;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> CloseRequested => _closeRequested;
+
+    /// <inheritdoc/>
+    public IObservable<WindowStates> StateChanged => _stateChanged;
+
+    /// <inheritdoc/>
+    public IObservable<SurfaceSize> Reconnected => _reconnected;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> DisplaysChanged => _displaysChanged;
+
+    /// <inheritdoc/>
+    public IObservable<KeyInput> KeyDown => _keyDown;
+
+    /// <inheritdoc/>
+    public IObservable<KeyInput> KeyUp => _keyUp;
+
+    /// <inheritdoc/>
+    public IObservable<TypedCharacter> TextInput => _textInput;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerDown => _pointerDown;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerUp => _pointerUp;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerMoved => _pointerMoved;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerCancelled => _pointerCancelled;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> PointerLeft => _pointerLeft;
+
+    /// <inheritdoc/>
+    public IObservable<ScrollInput> Scrolled => _scrolled;
+
+    /// <inheritdoc/>
+    public IObservable<SurroundingDeletion> SurroundingDeleted => _surroundingDeleted;
+
+    /// <inheritdoc/>
+    public IObservable<SurroundingSelection> SurroundingSelected => _surroundingSelected;
 
     /// <inheritdoc/>
     public IObservable<string[]> FileDrops => _clipboard.Drops;
@@ -256,7 +329,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     public IObservable<DroppedFiles> Drops => _clipboard.Dropped;
 
     /// <inheritdoc/>
-    public IObservable<TextComposition> Compositions => _textInput.Compositions;
+    public IObservable<TextComposition> Compositions => _inputMethod.Compositions;
 
     /// <summary>Gets the GPU buffers the window shows, or <see langword="null"/> when the compositor has no zwp_linux_dmabuf_v1.</summary>
     public WaylandDmabufPool? Dmabuf => _dmabuf;
@@ -406,16 +479,16 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     public void SetTextInputArea(in TextInputArea area)
     {
         var logical = WaylandCoordinates.ToSurface(area, Scale);
-        _textInput.SetArea(logical.X, logical.Y, logical.Width, logical.Height);
+        _inputMethod.SetArea(logical.X, logical.Y, logical.Width, logical.Height);
     }
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void StartTextInput(in TextInputState state) => _textInput.Start(state with { Caret = WaylandCoordinates.ToSurface(state.Caret, Scale) });
+    public void StartTextInput(in TextInputState state) => _inputMethod.Start(state with { Caret = WaylandCoordinates.ToSurface(state.Caret, Scale) });
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void StopTextInput() => _textInput.Stop();
+    public void StopTextInput() => _inputMethod.Stop();
 
     /// <inheritdoc/>
     public void RequestFrame()
@@ -454,7 +527,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         }
 
         // A close that arrived while the window was opening, before anything could follow it, is reported now.
-        if (_closeKept && _events.HasObservers)
+        if (_closeKept && _closeRequested.HasObservers)
         {
             ReportClose();
             return;
@@ -480,7 +553,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         }
         else if (wanted != 0)
         {
-            _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+            _exposed.OnNext(default);
         }
     }
 
@@ -495,9 +568,9 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         Backend.Dispose();
         Accessibility.Dispose();
         _systemMonitor?.Dispose();
-        _events.Dispose();
+        EndSignals();
         _clipboard.Dispose();
-        _textInput.Dispose();
+        _inputMethod.Dispose();
         _themeCursor.Dispose();
         _icon.Dispose();
         _dmabuf?.Release();
@@ -580,7 +653,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         Backend = _recovery.Replace(SetAside(standIn), this, static window => window.StartGpu(), static window => new CpuRenderBackend(window.Present));
         Backend.Resize(_size);
         _hasBackend = true;
-        _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        _exposed.OnNext(default);
     }
 
     /// <summary>Puts a stand-in where the backend was.</summary>
@@ -616,7 +689,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
 
         if (_objects.Seat != 0 && _globals.TextInput.Name != 0)
         {
-            _textInput.Attach(
+            _inputMethod.Attach(
                 Bind(registry, WaylandTextInput.ManagerInterface, _globals.TextInput, WaylandTextInput.Version),
                 _objects.Seat,
                 Math.Min(WaylandTextInput.Version, _globals.TextInput.Version));
@@ -794,7 +867,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         if (opcode == WaylandProtocol.ToplevelDecorationConfigure)
         {
             _systemFrame = reader.ReadUInt() == WaylandProtocol.DecorationModeServerSide;
-            Emit(new(WindowEventKind.Resized, _size.Width, _size.Height, 0, 0));
+            _resized.OnNext(_size);
         }
 
         return true;
@@ -1009,7 +1082,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <param name="reader">The event arguments.</param>
     /// <returns><see langword="true"/> when the event was one of theirs.</returns>
     private bool TryHandleExtension(uint objectId, int opcode, ref WaylandMessageReader reader) =>
-        _activation.TryHandle(objectId, opcode, ref reader) || _textInput.TryHandle(objectId, opcode, ref reader);
+        _activation.TryHandle(objectId, opcode, ref reader) || _inputMethod.TryHandle(objectId, opcode, ref reader);
 
     /// <summary>Handles an event of the pointer or the touchscreen.</summary>
     /// <param name="objectId">The object the event is for.</param>
@@ -1023,7 +1096,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
             return;
         }
 
-        var serial = _touch.Handle(opcode, ref reader, Scale, _modifiers, _events);
+        var serial = _touch.Handle(opcode, ref reader, Scale, _modifiers);
         _serial = serial == 0 ? _serial : serial;
     }
 
@@ -1037,7 +1110,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         if (handled == DmabufEvent.BuffersReady)
         {
             // Frames drawn while the buffers were being made were skipped, so the window asks for one now.
-            Emit(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+            _exposed.OnNext(default);
         }
         else if (handled == DmabufEvent.None && opcode == 0)
         {
@@ -1054,7 +1127,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         {
             if (_globals.RemoveOutput(reader.ReadUInt()))
             {
-                _events.OnNext(new(WindowEventKind.DisplaysChanged, 0, 0, 0, 0));
+                _displaysChanged.OnNext(default);
             }
 
             return;
@@ -1072,7 +1145,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         // Displays told of while the window is being set up are the ones already there.
         if (_configured && interfaceName == WaylandProtocol.OutputInterface)
         {
-            _events.OnNext(new(WindowEventKind.DisplaysChanged, 0, 0, 0, 0));
+            _displaysChanged.OnNext(default);
         }
     }
 
@@ -1105,7 +1178,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         if (states != _states)
         {
             _states = states;
-            Emit(WindowStateEvents.Changed(states));
+            _stateChanged.OnNext(states);
         }
 
         if (width <= 0 || height <= 0)
@@ -1157,27 +1230,27 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
             Backend.Resize(_size);
         }
 
-        Emit(new(WindowEventKind.Resized, size.Width, size.Height, 0, 0));
+        _resized.OnNext(size);
     }
 
     /// <summary>Asks for the pointer and keyboard the seat offers.</summary>
     /// <param name="capabilities">The capability bits.</param>
     private void HandleSeat(uint capabilities)
     {
-        if ((capabilities & PointerCapability) != 0 && _objects.Pointer == 0)
+        if ((capabilities & WaylandProtocol.SeatPointer) != 0 && _objects.Pointer == 0)
         {
             _objects.Pointer = _connection.NewId();
             Send(_objects.Seat, WaylandProtocol.SeatGetPointer, _objects.Pointer);
             AskForCursorDevice();
         }
 
-        if ((capabilities & TouchCapability) != 0 && _objects.Touch == 0)
+        if ((capabilities & WaylandProtocol.SeatTouch) != 0 && _objects.Touch == 0)
         {
             _objects.Touch = _connection.NewId();
-            Send(_objects.Seat, SeatGetTouch, _objects.Touch);
+            Send(_objects.Seat, WaylandProtocol.SeatGetTouch, _objects.Touch);
         }
 
-        if ((capabilities & KeyboardCapability) == 0 || _objects.Keyboard != 0)
+        if ((capabilities & WaylandProtocol.SeatKeyboard) == 0 || _objects.Keyboard != 0)
         {
             return;
         }
@@ -1212,7 +1285,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
             case WaylandProtocol.PointerLeave:
                 {
                     _enterSerial = 0;
-                    Emit(new(WindowEventKind.PointerLeft, 0, 0, 0, 0));
+                    _pointerLeft.OnNext(default);
                     break;
                 }
 
@@ -1221,16 +1294,16 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
                     _serial = reader.ReadUInt();
                     _ = reader.ReadUInt();
                     var button = EvdevInput.ToButton(reader.ReadUInt());
-                    PressButton(button, reader.ReadUInt() == ButtonPressed);
+                    PressButton(button, reader.ReadUInt() == WaylandProtocol.PointerPressed);
                     break;
                 }
 
             case WaylandProtocol.PointerAxis:
                 {
                     _ = reader.ReadUInt();
-                    var vertical = reader.ReadUInt() == VerticalAxis;
-                    var amount = EvdevInput.ToScroll(reader.ReadFixed());
-                    Emit(new(WindowEventKind.Scrolled, vertical ? 0 : amount, vertical ? amount : 0, 0, _modifiers));
+                    var vertical = reader.ReadUInt() == WaylandProtocol.PointerVerticalAxis;
+                    var notches = EvdevInput.ToNotches(reader.ReadFixed());
+                    _scrolled.OnNext(new(vertical ? 0 : notches, vertical ? notches : 0, _modifiers));
                     break;
                 }
         }
@@ -1247,7 +1320,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         }
 
         _held = pressed ? _held | button : _held & ~button;
-        Emit(new(pressed ? WindowEventKind.PointerDown : WindowEventKind.PointerUp, _pointer.X, _pointer.Y, (uint)button, _modifiers));
+        (pressed ? _pointerDown : _pointerUp).OnNext(new(_pointer.X, _pointer.Y, button, _modifiers));
     }
 
     /// <summary>Reads a pointer position and reports the move.</summary>
@@ -1258,8 +1331,8 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         var scale = Scale;
         var x = (int)Math.Round(reader.ReadFixed() * scale);
         var y = (int)Math.Round(reader.ReadFixed() * scale);
-        _pointer = new(WindowEventKind.PointerMoved, x, y, (uint)_held, _modifiers);
-        Emit(_pointer);
+        _pointer = new(x, y, _held, _modifiers);
+        _pointerMoved.OnNext(_pointer);
     }
 
     /// <summary>Turns wl_keyboard events into window events.</summary>
@@ -1281,7 +1354,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
             _serial = reader.ReadUInt();
             _ = reader.ReadUInt();
             var code = reader.ReadUInt();
-            var pressed = reader.ReadUInt() == KeyPressed;
+            var pressed = reader.ReadUInt() == WaylandProtocol.KeyboardPressed;
             if (pressed)
             {
                 _repeat.Press(code, Environment.TickCount64);
@@ -1293,11 +1366,11 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
 
             TypeKey(code, pressed);
         }
-        else if (opcode == KeyboardLeave)
+        else if (opcode == WaylandProtocol.KeyboardLeave)
         {
             _repeat.Stop();
         }
-        else if (opcode == KeyboardRepeatInfo)
+        else if (opcode == WaylandProtocol.KeyboardRepeatInfo)
         {
             var rate = reader.ReadInt();
             _repeat.Configure(rate, reader.ReadInt());
@@ -1315,11 +1388,14 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <param name="pressed">Whether it went down.</param>
     private void TypeKey(uint code, bool pressed)
     {
-        Emit(new(pressed ? WindowEventKind.KeyDown : WindowEventKind.KeyUp, _pointer.X, _pointer.Y, (uint)_keyboard.ToKey(code), _keyboard.HeldAfter(code, pressed)));
-        var scalar = ((KeyModifiers)_modifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0 ? _keyboard.ToScalar(code) : 0;
-        if (pressed && scalar != 0)
+        (pressed ? _keyDown : _keyUp).OnNext(new(_keyboard.ToKey(code), _keyboard.HeldAfter(code, pressed)));
+
+        // The key may have closed the window, which then types nothing.
+        var types = pressed && Volatile.Read(ref _disposed) == 0;
+        var scalar = types && (_modifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0 ? _keyboard.ToScalar(code) : 0;
+        if (scalar != 0 && Rune.TryCreate(scalar, out var character))
         {
-            Emit(new(WindowEventKind.TextInput, _pointer.X, _pointer.Y, scalar, _modifiers));
+            _textInput.OnNext(new(character, _modifiers));
         }
     }
 
@@ -1329,14 +1405,9 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// </summary>
     private void ReportClose()
     {
-        _closeKept = !_events.HasObservers;
-        Emit(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+        _closeKept = !_closeRequested.HasObservers;
+        _closeRequested.OnNext(default);
     }
-
-    /// <summary>Hands an event to the current pump handler, if there is one.</summary>
-    /// <param name="windowEvent">The event.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Emit(in WindowEvent windowEvent) => _events.OnNext(windowEvent);
 
     /// <summary>Tells the compositor how the buffer's pixels map to the window's size, when that changed. The next commit applies it with the buffer.</summary>
     /// <param name="writer">The request writer.</param>
@@ -1411,5 +1482,27 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         writer.Begin(_objects.Surface, WaylandProtocol.SurfaceCommit);
         writer.End();
         _connection.Flush();
+    }
+
+    /// <summary>Tells everything that follows the window that it has ended.</summary>
+    private void EndSignals()
+    {
+        _exposed.CompleteAndDispose();
+        _resized.CompleteAndDispose();
+        _closeRequested.CompleteAndDispose();
+        _stateChanged.CompleteAndDispose();
+        _reconnected.CompleteAndDispose();
+        _displaysChanged.CompleteAndDispose();
+        _keyDown.CompleteAndDispose();
+        _keyUp.CompleteAndDispose();
+        _textInput.CompleteAndDispose();
+        _pointerDown.CompleteAndDispose();
+        _pointerUp.CompleteAndDispose();
+        _pointerMoved.CompleteAndDispose();
+        _pointerCancelled.CompleteAndDispose();
+        _pointerLeft.CompleteAndDispose();
+        _scrolled.CompleteAndDispose();
+        _surroundingDeleted.CompleteAndDispose();
+        _surroundingSelected.CompleteAndDispose();
     }
 }

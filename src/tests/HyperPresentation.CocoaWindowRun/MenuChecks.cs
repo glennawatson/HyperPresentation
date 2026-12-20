@@ -4,6 +4,7 @@
 
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Rendering.Metal.ObjectiveC;
+using HyperPresentation.Testing;
 using HyperPresentation.Testing.Cocoa;
 using HyperPresentation.Windowing.Windows;
 
@@ -65,7 +66,7 @@ internal static class MenuChecks
     /// <param name="window">The window.</param>
     /// <param name="log">The events the window reports.</param>
     /// <returns><see langword="true"/> when every step worked.</returns>
-    internal static bool Run(TextWriter report, CocoaWindow window, WindowEventLog log)
+    internal static bool Run(TextWriter report, CocoaWindow window, WindowLog log)
     {
         var state = new MenuState(window, log, new());
         var worked = CheckReport.Step(report, "menu arguments", state, Arguments);
@@ -212,11 +213,11 @@ internal static class MenuChecks
     {
         var window = state.Window;
         var before = state.Counts.Opened;
-        state.Log.Events.Clear();
+        state.Log.Reports.Clear();
         PostKey(window, LetterO, "o");
-        var taken = state.Counts.Opened == before + 1 && state.Log.Count(WindowEventKind.KeyDown) == 0;
+        var taken = state.Counts.Opened == before + 1 && state.Log.Count(nameof(IPlatformWindow.KeyDown)) == 0;
         PostKey(window, LetterZ, "z");
-        return taken && state.Counts.Opened == before + 1 && state.Log.Count(WindowEventKind.KeyDown) == 1;
+        return taken && state.Counts.Opened == before + 1 && state.Log.Count(nameof(IPlatformWindow.KeyDown)) == 1;
     }
 
     /// <summary>Posts a Command key press and lets the window read it.</summary>
@@ -259,10 +260,10 @@ internal static class MenuChecks
     /// <returns><see langword="true"/> when the window asked to close, once.</returns>
     private static bool Quit(MenuState state)
     {
-        state.Log.Events.Clear();
+        state.Log.Reports.Clear();
         Choose(SubmenuAt(MainMenu(), 0), QuitIndex);
         state.Window.PumpEvents(1);
-        return state.Log.Count(WindowEventKind.CloseRequested) == 1;
+        return state.Log.Count(nameof(IPlatformWindow.CloseRequested)) == 1;
     }
 
     /// <summary>Counts how often each entry ran.</summary>
@@ -282,5 +283,5 @@ internal static class MenuChecks
     /// <param name="Window">The window.</param>
     /// <param name="Log">The events the window reports.</param>
     /// <param name="Counts">Counts the entries chosen.</param>
-    private sealed record MenuState(CocoaWindow Window, WindowEventLog Log, MenuCounts Counts);
+    private sealed record MenuState(CocoaWindow Window, WindowLog Log, MenuCounts Counts);
 }

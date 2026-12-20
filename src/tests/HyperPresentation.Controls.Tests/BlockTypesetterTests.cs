@@ -3,9 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 using CsCheck;
+using HyperCodecs.Imaging;
 using HyperPresentation.Controls.Blocks;
 using HyperPresentation.Controls.Painting;
-using HyperPresentation.Controls.Theming;
 using HyperPresentation.Text;
 
 namespace HyperPresentation.Controls.Tests;

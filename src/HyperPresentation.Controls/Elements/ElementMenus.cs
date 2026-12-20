@@ -254,9 +254,9 @@ public static class ElementMenus
 
     /// <summary>Scrolls the visible menu at the pointer without moving the tree beneath it.</summary>
     /// <param name="host">The host.</param>
-    /// <param name="amount">Wheel movement, positive up.</param>
+    /// <param name="amount">Wheel movement in notches, positive up.</param>
     /// <returns>Whether the popup scrolled.</returns>
-    public static bool ScrollWheel(ElementHost host, int amount)
+    public static bool ScrollWheel(ElementHost host, double amount)
     {
         var at = host.PointerAt;
         var depth = MenuAt(host, at.X, at.Y);
@@ -266,7 +266,7 @@ public static class ElementMenus
         }
 
         var open = host.Menus[depth];
-        var step = amount * (double)host.Look.Metrics.RowHeight * RowsPerNotch / Windowing.Windows.WindowEvent.ScrollNotch;
+        var step = amount * host.Look.Metrics.RowHeight * RowsPerNotch;
         var next = Math.Clamp(open.Scroll - step, 0, Most(host.Look, open));
         if (Math.Abs(next - open.Scroll) < Still)
         {

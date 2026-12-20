@@ -9,7 +9,6 @@ using HyperPresentation.Controls.Tests;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Benchmarks;
 
@@ -71,8 +70,8 @@ public static class ControlWindows
     /// <returns>Whether the window used the click.</returns>
     public static bool Click(ControlWindow window, int x, int y)
     {
-        var down = ElementInput.Handle(window.Host, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        var up = ElementInput.Handle(window.Host, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+        var down = ElementInput.PointerDown(window.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
+        var up = ElementInput.PointerUp(window.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
         return down && up;
     }
 }

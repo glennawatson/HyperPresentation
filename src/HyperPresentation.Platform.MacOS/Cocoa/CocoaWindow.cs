@@ -11,16 +11,19 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Rendering.Metal;
 using HyperPresentation.Rendering.Metal.ObjectiveC;
+using HyperPresentation.Shared;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
 /// <summary>
-/// A native Cocoa window that draws the app's canvas through a render backend and reports its input as <see cref="WindowEvent"/>
-/// values. It pulls events from the application's queue itself, so it needs no window delegate. Apart from <see cref="Wake"/> and
+/// A native Cocoa window that draws the app's canvas through a render backend and reports its input as observables. It pulls
+/// events from the application's queue itself, so it needs no window delegate. Apart from <see cref="Wake"/> and
 /// <see cref="RequestFrame"/>, every member runs on the thread that made the window.
 /// </summary>
 /// <remarks>
@@ -48,8 +51,8 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
     /// <summary>The button number of the middle button.</summary>
     private const nint MiddleButtonNumber = 2;
 
-    /// <summary>The scroll units of one point of a trackpad scroll.</summary>
-    private const double UnitsPerPoint = 3;
+    /// <summary>The points of a trackpad scroll that count as one notch of a wheel.</summary>
+    private const double PointsPerNotch = 40;
 
     /// <summary>The most UTF-16 code units of a key press's characters that are read; a key types one or two.</summary>
     private const int KeyCharacters = 16;
@@ -74,6 +77,57 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
 
     /// <summary>The Core Graphics bitmap layout of premultiplied BGRA: alpha first in a little endian 32 bit pixel.</summary>
     private const uint PremultipliedBgra = AlphaPremultipliedFirst | ByteOrder32Little;
+
+    /// <summary>Signals that part of the window needs drawing again.</summary>
+    private readonly Signal<RxVoid> _exposed = new();
+
+    /// <summary>Signals the drawing area's new size.</summary>
+    private readonly Signal<SurfaceSize> _resized = new();
+
+    /// <summary>Signals that the user asked to close the window.</summary>
+    private readonly Signal<RxVoid> _closeRequested = new();
+
+    /// <summary>Signals the window's new states.</summary>
+    private readonly Signal<WindowStates> _stateChanged = new();
+
+    /// <summary>Signals that the window was rebuilt, with its size.</summary>
+    private readonly Signal<SurfaceSize> _reconnected = new();
+
+    /// <summary>Signals that a display was added, removed or rearranged.</summary>
+    private readonly Signal<RxVoid> _displaysChanged = new();
+
+    /// <summary>Signals each key going down.</summary>
+    private readonly Signal<KeyInput> _keyDown = new();
+
+    /// <summary>Signals each key coming up.</summary>
+    private readonly Signal<KeyInput> _keyUp = new();
+
+    /// <summary>Signals each character typed.</summary>
+    private readonly Signal<TypedCharacter> _textInput = new();
+
+    /// <summary>Signals each pointer button going down.</summary>
+    private readonly Signal<PointerInput> _pointerDown = new();
+
+    /// <summary>Signals each pointer button coming up.</summary>
+    private readonly Signal<PointerInput> _pointerUp = new();
+
+    /// <summary>Signals each move of the pointer.</summary>
+    private readonly Signal<PointerInput> _pointerMoved = new();
+
+    /// <summary>Signals each press that ended without its button coming up.</summary>
+    private readonly Signal<PointerInput> _pointerCancelled = new();
+
+    /// <summary>Signals the pointer leaving the drawing area.</summary>
+    private readonly Signal<RxVoid> _pointerLeft = new();
+
+    /// <summary>Signals each turn of the wheel.</summary>
+    private readonly Signal<ScrollInput> _scrolled = new();
+
+    /// <summary>Signals the text an input method takes away beside the cursor.</summary>
+    private readonly Signal<SurroundingDeletion> _surroundingDeleted = new();
+
+    /// <summary>Signals the text an input method selects.</summary>
+    private readonly Signal<SurroundingSelection> _surroundingSelected = new();
 
     /// <summary>Makes the backend that replaces a lost one.</summary>
     private readonly BackendRecovery _recovery = new();
@@ -116,9 +170,6 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
 
     /// <summary>Gives back the Core Foundation objects a CPU frame makes.</summary>
     private readonly CoreFoundationReleaser _releaser = new();
-
-    /// <summary>Carries the window's events to whoever follows the window.</summary>
-    private readonly Signal<WindowEvent> _events = new();
 
     /// <summary>The input method's state.</summary>
     private readonly CocoaTextComposer _composer;
@@ -207,7 +258,7 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
         _distantFuture = Kept(ObjectiveCMessages.Send(date, CocoaSelectors.DistantFuture), "date");
         _defaultMode = CocoaFrameworks.FoundationConstant("NSDefaultRunLoopMode");
         _colors = ObjectiveCReference.Adopt(_releaser, NativeMethods.ColorSpaceCreateWithName(CocoaFrameworks.CoreGraphicsConstant("kCGColorSpaceSRGB").ToPointer()));
-        _composer = new(_events);
+        _composer = new(_textInput, _surroundingSelected);
         _textClient = new(_holds, _composer);
         _fileDrag = new(_holds);
         Backend = RenderBackendSelector.Choose(preference, this, static window => window.StartMetal(), static window => window.StartCpu()).Backend;
@@ -263,11 +314,59 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
     public IAccessibilityBridge Accessibility { get; }
 
     /// <inheritdoc/>
-    public IObservable<WindowEvent> Events => _events;
+    public ISystemMonitor SystemMonitor => _systemMonitor ??=
+        new CocoaSystemMonitor(_application, () => _displaysChanged.OnNext(default)).Watch(_holds);
 
     /// <inheritdoc/>
-    public ISystemMonitor SystemMonitor => _systemMonitor ??=
-        new CocoaSystemMonitor(_application, () => _events.OnNext(new(WindowEventKind.DisplaysChanged, 0, 0, 0, 0))).Watch(_holds);
+    public IObservable<RxVoid> Exposed => _exposed;
+
+    /// <inheritdoc/>
+    public IObservable<SurfaceSize> Resized => _resized;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> CloseRequested => _closeRequested;
+
+    /// <inheritdoc/>
+    public IObservable<WindowStates> StateChanged => _stateChanged;
+
+    /// <inheritdoc/>
+    public IObservable<SurfaceSize> Reconnected => _reconnected;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> DisplaysChanged => _displaysChanged;
+
+    /// <inheritdoc/>
+    public IObservable<KeyInput> KeyDown => _keyDown;
+
+    /// <inheritdoc/>
+    public IObservable<KeyInput> KeyUp => _keyUp;
+
+    /// <inheritdoc/>
+    public IObservable<TypedCharacter> TextInput => _textInput;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerDown => _pointerDown;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerUp => _pointerUp;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerMoved => _pointerMoved;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerCancelled => _pointerCancelled;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> PointerLeft => _pointerLeft;
+
+    /// <inheritdoc/>
+    public IObservable<ScrollInput> Scrolled => _scrolled;
+
+    /// <inheritdoc/>
+    public IObservable<SurroundingDeletion> SurroundingDeleted => _surroundingDeleted;
+
+    /// <inheritdoc/>
+    public IObservable<SurroundingSelection> SurroundingSelected => _surroundingSelected;
 
     /// <inheritdoc/>
     public IObservable<TextComposition> Compositions => _composer.Compositions;
@@ -300,42 +399,35 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
     /// <returns><see langword="true"/> when the window is open, the frame has pixels and there is a layer to show it in.</returns>
     public static bool CanPresent(int disposed, SurfaceSize size, ObjectiveCObject layer) => disposed == 0 && !size.IsEmpty && !layer.IsNone;
 
-    /// <summary>Turns the pointer leaving a tracking area into a window event; only the window's own area means the pointer left the window.</summary>
-    /// <param name="area">The handle of the tracking area the pointer left.</param>
-    /// <param name="windowArea">The handle of the window's own tracking area.</param>
-    /// <returns>A pointer-left event, or the default for another area.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static WindowEvent Exited(nint area, nint windowArea) => area == windowArea ? new(WindowEventKind.PointerLeft, 0, 0, 0, 0) : default;
-
-    /// <summary>Finds what a Cocoa pointer event changes. Only the left, right and middle buttons are used; others, such as back, are not.</summary>
+    /// <summary>Gets the button a Cocoa pointer event is about. Only the left, right and middle buttons are used; others, such as back, are not.</summary>
     /// <typeparam name="TEvent">The type of the event the button number is read from.</typeparam>
     /// <param name="type">The event type.</param>
     /// <param name="cocoaEvent">The event.</param>
     /// <param name="buttonNumber">Reads the event's button number, asked only for a button past the right one, as only those events have one to give.</param>
-    /// <returns>The change, or none for an event the app does not use.</returns>
-    public static CocoaPointerChange PointerChangeOf<TEvent>(CocoaEventType type, TEvent cocoaEvent, Func<TEvent, nint> buttonNumber)
+    /// <returns>The button, or <see cref="PointerButtons.None"/> for an event that is not a button going down or coming up.</returns>
+    public static PointerButtons ButtonOf<TEvent>(CocoaEventType type, TEvent cocoaEvent, Func<TEvent, nint> buttonNumber)
     {
         ArgumentNullException.ThrowIfNull(buttonNumber);
-
-        // The other-button types are handled before the switch: a guarded arm that fails makes the compiler test the other arms
-        // again for a type it already knows, a branch no event can take.
-        if (type is CocoaEventType.OtherMouseDown or CocoaEventType.OtherMouseUp)
-        {
-            var kind = type == CocoaEventType.OtherMouseDown ? WindowEventKind.PointerDown : WindowEventKind.PointerUp;
-            return buttonNumber(cocoaEvent) == MiddleButtonNumber ? new(kind, PointerButtons.Middle) : default;
-        }
-
         return type switch
         {
-            CocoaEventType.LeftMouseDown => new(WindowEventKind.PointerDown, PointerButtons.Left),
-            CocoaEventType.LeftMouseUp => new(WindowEventKind.PointerUp, PointerButtons.Left),
-            CocoaEventType.RightMouseDown => new(WindowEventKind.PointerDown, PointerButtons.Right),
-            CocoaEventType.RightMouseUp => new(WindowEventKind.PointerUp, PointerButtons.Right),
-            CocoaEventType.MouseMoved or CocoaEventType.LeftMouseDragged or CocoaEventType.RightMouseDragged or CocoaEventType.OtherMouseDragged =>
-                new(WindowEventKind.PointerMoved, PointerButtons.None),
-            _ => default,
+            CocoaEventType.LeftMouseDown or CocoaEventType.LeftMouseUp => PointerButtons.Left,
+            CocoaEventType.RightMouseDown or CocoaEventType.RightMouseUp => PointerButtons.Right,
+            CocoaEventType.OtherMouseDown or CocoaEventType.OtherMouseUp => buttonNumber(cocoaEvent) == MiddleButtonNumber ? PointerButtons.Middle : PointerButtons.None,
+            _ => PointerButtons.None,
         };
     }
+
+    /// <summary>Tells whether an event is the pointer moving, with or without a button held.</summary>
+    /// <param name="type">The event type.</param>
+    /// <returns><see langword="true"/> for a move.</returns>
+    public static bool IsMove(CocoaEventType type) =>
+        type is CocoaEventType.MouseMoved or CocoaEventType.LeftMouseDragged or CocoaEventType.RightMouseDragged or CocoaEventType.OtherMouseDragged;
+
+    /// <summary>Tells whether an event is a pointer button going down.</summary>
+    /// <param name="type">The event type.</param>
+    /// <returns><see langword="true"/> for a press.</returns>
+    public static bool IsPress(CocoaEventType type) =>
+        type is CocoaEventType.LeftMouseDown or CocoaEventType.RightMouseDown or CocoaEventType.OtherMouseDown;
 
     /// <summary>Gets the selector of the <c>NSCursor</c> class method that returns the system cursor of a pointer shape.</summary>
     /// <param name="cursor">The shape.</param>
@@ -360,11 +452,11 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IObservable<string[]> PickPaths(FilePickerRequest request) => Signal.Defer(() => Signal.Return(CocoaFilePanel.Choose(request)));
+    public IObservable<string[]> PickPaths(FilePickerRequest request) => new DeferSignal<string[]>(() => new ImmediateReturnSignal<string[]>(CocoaFilePanel.Choose(request)));
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IObservable<MessageResult> ShowMessage(MessageRequest request) => Signal.Defer(() => Signal.Return(CocoaAlert.Show(request)));
+    public IObservable<MessageResult> ShowMessage(MessageRequest request) => new DeferSignal<MessageResult>(() => new ImmediateReturnSignal<MessageResult>(CocoaAlert.Show(request)));
 
     /// <inheritdoc/>
     public void SetTitle(string title)
@@ -535,7 +627,7 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
 
         if (Interlocked.Exchange(ref _frameWanted, 0) != 0)
         {
-            _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+            _exposed.OnNext(default);
         }
     }
 
@@ -582,7 +674,7 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
         _composer.Dispose();
         _fileDrag.Dispose();
         _systemMonitor?.Dispose();
-        _events.Dispose();
+        EndSignals();
         ObjectiveCMessages.SendVoid(_window.Object, CocoaSelectors.Close);
         _trackingArea.Dispose();
         _layer?.Dispose();
@@ -728,7 +820,7 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
         // The new backend has a new layer, which needs the display scale as well as the size.
         ReadSize();
         Backend.Resize(_size);
-        _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        _exposed.OnNext(default);
     }
 
     /// <summary>Reads the size of the drawing area and the display scale.</summary>
@@ -753,15 +845,15 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
         if (_size != before)
         {
             Backend.Resize(_size);
-            _events.OnNext(new(WindowEventKind.Resized, _size.Width, _size.Height, 0, 0));
+            _resized.OnNext(_size);
         }
 
         // Source: NSWindow isZoomed and isKeyWindow, which Cocoa also announces with the NSWindowDidBecomeKey and NSWindowDidResignKey notifications.
-        var states = WindowStateEvents.Of(IsMaximized, IsFullScreen, IsActive, IsHidden());
+        var states = WindowStateFlags.Of(IsMaximized, IsFullScreen, IsActive, IsHidden());
         if (states != _states)
         {
             _states = states;
-            _events.OnNext(WindowStateEvents.Changed(states));
+            _stateChanged.OnNext(states);
         }
 
         if (_shown && !ObjectiveCMessages.SendBoolean(_window.Object, CocoaSelectors.IsVisible))
@@ -811,10 +903,10 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
             return;
         }
 
-        if (type != CocoaEventType.ApplicationDefined && Translate(next, type) is { Kind: not WindowEventKind.None } windowEvent)
+        if (type != CocoaEventType.ApplicationDefined)
         {
-            _mouseEvent = windowEvent.Kind is WindowEventKind.PointerDown or WindowEventKind.PointerMoved ? next : ObjectiveCObject.None;
-            _events.OnNext(windowEvent);
+            _mouseEvent = IsMove(type) || IsPress(type) ? next : ObjectiveCObject.None;
+            ReportPointing(next, type);
             _mouseEvent = ObjectiveCObject.None;
         }
 
@@ -834,7 +926,7 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
     {
         if (Interlocked.Exchange(ref _closeReported, 1) == 0)
         {
-            _events.OnNext(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+            _closeRequested.OnNext(default);
         }
     }
 
@@ -869,19 +961,20 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
         // While text is marked the keys belong to the input method, so the app is not told of them.
         if (!down || !_composer.HasMarkedText)
         {
-            _events.OnNext(new(down ? WindowEventKind.KeyDown : WindowEventKind.KeyUp, 0, 0, (uint)key, (uint)modifiers));
+            (down ? _keyDown : _keyUp).OnNext(new(key, modifiers));
         }
 
-        if (down && (modifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0)
+        // The key may have closed the window, which then types nothing.
+        if (down && (modifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0 && Volatile.Read(ref _disposed) == 0)
         {
-            TypeKey(next, (uint)modifiers);
+            TypeKey(next, modifiers);
         }
     }
 
     /// <summary>Types what a key press gives, through the input method.</summary>
     /// <param name="next">The key event.</param>
     /// <param name="modifiers">The modifiers held.</param>
-    private void TypeKey(ObjectiveCObject next, uint modifiers)
+    private void TypeKey(ObjectiveCObject next, KeyModifiers modifiers)
     {
         _composer.Modifiers = modifiers;
         _textClient.Activate();
@@ -900,52 +993,84 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
             characters = FoundationStrings.Read(text);
         }
 
-        CocoaText.Report(characters, modifiers, _events);
+        CocoaText.Report(characters, modifiers, _textInput);
     }
 
-    /// <summary>Turns a pointer or scroll event into a window event.</summary>
+    /// <summary>Reports a pointer or scroll event, and leaves alone an event the app has no use for.</summary>
     /// <param name="next">The event.</param>
     /// <param name="type">The event type.</param>
-    /// <returns>The window event, or the default for an event the app has no use for.</returns>
-    private WindowEvent Translate(ObjectiveCObject next, CocoaEventType type)
+    private void ReportPointing(ObjectiveCObject next, CocoaEventType type)
     {
         if (type == CocoaEventType.MouseExited)
         {
-            return Exited(ObjectiveCMessages.Send(next, CocoaSelectors.TrackingArea).ToPointer(), _trackingArea.Object.ToPointer());
+            // Only the window's own tracking area means the pointer left the window.
+            if (ObjectiveCMessages.Send(next, CocoaSelectors.TrackingArea) == _trackingArea.Object)
+            {
+                _pointerLeft.OnNext(default);
+            }
+
+            return;
         }
 
-        var modifiers = (uint)CocoaInput.ToModifiers(ObjectiveCMessages.SendUnsigned(next, CocoaSelectors.ModifierFlags));
+        var held = CocoaInput.ToModifiers(ObjectiveCMessages.SendUnsigned(next, CocoaSelectors.ModifierFlags));
         if (type == CocoaEventType.ScrollWheel)
         {
             // A trackpad reports points and a wheel reports lines, and a line is one notch.
-            var perUnit = ObjectiveCMessages.SendBoolean(next, CocoaSelectors.HasPreciseScrollingDeltas) ? UnitsPerPoint : WindowEvent.ScrollNotch;
-            var sideways = ObjectiveCMessages.SendDouble(next, CocoaSelectors.ScrollingDeltaX) * perUnit;
-            var upward = ObjectiveCMessages.SendDouble(next, CocoaSelectors.ScrollingDeltaY) * perUnit;
-            return new(WindowEventKind.Scrolled, (int)Math.Round(sideways), (int)Math.Round(upward), 0, modifiers);
+            var perNotch = ObjectiveCMessages.SendBoolean(next, CocoaSelectors.HasPreciseScrollingDeltas) ? PointsPerNotch : 1;
+            _scrolled.OnNext(new(
+                ObjectiveCMessages.SendDouble(next, CocoaSelectors.ScrollingDeltaX) / perNotch,
+                ObjectiveCMessages.SendDouble(next, CocoaSelectors.ScrollingDeltaY) / perNotch,
+                held));
+            return;
         }
 
-        var location = CocoaMessages.SendPoint(next, CocoaSelectors.LocationInWindow);
-        var x = (int)Math.Round(location.X * Scale);
-        var y = (int)Math.Round((_heightInPoints - location.Y) * Scale);
-        var change = PointerChangeOf(type, next, CocoaWindowParts.ButtonNumberOf);
-        if (change.Kind == WindowEventKind.PointerMoved)
+        if (IsMove(type))
         {
-            return new(WindowEventKind.PointerMoved, x, y, (uint)_held, modifiers);
+            _pointerMoved.OnNext(PointerAt(next, _held, held));
+            return;
         }
 
-        return change.Kind == WindowEventKind.None ? default : Press(change.Button, change.Kind == WindowEventKind.PointerDown, x, y, modifiers);
+        var button = ButtonOf(type, next, CocoaWindowParts.ButtonNumberOf);
+        if (button == PointerButtons.None)
+        {
+            return;
+        }
+
+        var pressed = IsPress(type);
+        _held = pressed ? _held | button : _held & ~button;
+        (pressed ? _pointerDown : _pointerUp).OnNext(PointerAt(next, button, held));
     }
 
-    /// <summary>Makes a button event and keeps track of the buttons held.</summary>
-    /// <param name="button">The button.</param>
-    /// <param name="pressed">Whether it went down.</param>
-    /// <param name="x">The x in device pixels.</param>
-    /// <param name="y">The y in device pixels.</param>
-    /// <param name="modifiers">The modifiers held.</param>
-    /// <returns>The window event.</returns>
-    private WindowEvent Press(PointerButtons button, bool pressed, int x, int y, uint modifiers)
+    /// <summary>Reads where the pointer is, in device pixels from the top left of the drawing area.</summary>
+    /// <param name="next">The event.</param>
+    /// <param name="buttons">The buttons to report.</param>
+    /// <param name="held">The modifier keys held.</param>
+    /// <returns>The pointer.</returns>
+    private PointerInput PointerAt(ObjectiveCObject next, PointerButtons buttons, KeyModifiers held)
     {
-        _held = pressed ? _held | button : _held & ~button;
-        return new(pressed ? WindowEventKind.PointerDown : WindowEventKind.PointerUp, x, y, (uint)button, modifiers);
+        var location = CocoaMessages.SendPoint(next, CocoaSelectors.LocationInWindow);
+        return new((int)Math.Round(location.X * Scale), (int)Math.Round((_heightInPoints - location.Y) * Scale), buttons, held);
+    }
+
+    /// <summary>Tells everything that follows the window that it has ended.</summary>
+    private void EndSignals()
+    {
+        _exposed.CompleteAndDispose();
+        _resized.CompleteAndDispose();
+        _closeRequested.CompleteAndDispose();
+        _stateChanged.CompleteAndDispose();
+        _reconnected.CompleteAndDispose();
+        _displaysChanged.CompleteAndDispose();
+        _keyDown.CompleteAndDispose();
+        _keyUp.CompleteAndDispose();
+        _textInput.CompleteAndDispose();
+        _pointerDown.CompleteAndDispose();
+        _pointerUp.CompleteAndDispose();
+        _pointerMoved.CompleteAndDispose();
+        _pointerCancelled.CompleteAndDispose();
+        _pointerLeft.CompleteAndDispose();
+        _scrolled.CompleteAndDispose();
+        _surroundingDeleted.CompleteAndDispose();
+        _surroundingSelected.CompleteAndDispose();
     }
 }

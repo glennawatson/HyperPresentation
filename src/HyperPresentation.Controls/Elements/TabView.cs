@@ -5,6 +5,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -64,7 +65,11 @@ public sealed partial class TabView : IGenerated, IPanel
     }
 
     /// <summary>Gets or sets whether dragging a tab requests a reorder without selecting it.</summary>
-    public bool CanReorderTabs { get; set; }
+    public bool CanReorderTabs
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets the open page. Setting it from code signals nothing.</summary>
     [Range(-1, int.MaxValue)]
@@ -152,7 +157,7 @@ public sealed partial class TabView : IGenerated, IPanel
     /// <param name="index">The page.</param>
     public void Choose(int index)
     {
-        if (!IsEnabled || index < 0 || index >= Children.Count || !SetLayout(ref _selectedIndex, index))
+        if (!IsEnabled || index < 0 || index >= Children.Count || !SetLayout(ref _selectedIndex, index, nameof(SelectedIndex)))
         {
             return;
         }
@@ -193,8 +198,8 @@ public sealed partial class TabView : IGenerated, IPanel
         }
 
         var selected = SelectedIndex;
-        _selectedIndex = from == selected ? index : selected + TabSelection.ShiftSelection(selected, from, index);
         Panels.MoveChild(this, page, index);
+        _ = SetValue(ref _selectedIndex, from == selected ? index : selected + TabSelection.ShiftSelection(selected, from, index), nameof(SelectedIndex));
         return true;
     }
 
@@ -216,17 +221,11 @@ public sealed partial class TabView : IGenerated, IPanel
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
-        _closeRequested.OnCompleted();
-        _closeRequested.Dispose();
-        _addRequested.OnCompleted();
-        _addRequested.Dispose();
-        _reorderRequested.OnCompleted();
-        _reorderRequested.Dispose();
-        _contextRequested.OnCompleted();
-        _contextRequested.Dispose();
-        _hoveredTabChanged.OnCompleted();
-        _hoveredTabChanged.Dispose();
+        _selectionChanged.CompleteAndDispose();
+        _closeRequested.CompleteAndDispose();
+        _addRequested.CompleteAndDispose();
+        _reorderRequested.CompleteAndDispose();
+        _contextRequested.CompleteAndDispose();
+        _hoveredTabChanged.CompleteAndDispose();
     }
 }

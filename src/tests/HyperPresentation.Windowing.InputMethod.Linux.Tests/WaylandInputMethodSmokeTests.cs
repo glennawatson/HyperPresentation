@@ -61,11 +61,12 @@ public sealed class WaylandInputMethodSmokeTests
         var typed = new StringBuilder();
         var preedits = new List<string>();
         var seen = new List<string>();
-        using var events = window.Events.SubscribeSafe(
+        using var keys = window.KeyDown.SubscribeSafe(found => seen.Add($"{found}"), static _ => { });
+        using var typing = window.TextInput.SubscribeSafe(
             found =>
             {
-                seen.Add($"{found.Kind}:{found.Code}");
-                _ = found.Kind == WindowEventKind.TextInput ? typed.Append((char)found.Code) : typed;
+                seen.Add($"{found}");
+                _ = typed.Append(found.Character);
             },
             static _ => { });
         using var compositions = window.Compositions.SubscribeSafe(found => preedits.Add(found.Text), static _ => { });

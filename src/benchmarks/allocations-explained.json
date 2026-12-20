@@ -1240,24 +1240,59 @@
     "reason": "A pattern's table sorts each character into a kind when first met, in room made once; matching allocates nothing after."
   },
   {
-    "type": "HyperPresentation.Windowing.Windows.SystemNotice",
-    "frame": "HyperPresentation.Windowing.Windows.SystemNotices.Raise",
-    "reason": "The notice is what subscribers are given. Each has its own answer and refusal, so it cannot be shared or reused. The system sends one only for a change, sleep, waking or the end of a session."
-  },
-  {
-    "type": "HyperPresentation.Windowing.Windows.SystemNotice",
-    "frame": "HyperPresentation.Benchmarks.WindowSignalBenchmarks.ChangedPreferences",
-    "reason": "The notice is what subscribers are given. Each has its own answer and refusal, so it cannot be shared or reused. The system sends one only for a change, sleep, waking or the end of a session."
-  },
-  {
-    "type": "HyperPresentation.Windowing.Windows.SystemNotice",
+    "type": "",
     "frame": "HyperPresentation.Benchmarks.WindowSignalBenchmarks.NoticeFromAnotherThread",
-    "reason": "The notice is what subscribers are given. Each has its own answer and refusal, so it cannot be shared or reused. The system sends one only for a change, sleep, waking or the end of a session."
+    "reason": "SynchronizationContext.Post takes a callback and what it needs. It is made only for a system notice that comes from another thread; one from the window's own thread allocates nothing."
   },
   {
-    "type": "HyperPresentation.Windowing.Windows.SystemNotice",
-    "frame": "HyperPresentation.Benchmarks.SystemSignalBenchmarks.ChangedTheme",
-    "reason": "The notice is what subscribers are given. Each has its own answer and refusal, so it cannot be shared or reused. The system sends one only for a change, sleep, waking or the end of a session."
+    "type": "",
+    "frame": "HyperPresentation.Controls.Hosting.UiWindow.<Follow>",
+    "reason": "SynchronizationContext.Post takes a callback and what it needs. It is made only for a system notice that comes from another thread; one from the window's own thread allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Benchmarks.BindingBenchmarks.ShowOtherDocument",
+    "reason": "The Primitives chain CurrentValueSignal, FusedMapSignal and SwitchMapSignal is made for each bound property when another object is shown. A later change of a property allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Benchmarks.ElementChangeBenchmarks.FollowAndStop",
+    "reason": "The Primitives chain CurrentValueSignal, FusedMapSignal and SubscribeSafe is made once for each subscriber. A later change allocates nothing, followed or not."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Controls.Elements.SliderObservableMixins.get_When",
+    "reason": "The Primitives chain CurrentValueSignal and FusedMapSignal is made once for each subscriber. A later change allocates nothing, followed or not."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Controls.Binding.PropertyChanges",
+    "reason": "The Primitives chain CurrentValueSignal, FusedMapSignal and Signal is made once for each subscriber. A later change allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Benchmarks.PropertyGridBenchmarks.ListProperties",
+    "reason": "Each property of an object is a typed item the grid and its editors keep. They are listed once when an object is shown; an edit or a change allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Benchmarks.PropertyGridBenchmarks.ShowObject",
+    "reason": "Showing an object makes the grid, a row for each property and the subscriptions that keep it in step. An edit or a change after that allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Controls.PropertyEditing.",
+    "reason": "An editor and the subscriptions that keep it in step are made once when an object is shown. An edit or a change after that allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Controls.Elements.TextField..ctor",
+    "reason": "The field's own state, which it keeps for as long as it lives."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Controls.Elements.CalendarView..ctor",
+    "reason": "The calendar's own state, which it keeps for as long as it lives."
   },
   {
     "type": "HyperPresentation.Windowing.Windows.SystemPreferences",

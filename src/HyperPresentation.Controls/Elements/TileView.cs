@@ -8,6 +8,7 @@ using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Rendering;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -59,7 +60,7 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
                 return;
             }
 
-            _selectedIndex = Math.Min(_selectedIndex, field.Count - 1);
+            _ = SetValue(ref _selectedIndex, Math.Min(_selectedIndex, field.Count - 1), nameof(SelectedIndex));
             if (_asked >= 0 && field.Count > 0)
             {
                 SelectedIndex = _asked;
@@ -113,6 +114,11 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
 
         set
         {
+            if (CheckedTiles.SetEquals(value ?? []))
+            {
+                return;
+            }
+
             CheckedTiles.Clear();
             foreach (var tile in value ?? [])
             {
@@ -120,6 +126,7 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
             }
 
             Invalidate(false);
+            ElementState.RaisePropertyChanged(this, nameof(CheckedIndices));
         }
     }
 
@@ -128,7 +135,7 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
     public int LoadAheadRows
     {
         get;
-        set => field = Math.Max(0, value);
+        set => SetValue(ref field, Math.Max(0, value));
     }
 
     /// <summary>
@@ -192,7 +199,7 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
     /// <param name="index">The tile.</param>
     public void Choose(int index)
     {
-        if (!IsEnabled || index < 0 || index >= Tiles.Count || !SetPaint(ref _selectedIndex, index))
+        if (!IsEnabled || index < 0 || index >= Tiles.Count || !SetPaint(ref _selectedIndex, index, nameof(SelectedIndex)))
         {
             return;
         }
@@ -218,6 +225,7 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
         _ = CheckedTiles.Remove(index) || CheckedTiles.Add(index);
         CheckAnchor = index;
         Invalidate(false);
+        ElementState.RaisePropertyChanged(this, nameof(CheckedIndices));
         _checkedChanged.OnNext(CheckedIndices);
     }
 
@@ -253,6 +261,7 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
         }
 
         Invalidate(false);
+        ElementState.RaisePropertyChanged(this, nameof(CheckedIndices));
         _checkedChanged.OnNext(CheckedIndices);
     }
 
@@ -290,7 +299,10 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
             return;
         }
 
-        _ = CheckedTiles.RemoveWhere(tile => tile >= count);
+        if (CheckedTiles.RemoveWhere(tile => tile >= count) > 0)
+        {
+            ElementState.RaisePropertyChanged(this, nameof(CheckedIndices));
+        }
     }
 
     /// <inheritdoc/>
@@ -330,17 +342,14 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
     private void Release()
     {
         EndWatch.Dispose();
-        _checkedChanged.OnCompleted();
-        _checkedChanged.Dispose();
+        _checkedChanged.CompleteAndDispose();
         foreach (var surface in Surfaces.Values)
         {
             surface.Dispose();
         }
 
         Surfaces.Clear();
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
-        _activated.OnCompleted();
-        _activated.Dispose();
+        _selectionChanged.CompleteAndDispose();
+        _activated.CompleteAndDispose();
     }
 }

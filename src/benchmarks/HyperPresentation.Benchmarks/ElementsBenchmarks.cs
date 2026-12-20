@@ -11,7 +11,6 @@ using HyperPresentation.Controls.Tests;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Benchmarks;
 
@@ -152,8 +151,8 @@ public class ElementsBenchmarks
         var picker = ((Row)_dates.Content).Children[1].Bounds;
         var x = (int)(picker.X + (picker.Width / (1 + 1)));
         var y = (int)(picker.Y + (picker.Height / (1 + 1)));
-        _ = ElementInput.Handle(_dates, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        _ = ElementInput.Handle(_dates, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+        _ = ElementInput.PointerDown(_dates, new(x, y, PointerButtons.Left, KeyModifiers.None));
+        _ = ElementInput.PointerUp(_dates, new(x, y, PointerButtons.Left, KeyModifiers.None));
         _data.Focus(_tree);
         for (var i = 0; i < 1 + 1; i++)
         {
@@ -236,8 +235,8 @@ public class ElementsBenchmarks
     [Benchmark]
     public bool TreeDownAndUp()
     {
-        var down = ElementInput.Handle(_data, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
-        var up = ElementInput.Handle(_data, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Up, 0));
+        var down = ElementInput.KeyDown(_data, new(Key.Down, KeyModifiers.None));
+        var up = ElementInput.KeyDown(_data, new(Key.Up, KeyModifiers.None));
         return down && up;
     }
 
@@ -424,7 +423,7 @@ public class ElementsBenchmarks
     /// <param name="x">The x.</param>
     /// <param name="y">The y.</param>
     /// <returns>Whether the toast used the move.</returns>
-    private bool Move(int x, int y) => ElementInput.Handle(_actionToast, new(WindowEventKind.PointerMoved, x, y, 0, 0));
+    private bool Move(int x, int y) => ElementInput.PointerMoved(_actionToast, new(x, y, PointerButtons.None, KeyModifiers.None));
 
     /// <summary>Draws a host's frame.</summary>
     /// <param name="host">The host.</param>

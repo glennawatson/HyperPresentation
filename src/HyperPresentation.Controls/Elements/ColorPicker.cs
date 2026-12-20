@@ -4,6 +4,7 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -151,7 +152,6 @@ public sealed partial class ColorPicker : IKeyboardElement, IGenerated
     {
         _customWatch?.Dispose();
         CustomPopover?.Dispose();
-        _colorChanged.OnCompleted();
-        _colorChanged.Dispose();
+        _colorChanged.CompleteAndDispose();
     }
 }

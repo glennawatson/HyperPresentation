@@ -5,6 +5,7 @@
 using HyperPresentation.Controls.Blocks;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.KeyBindings;
+using HyperPresentation.Controls.PropertyEditing;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Accessibility;
 
@@ -39,6 +40,12 @@ public sealed class ElementValuesModel : IDisposable
 
     /// <summary>Gets the key binding editor's registry.</summary>
     public KeyBindingRegistry Registry { get; } = new();
+
+    /// <summary>Gets the object the property grid shows.</summary>
+    public LayoutSettings Settings { get; } = new();
+
+    /// <summary>Gets the editors of the property grid.</summary>
+    public PropertyEditorSet Editors { get; } = new();
 
     /// <summary>Gets the media player's clock.</summary>
     public TimeProvider Time { get; } = new HandClock();

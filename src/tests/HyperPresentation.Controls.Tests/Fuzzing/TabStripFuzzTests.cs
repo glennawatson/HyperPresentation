@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
@@ -153,25 +152,25 @@ public sealed class TabStripFuzzTests
         {
             case 0:
             {
-                _ = driver.Send(WindowEventKind.PointerDown, x, y, button, KeyModifiers.None);
+                _ = ElementInput.PointerDown(driver.Host, new(x, y, (PointerButtons)button, KeyModifiers.None));
                 break;
             }
 
             case 1:
             {
-                _ = driver.Send(WindowEventKind.PointerMoved, x, y, button, KeyModifiers.None);
+                _ = ElementInput.PointerMoved(driver.Host, new(x, y, (PointerButtons)button, KeyModifiers.None));
                 break;
             }
 
             case 1 + 1:
             {
-                _ = driver.Send(WindowEventKind.PointerUp, x, y, button, KeyModifiers.None);
+                _ = ElementInput.PointerUp(driver.Host, new(x, y, (PointerButtons)button, KeyModifiers.None));
                 break;
             }
 
             case 1 + 1 + 1:
             {
-                _ = driver.Send(WindowEventKind.Scrolled, x, y, unchecked((uint)(((step.Second % (Off + Off + 1)) - Off) * WindowEvent.ScrollNotch)), KeyModifiers.None);
+                _ = ElementInput.Scrolled(driver.Host, new(0, (step.Second % (Off + Off + 1)) - Off, KeyModifiers.None));
                 break;
             }
 

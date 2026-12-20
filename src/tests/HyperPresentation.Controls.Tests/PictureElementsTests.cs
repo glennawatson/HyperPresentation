@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers.Binary;
+using HyperCodecs.Imaging;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
@@ -162,7 +163,7 @@ public sealed class PictureElementsTests
         {
             for (var x = 0; x < width; x++)
             {
-                var color = Theming.ColorMath.Mix(ColorPicker.CalmColors[1], ColorPicker.CalmColors[1 + 1 + 1 + 1 + 1], (x + y) / (double)(width + height));
+                var color = ColorMath.Mix(ColorPicker.CalmColors[1], ColorPicker.CalmColors[1 + 1 + 1 + 1 + 1], (x + y) / (double)(width + height));
                 BinaryPrimitives.WriteUInt32LittleEndian(pixels.AsSpan(((y * width) + x) * sizeof(uint)), color);
             }
         }

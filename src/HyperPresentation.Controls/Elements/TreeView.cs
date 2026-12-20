@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -80,7 +81,7 @@ public sealed partial class TreeView : IKeyboardElement, ILazyTreeRows, IGenerat
     public int LoadAheadRows
     {
         get;
-        set => field = Math.Max(0, value);
+        set => SetValue(ref field, Math.Max(0, value));
     }
 
     /// <summary>
@@ -335,14 +336,10 @@ public sealed partial class TreeView : IKeyboardElement, ILazyTreeRows, IGenerat
     {
         EndWatch.Dispose();
         MoreWatch.Dispose();
-        _moreShown.OnCompleted();
-        _moreShown.Dispose();
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
-        _activated.OnCompleted();
-        _activated.Dispose();
-        _expandedChanged.OnCompleted();
-        _expandedChanged.Dispose();
+        _moreShown.CompleteAndDispose();
+        _selectionChanged.CompleteAndDispose();
+        _activated.CompleteAndDispose();
+        _expandedChanged.CompleteAndDispose();
     }
 
     /// <summary>Adds the rows of some items and, under each open one, its children's rows.</summary>

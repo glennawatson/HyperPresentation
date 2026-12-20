@@ -6,7 +6,6 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
-using HyperPresentation.Windowing.Windows;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -101,39 +100,29 @@ internal sealed class SheetViewFixture : IDisposable
         });
     }
 
-    /// <summary>Sends an event to the host's input.</summary>
-    /// <param name="kind">The kind.</param>
-    /// <param name="x">The x.</param>
-    /// <param name="y">The y.</param>
-    /// <param name="code">The key or button.</param>
-    /// <param name="held">The modifiers held.</param>
-    /// <returns>Whether the input used the event.</returns>
-    internal bool Send(WindowEventKind kind, int x, int y, uint code, KeyModifiers held) =>
-        ElementInput.Handle(Host, new(kind, x, y, code, (uint)held));
-
     /// <summary>Presses a key in the focused view.</summary>
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns>Whether the input used the key.</returns>
-    internal bool Press(Key key, KeyModifiers held) => Send(WindowEventKind.KeyDown, 0, 0, (uint)key, held);
+    internal bool Press(Key key, KeyModifiers held) => ElementInput.KeyDown(Host, new(key, held));
 
     /// <summary>Moves the pointer.</summary>
     /// <param name="x">The x.</param>
     /// <param name="y">The y.</param>
     /// <returns>Whether the input used the move.</returns>
-    internal bool Move(int x, int y) => Send(WindowEventKind.PointerMoved, x, y, 0, KeyModifiers.None);
+    internal bool Move(int x, int y) => ElementInput.PointerMoved(Host, new(x, y, PointerButtons.None, KeyModifiers.None));
 
     /// <summary>Presses the left button.</summary>
     /// <param name="x">The x.</param>
     /// <param name="y">The y.</param>
     /// <returns>Whether the input used the press.</returns>
-    internal bool Down(int x, int y) => Send(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, KeyModifiers.None);
+    internal bool Down(int x, int y) => ElementInput.PointerDown(Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
 
     /// <summary>Releases the left button.</summary>
     /// <param name="x">The x.</param>
     /// <param name="y">The y.</param>
     /// <returns>Whether the input used the release.</returns>
-    internal bool Up(int x, int y) => Send(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, KeyModifiers.None);
+    internal bool Up(int x, int y) => ElementInput.PointerUp(Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
 
     /// <summary>Turns the wheel over the middle of the view.</summary>
     /// <param name="notches">The notches, negative to scroll down.</param>
@@ -142,6 +131,6 @@ internal sealed class SheetViewFixture : IDisposable
     internal bool Wheel(int notches, KeyModifiers held)
     {
         _ = Move(Side >> 1, Side >> 1);
-        return Send(WindowEventKind.Scrolled, 0, notches * WindowEvent.ScrollNotch, 0, held);
+        return ElementInput.Scrolled(Host, new(0, notches, held));
     }
 }

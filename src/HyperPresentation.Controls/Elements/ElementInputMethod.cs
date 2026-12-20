@@ -55,34 +55,34 @@ public static class ElementInputMethod
         return CaretOf(look, field);
     }
 
-    /// <summary>
-    /// Does what an input method asks of the text around the cursor: deletes beside it, or selects a part of it. A field whose text
-    /// the input method is not told is left alone.
-    /// </summary>
+    /// <summary>Deletes the text an input method takes away beside the cursor. A field whose text it is not told is left alone.</summary>
     /// <param name="host">The host.</param>
-    /// <param name="windowEvent">The request.</param>
+    /// <param name="deletion">How much it takes.</param>
     /// <returns><see langword="true"/> when a field took it.</returns>
-    internal static bool EditSurrounding(ElementHost host, in WindowEvent windowEvent)
+    internal static bool Delete(ElementHost host, SurroundingDeletion deletion)
     {
-        var focused = host.Focused;
-        if (windowEvent.Kind is not (WindowEventKind.SurroundingDeleted or WindowEventKind.SurroundingSelected)
-            || FieldOf(focused) is not { IsReadOnly: false } field
-            || !ElementInput.IsUsable(focused!)
-            || IsSecret(field))
+        if (Editable(host) is not { } field)
         {
             return false;
         }
 
-        if (windowEvent.Kind == WindowEventKind.SurroundingSelected)
+        DeleteAround(field, deletion.Before, deletion.After);
+        return true;
+    }
+
+    /// <summary>Selects the text an input method asks for. A field whose text it is not told is left alone.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="selection">The text.</param>
+    /// <returns><see langword="true"/> when a field took it.</returns>
+    internal static bool Select(ElementHost host, SurroundingSelection selection)
+    {
+        if (Editable(host) is not { } field)
         {
-            var from = Math.Clamp(windowEvent.X, 0, field.Text.Length);
-            field.Select(from, Math.Clamp(windowEvent.Y, from, field.Text.Length) - from);
-        }
-        else
-        {
-            DeleteAround(field, windowEvent.X, windowEvent.Y);
+            return false;
         }
 
+        var from = Math.Clamp(selection.Start, 0, field.Text.Length);
+        field.Select(from, Math.Clamp(selection.End, from, field.Text.Length) - from);
         return true;
     }
 
@@ -95,6 +95,12 @@ public static class ElementInputMethod
             field.Invalidate(false);
         }
     }
+
+    /// <summary>Gets the field with the keyboard whose text an input method may change.</summary>
+    /// <param name="host">The host.</param>
+    /// <returns>The field, or <see langword="null"/>.</returns>
+    private static TextField? Editable(ElementHost host) =>
+        host.Focused is { } focused && FieldOf(focused) is { IsReadOnly: false } field && ElementInput.IsUsable(focused) && !IsSecret(field) ? field : null;
 
     /// <summary>Gets the field an element's typed text goes into.</summary>
     /// <param name="element">The element, if any.</param>

@@ -10,7 +10,6 @@ using HyperPresentation.Controls.Tests;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Benchmarks;
 
@@ -150,8 +149,8 @@ public class MediaBarBenchmarks
     [Benchmark]
     public bool SeekByKeys()
     {
-        var right = ElementInput.Handle(_pausedHost, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Right, 0));
-        var left = ElementInput.Handle(_pausedHost, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Left, 0));
+        var right = ElementInput.KeyDown(_pausedHost, new(Key.Right, KeyModifiers.None));
+        var left = ElementInput.KeyDown(_pausedHost, new(Key.Left, KeyModifiers.None));
         return right && left;
     }
 
@@ -161,9 +160,9 @@ public class MediaBarBenchmarks
     public bool SeekByPointer()
     {
         const uint left = (uint)PointerButtons.Left;
-        var down = ElementInput.Handle(_pausedHost, new(WindowEventKind.PointerDown, _pressAt, _row, left, 0));
-        var drag = ElementInput.Handle(_pausedHost, new(WindowEventKind.PointerMoved, _dragTo, _row, left, 0));
-        var up = ElementInput.Handle(_pausedHost, new(WindowEventKind.PointerUp, _dragTo, _row, left, 0));
+        var down = ElementInput.PointerDown(_pausedHost, new(_pressAt, _row, (PointerButtons)left, KeyModifiers.None));
+        var drag = ElementInput.PointerMoved(_pausedHost, new(_dragTo, _row, (PointerButtons)left, KeyModifiers.None));
+        var up = ElementInput.PointerUp(_pausedHost, new(_dragTo, _row, (PointerButtons)left, KeyModifiers.None));
         return down && drag && up;
     }
 

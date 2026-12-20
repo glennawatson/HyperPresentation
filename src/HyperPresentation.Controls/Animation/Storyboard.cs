@@ -4,6 +4,7 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -99,8 +100,7 @@ public sealed class Storyboard : IDisposable
         }
 
         Run = default;
-        _finished.OnCompleted();
-        _finished.Dispose();
+        _finished.CompleteAndDispose();
     }
 
     /// <summary>Tells that a run reached its end, unless it was stopped on the way.</summary>

@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -28,11 +29,8 @@ public sealed class EndWatch : IDisposable
     internal int Items { get; private set; }
 
     /// <inheritdoc/>
-    public void Dispose()
-    {
-        _neared?.OnCompleted();
-        _neared?.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => _neared?.CompleteAndDispose();
 
     /// <summary>Forgets what was told, as the content is now another.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

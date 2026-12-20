@@ -6,12 +6,11 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Diagnostics;
-using HyperPresentation.Core.Reactive;
 using HyperPresentation.Platform.Linux.DBus;
 using Microsoft.Extensions.Logging;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Disposables;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
@@ -55,10 +54,9 @@ public sealed class AtSpiServer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(tree);
         ArgumentNullException.ThrowIfNull(logger);
-        return AtSpiRegistration.GetBusAddress(logger)
-            .SwitchMap(address => string.IsNullOrEmpty(address)
-                ? Signal.Return<AtSpiServer?>(null)
-                : Connect(address, tree, logger));
+        return new SwitchMapSignal<string?, AtSpiServer?>(
+            AtSpiRegistration.GetBusAddress(logger),
+            address => string.IsNullOrEmpty(address) ? new ImmediateReturnSignal<AtSpiServer?>(null) : Connect(address, tree, logger));
     }
 
     /// <summary>Turns a connection to the accessibility bus that fails into no server, closing the connection.</summary>
@@ -68,7 +66,7 @@ public sealed class AtSpiServer : IDisposable
     /// <returns>The server, or <see langword="null"/> when the bus could not be reached.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<AtSpiServer?> CarryOnUnconnected(IObservable<AtSpiServer?> connecting, DBusConnection bus, ILogger logger) =>
-        connecting.Catch<AtSpiServer?, IOException>(ex => ConnectFailed(ex, bus, logger));
+        new RecoverSignal<AtSpiServer?, IOException>(connecting, ex => ConnectFailed(ex, bus, logger));
 
     /// <summary>Turns an attempt to attach to the registry that is refused, times out or loses the bus into a refusal to try again.</summary>
     /// <param name="attempt">The attempt.</param>
@@ -76,10 +74,11 @@ public sealed class AtSpiServer : IDisposable
     /// <returns>Whether the registry accepted the application.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<bool> CarryOnRefused(IObservable<bool> attempt, ILogger logger) =>
-        attempt
-            .Catch<bool, DBusErrorException>(ex => AtSpiRegistration.NotAcceptedYet(ex, logger))
-            .Catch<bool, TimeoutException>(ex => AtSpiRegistration.NotAcceptedYet(ex, logger))
-            .Catch<bool, IOException>(ex => AtSpiRegistration.NotAcceptedYet(ex, logger));
+        new RecoverSignal<bool, IOException>(
+            new RecoverSignal<bool, TimeoutException>(
+                new RecoverSignal<bool, DBusErrorException>(attempt, ex => AtSpiRegistration.NotAcceptedYet(ex, logger)),
+                ex => AtSpiRegistration.NotAcceptedYet(ex, logger)),
+            ex => AtSpiRegistration.NotAcceptedYet(ex, logger));
 
     /// <summary>
     /// Runs attempts to attach to the registry, and the waits between them, one after another until one is accepted. A failure the
@@ -90,8 +89,7 @@ public sealed class AtSpiServer : IDisposable
     /// <returns>The subscription, which stops the attempts when disposed.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable Attach(IEnumerable<IObservable<bool>> attempts, ILogger logger) =>
-        LazySequence.Concat(attempts)
-            .TakeWhile(static accepted => !accepted)
+        new TakeWhileSignal<bool>(new MaxConcurrentEnumerableBlendSignal<bool>(attempts, 1), static accepted => !accepted)
             .SubscribeSafe(static _ => { }, error => LogMessages.Failed(logger, error, "Attaching to the AT-SPI registry"));
 
     /// <summary>Makes an attempt to attach to the registry, then a wait, for as long as the sequence is read.</summary>
@@ -140,30 +138,30 @@ public sealed class AtSpiServer : IDisposable
     /// <param name="logger">The logger problems are reported to.</param>
     /// <returns>A cold signal giving once the server, or <see langword="null"/> when the bus could not be reached.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<AtSpiServer?> Connect(string address, IAccessibleTree tree, ILogger logger) =>
-        Signal.Defer(() =>
-            {
-                var bus = new DBusConnection(address);
-                return CarryOnUnconnected(
-                    Signal.FromAsync(async token =>
-                    {
-                        await bus.ConnectAsync(token).ConfigureAwait(false);
-                        return (AtSpiServer?)Serve(bus, tree, logger);
-                    }),
-                    bus,
-                    logger);
-            });
+    private static DeferSignal<AtSpiServer?> Connect(string address, IAccessibleTree tree, ILogger logger) =>
+        new(() =>
+        {
+            var bus = new DBusConnection(address);
+            return CarryOnUnconnected(
+                new FromAsyncSignal<AtSpiServer?>(async token =>
+                {
+                    await bus.ConnectAsync(token).ConfigureAwait(false);
+                    return Serve(bus, tree, logger);
+                }),
+                bus,
+                logger);
+        });
 
     /// <summary>Records that the accessibility bus could not be reached.</summary>
     /// <param name="exception">The failure.</param>
     /// <param name="bus">The connection to close.</param>
     /// <param name="logger">The logger the failure is reported to.</param>
     /// <returns>A signal giving <see langword="null"/>.</returns>
-    private static IObservable<AtSpiServer?> ConnectFailed(Exception exception, DBusConnection bus, ILogger logger)
+    private static ImmediateReturnSignal<AtSpiServer?> ConnectFailed(Exception exception, DBusConnection bus, ILogger logger)
     {
         LogMessages.CarriedOn(logger, exception, "Could not connect to the accessibility bus.");
         bus.Dispose();
-        return Signal.Return<AtSpiServer?>(null);
+        return new(null);
     }
 
     /// <summary>Answers requests on a connected bus and starts attaching to the registry.</summary>

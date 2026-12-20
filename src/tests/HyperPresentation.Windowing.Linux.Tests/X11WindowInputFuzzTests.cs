@@ -37,7 +37,7 @@ public sealed class X11WindowInputFuzzTests
     private const int MotionNotify = 6;
 
     /// <summary>The first printing character.</summary>
-    private const uint FirstPrinting = 0x20;
+    private const int FirstPrinting = 0x20;
 
     /// <summary>The lowest key code a server uses.</summary>
     private const int LowestCode = 8;
@@ -62,7 +62,7 @@ public sealed class X11WindowInputFuzzTests
                     MemoryMarshal.Write(raw[CodeAt..], key.Code);
                     var typed = X11EventReader.TryReadText(raw, out var found);
                     var held = (X11Input.ToModifiers(key.State) & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) != 0;
-                    return typed ? !held && found.Kind == WindowEventKind.TextInput && found.Code >= FirstPrinting : found == default;
+                    return typed ? !held && found.Character.Value >= FirstPrinting : found == default;
                 },
                 iter: FuzzCounts.Iterations,
                 threads: 1);

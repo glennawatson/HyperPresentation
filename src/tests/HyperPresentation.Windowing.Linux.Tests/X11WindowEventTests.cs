@@ -3,7 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Core.Input;
+using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Windowing.Tests;
 
@@ -81,7 +83,7 @@ public sealed class X11WindowEventTests
         var monitor = harness.Window.SystemMonitor;
 
         harness.Peer.SendRootConfigured();
-        var told = harness.PumpUntil(() => harness.Events.Any(static found => found.Kind == WindowEventKind.DisplaysChanged));
+        var told = harness.PumpUntil(() => harness.Events.Any(static found => found.Name == nameof(IPlatformWindow.DisplaysChanged)));
 
         await Assert.That(told).IsTrue();
         await Assert.That(harness.Window.SystemMonitor).IsSameReferenceAs(monitor);
@@ -98,7 +100,7 @@ public sealed class X11WindowEventTests
         harness.Peer.SendMessage((nint)harness.Window.NativeHandle, new("WM_PROTOCOLS", close, 0, 0, 0, 0));
 
         await Assert.That(harness.Flush()).IsTrue();
-        await Assert.That(harness.Events[0]).IsEqualTo(Reported(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+        await Assert.That(harness.Events[0]).IsEqualTo(new(nameof(IPlatformWindow.CloseRequested), RxVoid.Default));
     }
 
     /// <summary>Verifies a message the window does not know is ignored.</summary>
@@ -114,7 +116,7 @@ public sealed class X11WindowEventTests
 
         await Assert.That(harness.Flush()).IsTrue();
         await Assert.That(harness.Events.Count).IsEqualTo(1);
-        await Assert.That(harness.Events[0].Kind).IsEqualTo(WindowEventKind.PointerLeft);
+        await Assert.That(harness.Events[0].Name).IsEqualTo(nameof(IPlatformWindow.PointerLeft));
     }
 
     /// <summary>Verifies a size change from the server resizes the window and the app is told.</summary>
@@ -127,7 +129,7 @@ public sealed class X11WindowEventTests
         harness.Peer.SendConfigure((nint)harness.Window.NativeHandle, ReportedWidth, ReportedHeight);
 
         await Assert.That(harness.Flush()).IsTrue();
-        await Assert.That(harness.Events[0]).IsEqualTo(Reported(WindowEventKind.Resized, ReportedWidth, ReportedHeight, 0, 0));
+        await Assert.That(harness.Events[0]).IsEqualTo(new(nameof(IPlatformWindow.Resized), new SurfaceSize(ReportedWidth, ReportedHeight)));
         await Assert.That(harness.Window.ClientSize.Width).IsEqualTo(ReportedWidth);
         await Assert.That(harness.Window.ClientSize.Height).IsEqualTo(ReportedHeight);
     }
@@ -142,7 +144,7 @@ public sealed class X11WindowEventTests
         harness.Peer.SendPlain((nint)harness.Window.NativeHandle, Expose);
 
         await Assert.That(harness.Flush()).IsTrue();
-        await Assert.That(harness.Events[0]).IsEqualTo(Reported(WindowEventKind.Exposed, 0, 0, 0, 0));
+        await Assert.That(harness.Events[0]).IsEqualTo(new(nameof(IPlatformWindow.Exposed), RxVoid.Default));
     }
 
     /// <summary>Verifies a pointer move reports its place, the buttons held and the modifiers.</summary>
@@ -155,7 +157,7 @@ public sealed class X11WindowEventTests
         harness.Peer.SendInput((nint)harness.Window.NativeHandle, new(Motion, PointerX, PointerY, ControlState | LeftButtonState, 0));
 
         await Assert.That(harness.Flush()).IsTrue();
-        await Assert.That(harness.Events[0]).IsEqualTo(Reported(WindowEventKind.PointerMoved, PointerX, PointerY, (uint)PointerButtons.Left, (uint)KeyModifiers.Control));
+        await Assert.That(harness.Events[0]).IsEqualTo(new(nameof(IPlatformWindow.PointerMoved), new PointerInput(PointerX, PointerY, PointerButtons.Left, KeyModifiers.Control)));
     }
 
     /// <summary>Verifies buttons go down and up, the wheel scrolls once, and extra buttons are left out.</summary>
@@ -174,9 +176,9 @@ public sealed class X11WindowEventTests
 
         await Assert.That(harness.Flush()).IsTrue();
         await Assert.That(harness.Events.Count).IsEqualTo(FourEvents);
-        await Assert.That(harness.Events[0]).IsEqualTo(Reported(WindowEventKind.PointerDown, PointerX, PointerY, (uint)PointerButtons.Left, (uint)KeyModifiers.Control));
-        await Assert.That(harness.Events[1]).IsEqualTo(Reported(WindowEventKind.PointerUp, PointerX, PointerY, (uint)PointerButtons.Left, 0));
-        await Assert.That(harness.Events[KeyAndText]).IsEqualTo(Reported(WindowEventKind.Scrolled, 0, WindowEvent.ScrollNotch, 0, 0));
+        await Assert.That(harness.Events[0]).IsEqualTo(new(nameof(IPlatformWindow.PointerDown), new PointerInput(PointerX, PointerY, PointerButtons.Left, KeyModifiers.Control)));
+        await Assert.That(harness.Events[1]).IsEqualTo(new(nameof(IPlatformWindow.PointerUp), new PointerInput(PointerX, PointerY, PointerButtons.Left, KeyModifiers.None)));
+        await Assert.That(harness.Events[KeyAndText]).IsEqualTo(new(nameof(IPlatformWindow.Scrolled), new ScrollInput(0, 1, KeyModifiers.None)));
     }
 
     /// <summary>Verifies a key that types a letter reports the key and then the text.</summary>
@@ -191,11 +193,10 @@ public sealed class X11WindowEventTests
         harness.Peer.SendInput(target, new(KeyRelease, PointerX, PointerY, 0, LetterCode));
 
         await Assert.That(harness.Flush()).IsTrue();
-        await Assert.That(harness.Events[0].Kind).IsEqualTo(WindowEventKind.KeyDown);
-        await Assert.That(harness.Events[1].Kind).IsEqualTo(WindowEventKind.TextInput);
-        await Assert.That(harness.Events[1].X).IsEqualTo(PointerX);
-        await Assert.That(harness.Events[1].Code).IsNotEqualTo(0U);
-        await Assert.That(harness.Events[KeyAndText].Kind).IsEqualTo(WindowEventKind.KeyUp);
+        await Assert.That(harness.Events[0].Name).IsEqualTo(nameof(IPlatformWindow.KeyDown));
+        await Assert.That(harness.Events[1].Name).IsEqualTo(nameof(IPlatformWindow.TextInput));
+        await Assert.That(harness.Events[1].As<TypedCharacter>().Character.Value).IsNotEqualTo(0);
+        await Assert.That(harness.Events[KeyAndText].Name).IsEqualTo(nameof(IPlatformWindow.KeyUp));
     }
 
     /// <summary>Verifies a shortcut with Control reports the key but types nothing, and a key with no character types nothing either.</summary>
@@ -212,9 +213,9 @@ public sealed class X11WindowEventTests
 
         await Assert.That(harness.Flush()).IsTrue();
         await Assert.That(harness.Events.Count).IsEqualTo(FourEvents);
-        await Assert.That(harness.Events[0].Held).IsEqualTo(KeyModifiers.Control);
-        await Assert.That(harness.Events[1].Kind).IsEqualTo(WindowEventKind.KeyDown);
-        await Assert.That(harness.Events[KeyAndText].Key).IsEqualTo(Key.Enter);
+        await Assert.That(harness.Events[0].As<KeyInput>().Held).IsEqualTo(KeyModifiers.Control);
+        await Assert.That(harness.Events[1].Name).IsEqualTo(nameof(IPlatformWindow.KeyDown));
+        await Assert.That(harness.Events[KeyAndText].As<KeyInput>().Key).IsEqualTo(Key.Enter);
     }
 
     /// <summary>Verifies a key press of no key sent by another program types nothing and leaves the window working.</summary>
@@ -229,15 +230,6 @@ public sealed class X11WindowEventTests
         harness.Peer.SendInput(target, new(KeyPress, PointerX, PointerY, 0, LetterCode));
 
         await Assert.That(harness.Flush()).IsTrue();
-        await Assert.That(harness.Events.Count(static e => e.Kind == WindowEventKind.TextInput)).IsEqualTo(1);
+        await Assert.That(harness.Events.Count(static e => e.Name == nameof(IPlatformWindow.TextInput))).IsEqualTo(1);
     }
-
-    /// <summary>Builds the event a test expects the window to report.</summary>
-    /// <param name="kind">The kind.</param>
-    /// <param name="x">The x value.</param>
-    /// <param name="y">The y value.</param>
-    /// <param name="code">The code.</param>
-    /// <param name="modifiers">The modifiers.</param>
-    /// <returns>The event.</returns>
-    private static WindowEvent Reported(WindowEventKind kind, int x, int y, uint code, uint modifiers) => new(kind, x, y, code, modifiers);
 }

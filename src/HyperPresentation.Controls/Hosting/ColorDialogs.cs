@@ -5,8 +5,8 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Diagnostics;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Disposables;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Hosting;
 
@@ -35,7 +35,7 @@ public static class ColorDialogs
     public static IObservable<uint> ShowDrawn(ElementHost host, string title, uint initial)
     {
         ArgumentNullException.ThrowIfNull(host);
-        return Signal.CreateWithState<uint, DrawnColor>(new(host, title ?? string.Empty, initial), static (shown, observer) => shown.Open(observer));
+        return new CreateSignal<uint, DrawnColor>(new(host, title ?? string.Empty, initial), static (shown, observer) => shown.Open(observer));
     }
 
     /// <summary>What a drawn colour dialog shows; each subscription shows its own dialog and answers once.</summary>

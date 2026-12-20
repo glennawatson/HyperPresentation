@@ -18,19 +18,51 @@ public static class BlockListInput
     /// <summary>How soon a second click on a block counts as a double click.</summary>
     private static readonly TimeSpan DoubleClick = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>Handles an event the canvas offers.</summary>
+    /// <summary>Takes a press inside the view: it makes the block under it current, and a second one soon after chooses it.</summary>
     /// <param name="content">The list.</param>
-    /// <param name="windowEvent">The event.</param>
+    /// <param name="pointer">The pointer.</param>
     /// <param name="view">The part of the canvas the blocks are shown in.</param>
-    /// <returns><see langword="true"/> when the list used the event.</returns>
-    public static bool Handle(BlockListContent content, in WindowEvent windowEvent, in LayoutRect view)
+    /// <returns><see langword="true"/> when the press was a left press in the view.</returns>
+    public static bool PointerDown(BlockListContent content, in PointerInput pointer, in LayoutRect view)
     {
         ArgumentNullException.ThrowIfNull(content);
-        return windowEvent.Kind switch
+        if ((pointer.Buttons & PointerButtons.Left) == 0 || !view.Contains(pointer.X, pointer.Y))
         {
-            WindowEventKind.PointerDown => Press(content, windowEvent, view),
-            WindowEventKind.PointerUp => Release(content),
-            WindowEventKind.KeyDown => Keyed(content, windowEvent),
+            return false;
+        }
+
+        content.Pressed = true;
+        var index = BlockAt(content, view, pointer.Y);
+        if (index >= 0)
+        {
+            Click(content, index);
+        }
+
+        return true;
+    }
+
+    /// <summary>Takes the end of a press this list took.</summary>
+    /// <param name="content">The list.</param>
+    /// <returns><see langword="true"/> when a press was held.</returns>
+    public static bool PointerUp(BlockListContent content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var held = content.Pressed;
+        content.Pressed = false;
+        return held;
+    }
+
+    /// <summary>Takes a key press: the movement keys with nothing held, and Shift with Space to go back a screenful.</summary>
+    /// <param name="content">The list.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the list used the key.</returns>
+    public static bool KeyDown(BlockListContent content, in KeyInput key)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        return key.Held switch
+        {
+            KeyModifiers.None => Navigate(content, key.Key),
+            KeyModifiers.Shift => key.Key == Key.Space && ScreenScroll(content, -1),
             _ => false,
         };
     }
@@ -91,28 +123,6 @@ public static class BlockListInput
         return distance >= content.Flow.Total ? -1 : content.Flow.IndexAt(distance);
     }
 
-    /// <summary>Takes a press inside the view: it makes the block under it current, and a second one soon after chooses it.</summary>
-    /// <param name="content">The list.</param>
-    /// <param name="windowEvent">The press.</param>
-    /// <param name="view">The part of the canvas the blocks are shown in.</param>
-    /// <returns><see langword="true"/> when the press was a left press in the view.</returns>
-    private static bool Press(BlockListContent content, in WindowEvent windowEvent, in LayoutRect view)
-    {
-        if ((windowEvent.Buttons & PointerButtons.Left) == 0 || !view.Contains(windowEvent.X, windowEvent.Y))
-        {
-            return false;
-        }
-
-        content.Pressed = true;
-        var index = BlockAt(content, view, windowEvent.Y);
-        if (index >= 0)
-        {
-            Click(content, index);
-        }
-
-        return true;
-    }
-
     /// <summary>Takes a click on a block.</summary>
     /// <param name="content">The list.</param>
     /// <param name="index">The block.</param>
@@ -129,27 +139,6 @@ public static class BlockListInput
             Choose(content, index);
         }
     }
-
-    /// <summary>Takes the end of a press this list took.</summary>
-    /// <param name="content">The list.</param>
-    /// <returns><see langword="true"/> when a press was held.</returns>
-    private static bool Release(BlockListContent content)
-    {
-        var held = content.Pressed;
-        content.Pressed = false;
-        return held;
-    }
-
-    /// <summary>Takes a key press: the movement keys with nothing held, and Shift with Space to go back a screenful.</summary>
-    /// <param name="content">The list.</param>
-    /// <param name="windowEvent">The key press.</param>
-    /// <returns><see langword="true"/> when the list used the key.</returns>
-    private static bool Keyed(BlockListContent content, in WindowEvent windowEvent) => windowEvent.Held switch
-    {
-        KeyModifiers.None => Navigate(content, windowEvent.Key),
-        KeyModifiers.Shift => windowEvent.Key == Key.Space && ScreenScroll(content, -1),
-        _ => false,
-    };
 
     /// <summary>Scrolls the view by one screenful, as reading screen by screen does, and makes the block at the top of the view current.</summary>
     /// <param name="content">The list.</param>

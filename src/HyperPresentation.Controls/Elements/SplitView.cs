@@ -4,6 +4,7 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -100,7 +101,7 @@ public sealed partial class SplitView : IKeyboardElement, IGenerated, IHorizonta
     internal double KeptSize
     {
         get => _keptSize;
-        set => _keptSize = value;
+        set => SetValue(ref _keptSize, value, nameof(FixedPaneSize));
     }
 
     /// <summary>Gets or sets the room both panes had at the last layout, in units of the display scale.</summary>
@@ -138,9 +139,7 @@ public sealed partial class SplitView : IKeyboardElement, IGenerated, IHorizonta
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
-        _positionChanged.OnCompleted();
-        _positionChanged.Dispose();
-        _fixedPaneSizeChanged.OnCompleted();
-        _fixedPaneSizeChanged.Dispose();
+        _positionChanged.CompleteAndDispose();
+        _fixedPaneSizeChanged.CompleteAndDispose();
     }
 }

@@ -12,9 +12,9 @@ internal static class ElementCancellation
 {
     /// <summary>Ends the press and whatever drag it began.</summary>
     /// <param name="host">The host.</param>
-    /// <param name="cancelled">The <see cref="WindowEventKind.PointerCancelled"/> event, which a canvas's content is given too.</param>
+    /// <param name="pointer">The pointer, which a canvas's content is given too.</param>
     /// <returns><see langword="true"/> when a control was held.</returns>
-    internal static bool Cancel(ElementHost host, in WindowEvent cancelled)
+    internal static bool Cancel(ElementHost host, in PointerInput pointer)
     {
         if (host.Pressed is not { } held)
         {
@@ -47,14 +47,14 @@ internal static class ElementCancellation
             case Canvas canvas:
             {
                 canvas.BarPress = null;
-                _ = canvas.Content?.Handle(cancelled, ElementCanvasScrolling.VisibleBox(canvas));
+                canvas.Content?.PointerCancelled(pointer, ElementCanvasScrolling.VisibleBox(canvas));
                 break;
             }
 
             case SheetView sheets:
             {
                 sheets.Dragging = SheetDrag.None;
-                _ = sheets.Overlay?.Handle(cancelled, default);
+                sheets.Overlay?.PointerCancelled(pointer);
                 break;
             }
 

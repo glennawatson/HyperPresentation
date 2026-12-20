@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -60,7 +61,11 @@ public sealed partial class RangeSlider : IKeyboardElement, IGenerated
     } = DefaultMaximum;
 
     /// <summary>Gets or sets the step the arrow keys move by, and that the ends snap to; 0 or less for none.</summary>
-    public double Step { get; set; } = 1;
+    public double Step
+    {
+        get;
+        set => SetValue(ref field, value);
+    } = 1;
 
     /// <summary>Gets or sets the lower end, kept between the least value and the upper end. Setting it from code signals nothing.</summary>
     public double Lower
@@ -127,7 +132,7 @@ public sealed partial class RangeSlider : IKeyboardElement, IGenerated
         var snapped = Clamp(Step > 0 ? Minimum + (Math.Round((value - Minimum) / Step) * Step) : value);
         if (IsUpperActive)
         {
-            if (SetPaint(ref _upper, Math.Max(snapped, _lower)))
+            if (SetPaint(ref _upper, Math.Max(snapped, _lower), nameof(Upper)))
             {
                 _upperChanged.OnNext(_upper);
             }
@@ -135,7 +140,7 @@ public sealed partial class RangeSlider : IKeyboardElement, IGenerated
             return;
         }
 
-        if (SetPaint(ref _lower, Math.Min(snapped, _upper)))
+        if (SetPaint(ref _lower, Math.Min(snapped, _upper), nameof(Lower)))
         {
             _lowerChanged.OnNext(_lower);
         }
@@ -144,17 +149,15 @@ public sealed partial class RangeSlider : IKeyboardElement, IGenerated
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
-        _lowerChanged.OnCompleted();
-        _lowerChanged.Dispose();
-        _upperChanged.OnCompleted();
-        _upperChanged.Dispose();
+        _lowerChanged.CompleteAndDispose();
+        _upperChanged.CompleteAndDispose();
     }
 
     /// <summary>Keeps both ends within a changed range, the lower first so it never passes the upper.</summary>
     private void KeepInRange()
     {
-        _upper = Clamp(_upper);
-        _lower = Math.Min(Clamp(_lower), _upper);
+        _ = SetValue(ref _upper, Clamp(_upper), nameof(Upper));
+        _ = SetValue(ref _lower, Math.Min(Clamp(_lower), _upper), nameof(Lower));
     }
 
     /// <summary>Gets a value as a share of the range.</summary>

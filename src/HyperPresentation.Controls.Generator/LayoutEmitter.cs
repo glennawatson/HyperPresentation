@@ -398,11 +398,6 @@ internal static class LayoutEmitter
             .AppendLine("        _ = Content;")
             .Append(plan.Bindings.Length > 0 ? "        var onError = global::HyperPresentation.Core.Diagnostics.LogMessages.SignalFailures(logger);\n" : string.Empty)
             .Append("        var bindings = new ").Append(Bag).AppendLine("();");
-        if (plan.Bindings.Length > 0)
-        {
-            _ = code.AppendLine("        var properties = new global::HyperPresentation.Controls.Binding.FollowedProperties();");
-        }
-
         foreach (var statement in plan.Bindings)
         {
             _ = code.Append("        ").AppendLine(statement);

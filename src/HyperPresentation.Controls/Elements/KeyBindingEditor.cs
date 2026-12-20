@@ -38,6 +38,7 @@ public sealed partial class KeyBindingEditor : IGenerated, IComposedControl
 
             field = value;
             Show(value);
+            ElementState.RaisePropertyChanged(this, nameof(Registry));
         }
     }
 

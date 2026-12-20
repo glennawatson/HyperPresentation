@@ -6,6 +6,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Rendering;
+using HyperPresentation.Shared;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
@@ -123,8 +124,7 @@ public sealed class SheetRenderer : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        _forgotten.OnCompleted();
-        _forgotten.Dispose();
+        _forgotten.CompleteAndDispose();
         _preempt.Dispose();
         Neighbours.Dispose();
         Scheduler.Dispose();

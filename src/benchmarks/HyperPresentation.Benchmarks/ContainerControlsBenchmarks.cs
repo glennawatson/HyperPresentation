@@ -2,10 +2,10 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Globalization;
 using BenchmarkDotNet.Attributes;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
+using HyperPresentation.Controls.PropertyEditing;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Tests;
 using HyperPresentation.Controls.Theming;
@@ -52,7 +52,7 @@ public class ContainerControlsBenchmarks
     private const int PropertyKinds = 4;
 
     /// <summary>The wheel's movement for one notch.</summary>
-    private const int Notch = 120;
+    private const int DragStep = 120;
 
     /// <summary>The CPU backend.</summary>
     private CpuRenderBackend _cpu = null!;
@@ -134,8 +134,8 @@ public class ContainerControlsBenchmarks
     public bool TileKeys()
     {
         _host.Focus(_tiles);
-        var next = ElementInput.Handle(_host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Right, 0));
-        var back = ElementInput.Handle(_host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Left, 0));
+        var next = ElementInput.KeyDown(_host, new(Key.Right, KeyModifiers.None));
+        var back = ElementInput.KeyDown(_host, new(Key.Left, KeyModifiers.None));
         return next && back;
     }
 
@@ -147,9 +147,9 @@ public class ContainerControlsBenchmarks
         var bounds = _scroll.Bounds;
         var x = (int)(bounds.X + (bounds.Width / (1 + 1)));
         var y = (int)(bounds.Y + (bounds.Height / (1 + 1)));
-        _ = ElementInput.Handle(_host, new(WindowEventKind.PointerMoved, x, y, 0, 0));
-        var down = ElementInput.Handle(_host, new(WindowEventKind.Scrolled, 0, -Notch, 0, 0));
-        var up = ElementInput.Handle(_host, new(WindowEventKind.Scrolled, 0, Notch, 0, 0));
+        _ = ElementInput.PointerMoved(_host, new(x, y, PointerButtons.None, KeyModifiers.None));
+        var down = ElementInput.Scrolled(_host, new(0, -1, KeyModifiers.None));
+        var up = ElementInput.Scrolled(_host, new(0, 1, KeyModifiers.None));
         return down && up;
     }
 
@@ -161,10 +161,10 @@ public class ContainerControlsBenchmarks
         var bounds = _scroll.Bounds;
         var x = (int)bounds.Right - 1 - 1;
         var y = (int)bounds.Y + 1 + 1;
-        var taken = Pointer(WindowEventKind.PointerDown, x, y);
-        var down = Pointer(WindowEventKind.PointerMoved, x, y + Notch);
-        var back = Pointer(WindowEventKind.PointerMoved, x, y);
-        return taken && down && back && Pointer(WindowEventKind.PointerUp, x, y);
+        var taken = ElementInput.PointerDown(_host, Left(x, y));
+        var down = ElementInput.PointerMoved(_host, Left(x, y + DragStep));
+        var back = ElementInput.PointerMoved(_host, Left(x, y));
+        return taken && down && back && ElementInput.PointerUp(_host, Left(x, y));
     }
 
     /// <summary>Builds the dock panel: a menu bar, tool bar and status bar docked to its edges, a navigation view on the left and the rest in the room left.</summary>
@@ -258,22 +258,21 @@ public class ContainerControlsBenchmarks
         for (var i = 0; i < Properties; i++)
         {
             var name = $"Setting {i}";
-            items[i] = (PropertyKind)(i % PropertyKinds) switch
+            items[i] = (i % PropertyKinds) switch
             {
-                PropertyKind.Text => new("Reading", name, PropertyKind.Text, "Calm", [], false),
-                PropertyKind.Number => new("Reading", name, PropertyKind.Number, i.ToString(CultureInfo.InvariantCulture), [], false),
-                PropertyKind.Toggle => new("Comfort", name, PropertyKind.Toggle, "true", [], false),
-                _ => new("Comfort", name, PropertyKind.Choice, "Soft", ["Soft", "Sharp"], false),
+                0 => new PropertyItem<string>(name, static () => "Calm", static _ => { }, PropertyEditors.Text) { Category = "Reading" },
+                1 => new PropertyItem<int>(name, static () => 1, static _ => { }, new NumberPropertyEditor<int>()) { Category = "Reading" },
+                1 + 1 => new PropertyItem<bool>(name, static () => true, static _ => { }, PropertyEditors.Toggle) { Category = "Comfort" },
+                _ => new PropertyItem<int>(name, static () => 0, static _ => { }, PropertyEditors.Choice<int>(new("Soft", 0), new("Sharp", 1))) { Category = "Comfort" },
             };
         }
 
         return items;
     }
 
-    /// <summary>Sends the window a pointer event with the left button.</summary>
-    /// <param name="kind">The event.</param>
+    /// <summary>Makes a pointer with the left button.</summary>
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
-    /// <returns>Whether the window used it.</returns>
-    private bool Pointer(WindowEventKind kind, int x, int y) => ElementInput.Handle(_host, new(kind, x, y, (uint)PointerButtons.Left, 0));
+    /// <returns>The pointer.</returns>
+    private static PointerInput Left(int x, int y) => new(x, y, PointerButtons.Left, KeyModifiers.None);
 }

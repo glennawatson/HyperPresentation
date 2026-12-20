@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using HyperPresentation.Core.Layout;
 
@@ -11,11 +12,19 @@ namespace HyperPresentation.Controls.Elements;
 /// One control in a window's element tree. An element holds only state: what it shows and whether it can be used. Measuring,
 /// placing, drawing and input live in <see cref="ElementLayout"/>, <see cref="ElementPainter"/> and <see cref="ElementInput"/>.
 /// Setting a property asks the window for a new frame, and for new layout when the change can move things. Disposing an element
-/// completes its change signals, and a panel disposes its children. List <see cref="IGenerated"/> on a partial class
+/// completes its change signals, and a panel disposes its children. <see cref="INotifyPropertyChanged.PropertyChanged"/> names every
+/// setting that changes, whoever changed it; <see cref="Parent"/> and <see cref="Bounds"/> are results of layout, and report nothing. List <see cref="IGenerated"/> on a partial class
 /// to have the build write these members, or implement them over an <see cref="ElementState"/> with <see cref="ElementChanges"/>.
 /// </summary>
-public interface IElement : IDisposable
+public interface IElement : INotifyPropertyChanged, IDisposable
 {
+    /// <inheritdoc/>
+    event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
+    {
+        add => ElementState.PropertyChanged += value;
+        remove => ElementState.PropertyChanged -= value;
+    }
+
     /// <summary>Gets the element's name, by which code finds it.</summary>
     string Name { get; init; }
 
@@ -48,21 +57,21 @@ public interface IElement : IDisposable
     double Opacity
     {
         get => ElementState.Opacity;
-        set => ElementState.Opacity = ElementChanges.Paint(this, ElementState.Opacity, ElementChanges.Share(value));
+        set => ElementChanges.Paint(this, ElementState.Opacity, ElementChanges.Share(value), static (e, v) => e.ElementState.Opacity = v);
     }
 
     /// <summary>Gets or sets how far right of its place the element is drawn and used, in device pixels; what is around it stays put.</summary>
     double OffsetX
     {
         get => ElementState.OffsetX;
-        set => ElementState.OffsetX = ElementChanges.Layout(this, ElementState.OffsetX, double.IsFinite(value) ? value : 0);
+        set => ElementChanges.Layout(this, ElementState.OffsetX, double.IsFinite(value) ? value : 0, static (e, v) => e.ElementState.OffsetX = v);
     }
 
     /// <summary>Gets or sets how far below its place the element is drawn and used, in device pixels; what is around it stays put.</summary>
     double OffsetY
     {
         get => ElementState.OffsetY;
-        set => ElementState.OffsetY = ElementChanges.Layout(this, ElementState.OffsetY, double.IsFinite(value) ? value : 0);
+        set => ElementChanges.Layout(this, ElementState.OffsetY, double.IsFinite(value) ? value : 0, static (e, v) => e.ElementState.OffsetY = v);
     }
 
     /// <summary>Gets or sets the tip shown when the pointer rests on the element; empty for none.</summary>
@@ -72,21 +81,21 @@ public interface IElement : IDisposable
     string AccessibleName
     {
         get => ElementState.Hints.Name;
-        set => ElementState.Hints = ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { Name = ElementChanges.OrEmpty(value) });
+        set => ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { Name = ElementChanges.OrEmpty(value) }, static (e, v) => e.ElementState.Hints = v);
     }
 
     /// <summary>Gets or sets what the element is or holds, spoken after its name; empty to use its tool tip.</summary>
     string AccessibleDescription
     {
         get => ElementState.Hints.Description;
-        set => ElementState.Hints = ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { Description = ElementChanges.OrEmpty(value) });
+        set => ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { Description = ElementChanges.OrEmpty(value) }, static (e, v) => e.ElementState.Hints = v);
     }
 
     /// <summary>Gets or sets what happens when the element is used, spoken last; empty for none.</summary>
     string AccessibleHint
     {
         get => ElementState.Hints.Hint;
-        set => ElementState.Hints = ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { Hint = ElementChanges.OrEmpty(value) });
+        set => ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { Hint = ElementChanges.OrEmpty(value) }, static (e, v) => e.ElementState.Hints = v);
     }
 
     /// <summary>Gets or sets the heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind.</summary>
@@ -94,17 +103,18 @@ public interface IElement : IDisposable
     int AccessibleHeadingLevel
     {
         get => ElementState.Hints.HeadingLevel;
-        set => ElementState.Hints = ElementChanges.Paint(
+        set => ElementChanges.Paint(
             this,
             ElementState.Hints,
-            ElementState.Hints with { HeadingLevel = Math.Clamp(value, 0, AccessibleHints.DeepestHeading) });
+            ElementState.Hints with { HeadingLevel = Math.Clamp(value, 0, AccessibleHints.DeepestHeading) },
+            static (e, v) => e.ElementState.Hints = v);
     }
 
     /// <summary>Gets or sets the part of the window a panel holds, which a screen reader user can jump to.</summary>
     AccessibleLandmark AccessibleLandmark
     {
         get => ElementState.Hints.Landmark;
-        set => ElementState.Hints = ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { Landmark = value });
+        set => ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { Landmark = value }, static (e, v) => e.ElementState.Hints = v);
     }
 
     /// <summary>
@@ -114,14 +124,14 @@ public interface IElement : IDisposable
     bool IsDecorative
     {
         get => ElementState.Hints.IsDecorative;
-        set => ElementState.Hints = ElementChanges.Layout(this, ElementState.Hints, ElementState.Hints with { IsDecorative = value });
+        set => ElementChanges.Layout(this, ElementState.Hints, ElementState.Hints with { IsDecorative = value }, static (e, v) => e.ElementState.Hints = v);
     }
 
     /// <summary>Gets or sets a value indicating whether screen readers speak new words in the element as they appear, as they do for a status bar.</summary>
     bool AnnouncesChanges
     {
         get => ElementState.Hints.AnnouncesChanges;
-        set => ElementState.Hints = ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { AnnouncesChanges = value });
+        set => ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { AnnouncesChanges = value }, static (e, v) => e.ElementState.Hints = v);
     }
 
     /// <summary>
@@ -131,7 +141,7 @@ public interface IElement : IDisposable
     string Style
     {
         get => ElementState.Style;
-        set => ElementState.Style = ElementChanges.Paint(this, ElementState.Style, ElementChanges.OrEmpty(value));
+        set => ElementChanges.Paint(this, ElementState.Style, ElementChanges.OrEmpty(value), static (e, v) => e.ElementState.Style = v);
     }
 
     /// <summary>

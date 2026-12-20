@@ -4,7 +4,6 @@
 
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -262,5 +261,5 @@ public sealed class RowContextTests
     /// <param name="y">The point's y.</param>
     /// <returns><see langword="true"/> when the press was used.</returns>
     private static bool RightPress(ElementDriver driver, double x, double y) =>
-        driver.Send(WindowEventKind.PointerDown, (int)x, (int)y, (uint)PointerButtons.Right, KeyModifiers.None);
+        ElementInput.PointerDown(driver.Host, new((int)x, (int)y, PointerButtons.Right, KeyModifiers.None));
 }

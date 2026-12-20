@@ -48,6 +48,52 @@ public sealed class GuideExamplesTests
         }
         """;
 
+    /// <summary>What the first example of the window events guide opens, for the examples after it.</summary>
+    private const string WindowUsings = "global using HyperPresentation.Windowing.Windows; global using ReactiveUI.Primitives;";
+
+    /// <summary>What the guides about properties leave to the reader.</summary>
+    private const string PropertyParts = """
+        global using System.ComponentModel;
+        global using System.ComponentModel.DataAnnotations;
+        global using HyperPresentation.Controls.Elements;
+        global using HyperPresentation.Controls.PropertyEditing;
+        global using ReactiveUI.Primitives;
+        global using Guide;
+        global using Reader;
+
+        namespace Reader { }
+
+        namespace Guide
+        {
+            public sealed record Colour(string Name);
+
+            public sealed class Player { public double Level { get; set; } }
+
+            public sealed class Device
+            {
+                public string Name { get; set; } = string.Empty;
+
+                public int Port { get; set; }
+            }
+
+            public sealed class ColourEditor : IPropertyEditor<Colour>
+            {
+                public IElement Create(PropertySlot<Colour> slot) => new Label();
+            }
+
+            internal class PropertyPieces
+            {
+                protected static readonly Slider volume = new();
+
+                protected static readonly Player player = new();
+
+                protected static readonly PropertyGrid grid = new();
+
+                protected static readonly object settings = new();
+            }
+        }
+        """;
+
     /// <summary>The method another generator writes, which draws a layout's icons from files these tests do not have.</summary>
     private const string BakedIcons = "BakedIcons()";
 
@@ -97,6 +143,96 @@ public sealed class GuideExamplesTests
         await Assert.That(outcome.Errors.Where(static error => !error.Contains(BakedIcons, StringComparison.Ordinal))).IsEmpty();
     }
 
+    /// <summary>Verifies the examples of the window events guide build, with the methods they leave to the reader.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WindowEventExamples_Build()
+    {
+        var lines = await File.ReadAllLinesAsync(Repository.Find(Path.Combine("docs", "window-events.md")));
+        List<string> sources = [Setting, WindowUsings];
+        foreach (var block in Blocks(lines, CodeFence))
+        {
+            sources.Add(WindowMethod(sources.Count, block));
+        }
+
+        var outcome = await GeneratorRun.RunFiles([], new([]), [.. sources]);
+
+        await Assert.That(outcome.Errors).IsEmpty();
+    }
+
+    /// <summary>Verifies the examples of the guides about properties build, with what they leave to the reader.</summary>
+    /// <param name="guide">The guide's file.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("property-changes.md")]
+    [Arguments("property-grid.md")]
+    public async Task PropertyExamples_Build(string guide)
+    {
+        var lines = await File.ReadAllLinesAsync(Repository.Find(Path.Combine("docs", guide)));
+        List<string> sources = [Setting, PropertyParts];
+        foreach (var block in Blocks(lines, CodeFence))
+        {
+            sources.Add(block.Contains("namespace ", StringComparison.Ordinal) ? block : PropertyPiece(sources.Count, block));
+        }
+
+        var outcome = await GeneratorRun.RunFiles([], new([]), [.. sources]);
+
+        await Assert.That(outcome.Errors).IsEmpty();
+    }
+
+    /// <summary>Puts a piece of a guide about properties in a class: a member as it is, and statements in a method.</summary>
+    /// <param name="number">The place of the piece in its page.</param>
+    /// <param name="block">The piece.</param>
+    /// <returns>The source.</returns>
+    private static string PropertyPiece(int number, string block)
+    {
+        var lines = block.Split('\n');
+        var code = string.Join('\n', lines.Where(static line => !IsDirective(line)));
+        var members = code.StartsWith('[') ? code : $"public static void Run() {{ {code} }}";
+        return $$"""
+            {{string.Join('\n', lines.Where(IsDirective))}}
+
+            internal sealed class Piece{{number}} : Guide.PropertyPieces
+            {
+            {{members}}
+            }
+            """;
+    }
+
+    /// <summary>Gets whether a line brings in a namespace.</summary>
+    /// <param name="line">The line.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool IsDirective(string line) => line.StartsWith("using ", StringComparison.Ordinal) && !line.StartsWith("using var", StringComparison.Ordinal);
+
+    /// <summary>Puts a piece of the window events guide in a method, with its using directives above.</summary>
+    /// <param name="number">The place of the piece in its page.</param>
+    /// <param name="block">The piece.</param>
+    /// <returns>The source.</returns>
+    private static string WindowMethod(int number, string block)
+    {
+        var start = Math.Max(block.IndexOf("using var", StringComparison.Ordinal), 0);
+        return $$"""
+            using HyperPresentation.Controls.Hosting;
+            using HyperPresentation.Windowing.Rendering;
+            {{block[..start]}}
+            namespace Guide;
+
+            internal sealed record Document{{number}}(bool HasChanges);
+
+            internal static class WindowPiece{{number}}
+            {
+                internal static void Run(IPlatformWindow window, UiWindow ui, HyperPresentation.Controls.Elements.ElementHost host, Document{{number}} document)
+                {
+            {{block[start..]}}
+                }
+
+                private static void Draw(IPlatformWindow window) { }
+
+                private static void Arrange(SurfaceSize size) { }
+            }
+            """;
+    }
+
     /// <summary>Puts a piece of a method in a method that has what the guides name.</summary>
     /// <param name="number">The place of the piece in its page.</param>
     /// <param name="model">The type of the view model.</param>
@@ -104,6 +240,7 @@ public sealed class GuideExamplesTests
     /// <returns>The source.</returns>
     private static string Method(int number, string model, string block) =>
         $$"""
+        using HyperCodecs.Imaging;
         using HyperPresentation.Controls.Binding;
         using HyperPresentation.Controls.Elements;
         using HyperPresentation.Controls.Hosting;

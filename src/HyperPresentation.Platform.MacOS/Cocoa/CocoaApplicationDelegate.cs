@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using HyperPresentation.Rendering.Metal.ObjectiveC;
-using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
@@ -38,19 +38,24 @@ internal sealed class CocoaApplicationDelegate
 
     /// <summary>Initializes a new instance of the <see cref="CocoaApplicationDelegate"/> class.</summary>
     /// <param name="application">The application object.</param>
+    /// <param name="opened">Keeps and publishes what the system asks the app to open, for the rest of the process.</param>
     /// <exception cref="InvalidOperationException">The runtime made no object.</exception>
-    private CocoaApplicationDelegate(ObjectiveCObject application)
+    private CocoaApplicationDelegate(ObjectiveCObject application, ISignal<string[]> opened)
     {
+        Opened = opened;
         _termination = new(reply => ObjectiveCMessages.SendVoid(application, CocoaSelectors.ReplyToApplicationShouldTerminate, reply));
         var made = ObjectiveCMessages.Send(ObjectiveCMessages.Send(ApplicationDelegateClass.ClassOf().Class.AsObject, CocoaSelectors.Alloc), CocoaSelectors.Init);
         _object = ObjectiveCReference.Adopt(new ObjectiveCRuntimeHolds(), made.ToPointer()) ?? throw new InvalidOperationException("The application delegate class made no object.");
     }
 
+    /// <summary>
+    /// Gets the files and links the system asked the app to open, each batch as the paths of files and the text of links. They can arrive
+    /// before the app listens, so a subscriber is given those that came earlier.
+    /// </summary>
+    public ISignal<string[]> Opened { get; }
+
     /// <summary>Gets the name of the delegate class.</summary>
     internal static ReadOnlySpan<byte> ClassName => "HyperPresentationApplicationDelegate"u8;
-
-    /// <summary>Gets the files and links the system asked the app to open, each batch as the paths of files and the text of links.</summary>
-    internal CocoaOpenedItems Opened { get; } = new();
 
     /// <summary>Gets the number of open windows.</summary>
     internal int WindowCount => _windows.Count;
@@ -75,7 +80,7 @@ internal sealed class CocoaApplicationDelegate
             return OwnerOf(current);
         }
 
-        var made = new CocoaApplicationDelegate(application);
+        var made = new CocoaApplicationDelegate(application, new ReplaySignal<string[]>());
         ApplicationDelegateClass.ClassOf().Owner.Attach(made._object.Object, made);
         ObjectiveCMessages.SendVoid(application, CocoaSelectors.SetDelegate, made._object.Object);
         return made;
@@ -118,7 +123,7 @@ internal sealed class CocoaApplicationDelegate
     /// <returns>The reply for AppKit: cancel, now or later.</returns>
     internal nuint ShouldTerminate()
     {
-        var refused = _monitors.Count > 0 && _monitors[0].Raise(SystemNoticeKind.SessionEnding).Cancel;
+        var refused = _monitors.Count > 0 && _monitors[0].EndSession().Cancel;
         if (!refused)
         {
             foreach (var window in _windows.ToArray())
@@ -144,6 +149,9 @@ internal sealed class CocoaApplicationDelegate
             items[i] = ApplicationDelegateClass.ItemOf(ObjectiveCMessages.Send(urls, CocoaSelectors.ObjectAtIndex, (nuint)i));
         }
 
-        Opened.Add(items);
+        if (items.Length > 0)
+        {
+            Opened.OnNext(items);
+        }
     }
 }

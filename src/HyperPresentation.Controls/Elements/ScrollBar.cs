@@ -4,6 +4,8 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -36,7 +38,7 @@ public sealed partial class ScrollBar : IGenerated
         {
             if (SetPaint(ref field, double.IsFinite(value) ? Math.Max(0, value) : 0))
             {
-                _value = Clamp(_value);
+                _ = SetValue(ref _value, Clamp(_value), nameof(Value));
             }
         }
     } = DefaultMaximum;
@@ -50,7 +52,7 @@ public sealed partial class ScrollBar : IGenerated
         {
             if (SetPaint(ref field, double.IsFinite(value) ? Math.Max(0, value) : 0))
             {
-                _value = Clamp(_value);
+                _ = SetValue(ref _value, Clamp(_value), nameof(Value));
             }
         }
     }
@@ -60,7 +62,7 @@ public sealed partial class ScrollBar : IGenerated
     public double Step
     {
         get;
-        set => field = double.IsFinite(value) && value > 0 ? value : 1;
+        set => SetValue(ref field, double.IsFinite(value) && value > 0 ? value : 1);
     } = 1;
 
     /// <summary>Gets or sets where the view starts, kept from 0 to <see cref="Maximum"/> less <see cref="ViewportSize"/>. Setting it from code signals nothing.</summary>
@@ -101,7 +103,7 @@ public sealed partial class ScrollBar : IGenerated
     /// <param name="value">Where the view starts, kept within the bar.</param>
     public void Change(double value)
     {
-        if (!IsEnabled || !SetPaint(ref _value, Clamp(value)))
+        if (!IsEnabled || !SetPaint(ref _value, Clamp(value), nameof(Value)))
         {
             return;
         }
@@ -110,11 +112,8 @@ public sealed partial class ScrollBar : IGenerated
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _valueChanged.OnCompleted();
-        _valueChanged.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _valueChanged.CompleteAndDispose();
 
     /// <summary>Keeps a start within the bar.</summary>
     /// <param name="value">The start.</param>

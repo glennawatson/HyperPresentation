@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -57,10 +58,18 @@ public sealed partial class MenuItem : IGenerated, IPanel
     /// control with the keyboard, a popup and a dialog did not use the key, so a text field keeps Delete. Letters and digits need Control or Alt.
     /// A text input keeps the Control keys it edits with, such as Control+C and Control+Left. An item that is disabled does not use the key.
     /// </summary>
-    public Key ShortcutKey { get; set; }
+    public Key ShortcutKey
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets the modifiers held with <see cref="ShortcutKey"/>. Control is Command on macOS.</summary>
-    public KeyModifiers ShortcutModifiers { get; set; }
+    public KeyModifiers ShortcutModifiers
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>
     /// Gets or sets the id of the key binding action the item stands for, or empty for none. The item's shortcut is then the action's
@@ -203,12 +212,9 @@ public sealed partial class MenuItem : IGenerated, IPanel
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
-        _clicked.OnCompleted();
-        _clicked.Dispose();
-        _checkedChanged.OnCompleted();
-        _checkedChanged.Dispose();
-        _itemClicked.OnCompleted();
-        _itemClicked.Dispose();
+        _clicked.CompleteAndDispose();
+        _checkedChanged.CompleteAndDispose();
+        _itemClicked.CompleteAndDispose();
     }
 
     /// <summary>Ticks the item and clears the others of its set in its menu, signalling each change.</summary>

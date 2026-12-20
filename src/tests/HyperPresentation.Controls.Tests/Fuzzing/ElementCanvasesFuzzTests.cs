@@ -6,7 +6,6 @@ using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -25,14 +24,26 @@ public sealed class ElementCanvasesFuzzTests
     /// <summary>Gets any state of a control.</summary>
     private static Gen<ControlState> States { get; } = Gen.Int.Select(static bits => (ControlState)bits);
 
-    /// <summary>Gets an event with a place inside, outside or near the window.</summary>
-    private static Gen<WindowEvent> Events { get; } = Gen.Select(
-        Gen.Enum<WindowEventKind>(),
-        Gen.Int[-MostSide, MostSide << 1],
-        Gen.Int[-MostSide, MostSide << 1],
-        FuzzValues.Int,
-        FuzzInputs.Modifiers,
-        static (kind, x, y, code, held) => new WindowEvent(kind, x, y, (uint)code, (uint)held));
+    /// <summary>Gets a place inside, outside or near the window.</summary>
+    private static Gen<int> Places { get; } = Gen.Int[-MostSide, MostSide << 1];
+
+    /// <summary>Gets an input with a place inside, outside or near the window.</summary>
+    private static Gen<InputStep<ElementHost>> Events { get; } = Gen.OneOf(
+        InputSteps.Key<ElementHost>(nameof(ElementCanvases.KeyDown), static (host, key) => ElementCanvases.KeyDown(host, in key)),
+        InputSteps.Key<ElementHost>(nameof(ElementCanvases.KeyUp), static (host, key) => ElementCanvases.KeyUp(host, in key)),
+        InputSteps.Text<ElementHost>(nameof(ElementCanvases.TextInput), static (host, typed) => ElementCanvases.TextInput(host, in typed)),
+        InputSteps.Scroll<ElementHost>(nameof(ElementCanvases.Scrolled), static (host, scroll) => ElementCanvases.Scrolled(host, in scroll)),
+        InputSteps.Pointer<ElementHost>(nameof(ElementCanvases.PointerDown), Places, Places, static (host, pointer) => ElementCanvases.PointerDown(host, in pointer)),
+        InputSteps.Pointer<ElementHost>(nameof(ElementCanvases.PointerUp), Places, Places, static (host, pointer) => ElementCanvases.PointerUp(host, in pointer)),
+        InputSteps.Pointer<ElementHost>(
+            nameof(ElementCanvases.PointerMoved),
+            Places,
+            Places,
+            static (host, pointer) =>
+            {
+                ElementCanvases.PointerMoved(host, in pointer);
+                return false;
+            }));
 
     /// <summary>Verifies content is painted once inside the canvas and the window when there is room, and that the host animates exactly when content that animates was painted.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -83,10 +94,10 @@ public sealed class ElementCanvasesFuzzTests
                 using var canvas = new Canvas { Content = content, IsEnabled = enabled, IsFocusable = focusable };
                 using var driver = new ElementDriver(canvas, MostSide, MostSide);
                 driver.Host.Focused = canvas;
-                foreach (var windowEvent in events)
+                foreach (var step in events)
                 {
                     var before = content.Handled;
-                    var taken = ElementCanvases.Offer(driver.Host, windowEvent);
+                    var taken = step.Send(driver.Host);
                     var given = content.Handled - before;
                     if (given > 1 || (!enabled && (given != 0 || taken)) || (!takes && taken))
                     {

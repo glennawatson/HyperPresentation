@@ -64,20 +64,33 @@ public static class ElementMediaBars
         SliderPainter.Draw(pass, frame.Look, frame.Bounds, bar.Fraction, state);
     }
 
-    /// <summary>Lets a seek bar take an event: a press or drag seeks to the pointer, and keys play, pause and seek.</summary>
+    /// <summary>Seeks to a press on the bar.</summary>
     /// <param name="bar">The media bar.</param>
     /// <param name="look">The look of the last frame, or <see langword="null"/> before the first.</param>
-    /// <param name="windowEvent">The event.</param>
+    /// <param name="pointer">The pointer.</param>
     /// <param name="bounds">The seek bar's box.</param>
-    /// <returns><see langword="true"/> when the bar used the event.</returns>
-    public static bool Handle(MediaBar bar, ControlLook? look, in WindowEvent windowEvent, in LayoutRect bounds) => windowEvent.Kind switch
+    /// <returns><see langword="true"/> when the bar used the press.</returns>
+    public static bool PointerDown(MediaBar bar, ControlLook? look, in PointerInput pointer, in LayoutRect bounds) =>
+        (pointer.Buttons & PointerButtons.Left) != 0 && Press(bar, look, pointer.X, bounds);
+
+    /// <summary>Follows the pointer while the bar is held.</summary>
+    /// <param name="bar">The media bar.</param>
+    /// <param name="look">The look of the last frame, or <see langword="null"/> before the first.</param>
+    /// <param name="pointer">The pointer.</param>
+    /// <param name="bounds">The seek bar's box.</param>
+    /// <returns><see langword="true"/> when the bar followed the pointer.</returns>
+    public static bool PointerMoved(MediaBar bar, ControlLook? look, in PointerInput pointer, in LayoutRect bounds) =>
+        bar.IsSeeking && look is not null && Drag(bar, look, pointer, bounds);
+
+    /// <summary>Lets go of the bar when the button comes up.</summary>
+    /// <param name="bar">The media bar.</param>
+    /// <returns><see langword="true"/> when the bar was held.</returns>
+    public static bool PointerUp(MediaBar bar)
     {
-        WindowEventKind.KeyDown => Key(bar, windowEvent.Key),
-        WindowEventKind.PointerDown => (windowEvent.Buttons & PointerButtons.Left) != 0 && Press(bar, look, windowEvent.X, bounds),
-        WindowEventKind.PointerMoved => bar.IsSeeking && look is not null && Drag(bar, look, windowEvent, bounds),
-        WindowEventKind.PointerUp => Release(bar),
-        _ => false,
-    };
+        var held = bar.IsSeeking;
+        bar.IsSeeking = false;
+        return held;
+    }
 
     /// <summary>Lets a media bar use a key: Space plays or pauses; Left and Right seek by the step, Home and End go to the ends.</summary>
     /// <param name="bar">The media bar.</param>
@@ -134,28 +147,18 @@ public static class ElementMediaBars
     /// <summary>Follows the pointer while the bar is held, and lets go when the button is no longer down.</summary>
     /// <param name="bar">The media bar.</param>
     /// <param name="look">The look of the last frame.</param>
-    /// <param name="windowEvent">The pointer's move.</param>
+    /// <param name="pointer">The pointer.</param>
     /// <param name="bounds">The seek bar's box.</param>
     /// <returns><see langword="true"/> when the bar followed the pointer.</returns>
-    private static bool Drag(MediaBar bar, ControlLook look, in WindowEvent windowEvent, in LayoutRect bounds)
+    private static bool Drag(MediaBar bar, ControlLook look, in PointerInput pointer, in LayoutRect bounds)
     {
-        if ((windowEvent.Buttons & PointerButtons.Left) == 0)
+        if ((pointer.Buttons & PointerButtons.Left) == 0)
         {
             bar.IsSeeking = false;
             return false;
         }
 
-        bar.Seek(MediaTimes.Scale(bar.Duration, SliderPainter.FractionAt(look, bounds, windowEvent.X)));
+        bar.Seek(MediaTimes.Scale(bar.Duration, SliderPainter.FractionAt(look, bounds, pointer.X)));
         return true;
-    }
-
-    /// <summary>Lets go of the bar when the button comes up.</summary>
-    /// <param name="bar">The media bar.</param>
-    /// <returns><see langword="true"/> when the bar was held.</returns>
-    private static bool Release(MediaBar bar)
-    {
-        var held = bar.IsSeeking;
-        bar.IsSeeking = false;
-        return held;
     }
 }

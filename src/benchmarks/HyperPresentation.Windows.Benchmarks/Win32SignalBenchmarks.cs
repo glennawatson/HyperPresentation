@@ -40,8 +40,8 @@ public class Win32SignalBenchmarks
     public void Setup()
     {
         _window = new(RenderBackendPreference.Cpu, new NoAccessibility());
-        _ = _window.Events.SubscribeSafe(_ => _heard++);
-        _ = _window.SystemMonitor.Notices.SubscribeSafe(_ => _heard++);
+        _ = _window.Resized.SubscribeSafe(_ => _heard++);
+        _ = _window.SystemMonitor.Resumed.SubscribeSafe(_ => _heard++);
         _handle = (nint)_window.NativeHandle;
     }
 

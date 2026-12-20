@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.HostInput;
 
@@ -115,11 +114,11 @@ public sealed class SheetViewTests
         var layout = view.Layout;
         layout.Within(new(layout.BoundsOf(Tenth).X + 1, 0, 1, Side), out var first, out var last);
 
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerMoved, Side >> 1, Side >> 1, 0, 0));
-        _ = ElementInput.Handle(host, new(WindowEventKind.Scrolled, 0, -WindowEvent.ScrollNotch, 0, 0));
+        _ = ElementInput.PointerMoved(host, new(Side >> 1, Side >> 1, PointerButtons.None, KeyModifiers.None));
+        _ = ElementInput.Scrolled(host, new(0, -1, KeyModifiers.None));
         var across = ElementSheets.PlaceOf(view, 0).Bounds.X;
         host.Focus(view);
-        _ = ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Right, 0));
+        _ = ElementInput.KeyDown(host, new(Key.Right, KeyModifiers.None));
 
         await Assert.That(first).IsEqualTo(Tenth);
         await Assert.That(last).IsEqualTo(Tenth);
@@ -140,15 +139,15 @@ public sealed class SheetViewTests
         using var watch = view.CurrentSheetChanged.SubscribeSafe(reached.Add);
         Paint(frame, host);
 
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerMoved, Side >> 1, Side >> 1, 0, 0));
+        _ = ElementInput.PointerMoved(host, new(Side >> 1, Side >> 1, PointerButtons.None, KeyModifiers.None));
         for (var i = 0; i < Turns; i++)
         {
-            _ = ElementInput.Handle(host, new(WindowEventKind.Scrolled, 0, -WindowEvent.ScrollNotch, 0, 0));
+            _ = ElementInput.Scrolled(host, new(0, -1, KeyModifiers.None));
         }
 
         var scrolled = view.CurrentSheet;
         host.Focus(view);
-        _ = ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.End, 0));
+        _ = ElementInput.KeyDown(host, new(Key.End, KeyModifiers.None));
 
         await Assert.That(scrolled).IsGreaterThan(0);
         await Assert.That(view.CurrentSheet).IsEqualTo(ManySheets - 1);
@@ -170,10 +169,10 @@ public sealed class SheetViewTests
         using var watch = view.ZoomChanged.SubscribeSafe(zooms.Add);
         const int X = 250;
         const int Y = 300;
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerMoved, X, Y, 0, 0));
+        _ = ElementInput.PointerMoved(host, new(X, Y, PointerButtons.None, KeyModifiers.None));
         var before = ElementSheets.PointAt(view, X, Y);
 
-        _ = ElementInput.Handle(host, new(WindowEventKind.Scrolled, 0, WindowEvent.ScrollNotch * Notches, 0, (uint)KeyModifiers.Control));
+        _ = ElementInput.Scrolled(host, new(0, Notches, KeyModifiers.Control));
         var after = ElementSheets.PointAt(view, X, Y);
 
         await Assert.That(view.Zoom).IsGreaterThan(ThreeNotches);
@@ -194,9 +193,9 @@ public sealed class SheetViewTests
         var time = new SteppedTime();
         host.Time = time;
         Paint(frame, host);
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerMoved, Side >> 1, Side >> 1, 0, 0));
+        _ = ElementInput.PointerMoved(host, new(Side >> 1, Side >> 1, PointerButtons.None, KeyModifiers.None));
 
-        _ = ElementInput.Handle(host, new(WindowEventKind.Scrolled, 0, WindowEvent.ScrollNotch, 0, (uint)KeyModifiers.Control));
+        _ = ElementInput.Scrolled(host, new(0, 1, KeyModifiers.Control));
         time.Advance(EaseStep);
         Paint(frame, host);
         var easing = view.Zoom;

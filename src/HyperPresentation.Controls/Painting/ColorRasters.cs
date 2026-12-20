@@ -4,8 +4,8 @@
 
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using HyperCodecs.Imaging;
 using HyperPresentation.Controls.Elements;
-using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Rendering;
 
 namespace HyperPresentation.Controls.Painting;

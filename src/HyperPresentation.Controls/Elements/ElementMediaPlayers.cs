@@ -62,24 +62,24 @@ public static class ElementMediaPlayers
         }
     }
 
-    /// <summary>Lets the picture area take an event: a press plays or pauses, and keys play, seek, change the volume and take the window full screen.</summary>
+    /// <summary>Plays or pauses on a press of the picture.</summary>
     /// <param name="player">The player.</param>
-    /// <param name="windowEvent">The event.</param>
-    /// <returns><see langword="true"/> when the player used the event.</returns>
-    public static bool Handle(MediaPlayer player, in WindowEvent windowEvent)
+    /// <param name="pointer">The pointer.</param>
+    /// <returns><see langword="true"/> when the player used the press.</returns>
+    public static bool PointerDown(MediaPlayer player, in PointerInput pointer)
     {
         ArgumentNullException.ThrowIfNull(player);
-        if (!ElementInput.IsUsable(player))
-        {
-            return false;
-        }
+        return ElementInput.IsUsable(player) && (pointer.Buttons & PointerButtons.Left) != 0 && Press(player);
+    }
 
-        return windowEvent.Kind switch
-        {
-            WindowEventKind.KeyDown => Key(player, windowEvent.Key),
-            WindowEventKind.PointerDown => (windowEvent.Buttons & PointerButtons.Left) != 0 && Press(player),
-            _ => false,
-        };
+    /// <summary>Plays, seeks, changes the volume or takes the window full screen with a key.</summary>
+    /// <param name="player">The player.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the player used the key.</returns>
+    public static bool KeyDown(MediaPlayer player, in KeyInput key)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return ElementInput.IsUsable(player) && Key(player, key.Key);
     }
 
     /// <summary>Lets a player use a key.</summary>

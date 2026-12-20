@@ -7,32 +7,18 @@ using System.Runtime.CompilerServices;
 
 namespace HyperPresentation.Windowing.Windows;
 
-/// <summary>One thing the system told the app.</summary>
-[DebuggerDisplay("SystemNotice: {Kind}")]
+/// <summary>Something the system is about to do, which waits for the app's answer.</summary>
+[DebuggerDisplay("SystemNotice: Cancel = {Cancel}")]
 public sealed class SystemNotice
 {
     /// <summary>What waits for the app's answer, until it has been told.</summary>
     private Action<SystemNotice>? _answered;
 
     /// <summary>Initializes a new instance of the <see cref="SystemNotice"/> class.</summary>
-    /// <param name="kind">What happened.</param>
-    /// <param name="preferences">The preferences at the time.</param>
     /// <param name="answered">Called once when the app has had its say, or <see langword="null"/> when nothing waits.</param>
-    public SystemNotice(SystemNoticeKind kind, SystemPreferences preferences, Action<SystemNotice>? answered)
-    {
-        ArgumentNullException.ThrowIfNull(preferences);
-        Kind = kind;
-        Preferences = preferences;
-        _answered = answered;
-    }
+    public SystemNotice(Action<SystemNotice>? answered) => _answered = answered;
 
-    /// <summary>Gets what happened.</summary>
-    public SystemNoticeKind Kind { get; }
-
-    /// <summary>Gets the preferences at the time.</summary>
-    public SystemPreferences Preferences { get; }
-
-    /// <summary>Gets or sets a value indicating whether the app asks the session not to end. Only <see cref="SystemNoticeKind.SessionEnding"/> reads it.</summary>
+    /// <summary>Gets or sets a value indicating whether the app asks the system not to go on. Only the end of a session can be refused.</summary>
     public bool Cancel { get; set; }
 
     /// <summary>Tells the system the app has had its say. Only the first call does anything.</summary>

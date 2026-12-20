@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -86,9 +87,7 @@ public sealed partial class Tag : IGenerated
     /// <summary>Completes the element's signals once it is disposed.</summary>
     private void Release()
     {
-        _checkedChanged.OnCompleted();
-        _checkedChanged.Dispose();
-        _removed.OnCompleted();
-        _removed.Dispose();
+        _checkedChanged.CompleteAndDispose();
+        _removed.CompleteAndDispose();
     }
 }

@@ -4,6 +4,7 @@
 
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
@@ -18,8 +19,8 @@ public sealed class ElementCancellationTests
     /// <summary>The side of the frame the look is made from.</summary>
     private const int Side = 64;
 
-    /// <summary>The event under test.</summary>
-    private static readonly WindowEvent Cancelled = new(WindowEventKind.PointerCancelled, 1, 1, 0, 0);
+    /// <summary>The pointer of the press that is cancelled.</summary>
+    private static readonly PointerInput Cancelled = new(1, 1, PointerButtons.None, KeyModifiers.None);
 
     /// <summary>A held button lets go without being clicked, and a second cancel, or one with nothing held, does nothing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -33,8 +34,8 @@ public sealed class ElementCancellationTests
         using var watch = button.Clicked.SubscribeSafe(_ => clicks++, static _ => { });
         host.Pressed = button;
 
-        var first = ElementInput.Handle(host, Cancelled);
-        var second = ElementInput.Handle(host, Cancelled);
+        var first = ElementInput.PointerCancelled(host, Cancelled);
+        var second = ElementInput.PointerCancelled(host, Cancelled);
 
         await Assert.That(first).IsTrue();
         await Assert.That(second).IsFalse();
@@ -69,14 +70,14 @@ public sealed class ElementCancellationTests
         foreach (var element in dragged)
         {
             host.Pressed = element;
-            await Assert.That(ElementInput.Handle(host, Cancelled)).IsTrue();
+            await Assert.That(ElementInput.PointerCancelled(host, Cancelled)).IsTrue();
         }
 
         await Assert.That(table.Resizing).IsEqualTo(-1);
         await Assert.That(bar.IsSeeking).IsFalse();
         await Assert.That(sheets.Dragging).IsEqualTo(SheetDrag.None);
         await Assert.That(bare.Dragging).IsEqualTo(SheetDrag.None);
-        await Assert.That(content.LastKind).IsEqualTo(WindowEventKind.PointerCancelled);
+        await Assert.That(content.IsCancelled).IsTrue();
         await Assert.That(host.Pressed).IsNull();
     }
 }

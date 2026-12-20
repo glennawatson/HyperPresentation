@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Controls.KeyBindings;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.KeyBindings.KeyBindingTestKit;
 
@@ -95,5 +94,5 @@ public sealed class KeyBindingWindowTests
     /// <summary>Presses a key with Control held in a window.</summary>
     /// <param name="window">The window.</param>
     /// <param name="key">The key.</param>
-    private static void Press(FakeWindow window, Key key) => window.Raise(new(WindowEventKind.KeyDown, 0, 0, (uint)key, (uint)KeyModifiers.Control));
+    private static void Press(FakeWindow window, Key key) => window.KeyDown.OnNext(new(key, KeyModifiers.Control));
 }

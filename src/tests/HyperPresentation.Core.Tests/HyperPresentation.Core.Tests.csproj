@@ -8,6 +8,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\Shared\SignalCompletionMixins.cs" Link="Shared\SignalCompletionMixins.cs" />
     <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
     <Compile Include="..\Shared\QueuedContext.cs" Link="Shared\QueuedContext.cs" />
     <Compile Include="..\Shared\LoggedEntry.cs" Link="Shared\LoggedEntry.cs" />

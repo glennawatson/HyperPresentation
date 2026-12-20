@@ -20,7 +20,12 @@
     <PackageReference Include="HyperCodecs.Managed" />
     <!-- BenchmarkDotNet needs Microsoft.CodeAnalysis.CSharp 5.6.0 or newer. This executable is not a
          generator or analyzer, so it does not need to load in the oldest supported compiler. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.13.0" />
+  </ItemGroup>
+
+  <!-- The generator the package carries, so the settings the property grid benchmarks show have their properties listed. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <!-- The sources the icon load tests bake, and a file embedded as the build embeds a baked icon, so reading a resource is measured. -->

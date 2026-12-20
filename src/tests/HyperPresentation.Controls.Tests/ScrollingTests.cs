@@ -4,7 +4,6 @@
 
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.HostInput;
 
@@ -57,10 +56,10 @@ public sealed class ScrollingTests
         var x = (int)(list.Bounds.X + (list.Bounds.Width / (1 + 1)));
         var y = (int)(list.Bounds.Y + host.Look.Metrics.RowHeight + (host.Look.Metrics.RowHeight >> 1));
 
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerMoved, x, y, 0, 0));
-        _ = ElementInput.Handle(host, new(WindowEventKind.Scrolled, 0, -WindowEvent.ScrollNotch, 0, 0));
+        _ = ElementInput.PointerMoved(host, new(x, y, PointerButtons.None, KeyModifiers.None));
+        _ = ElementInput.Scrolled(host, new(0, -1, KeyModifiers.None));
         var scrolled = list.Scroll;
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
+        _ = ElementInput.PointerDown(host, new(x, y, PointerButtons.Left, KeyModifiers.None));
 
         await Assert.That(scrolled).IsGreaterThan(0);
         await Assert.That(list.SelectedIndex).IsGreaterThan(1);

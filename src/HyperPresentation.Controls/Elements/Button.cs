@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -54,7 +56,11 @@ public sealed partial class Button : IGenerated
     public IObservable<RxVoid> Clicked => _clicked;
 
     /// <summary>Gets or sets what a click does to the dialog the button is in, after the click is signalled.</summary>
-    public DialogAction DialogAction { get; set; }
+    public DialogAction DialogAction
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Presses the button, as the user would.</summary>
     public void Click()
@@ -69,9 +75,6 @@ public sealed partial class Button : IGenerated
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _clicked.OnCompleted();
-        _clicked.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _clicked.CompleteAndDispose();
 }

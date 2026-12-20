@@ -4,6 +4,8 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -25,16 +27,11 @@ public sealed partial class RadioGroup : IGenerated, IPanel
         get => PlaceOf(null);
         set
         {
-            var place = 0;
-            foreach (var child in Children)
+            var before = SelectedIndex;
+            Check(value);
+            if (SelectedIndex != before)
             {
-                if (child is not RadioButton radio)
-                {
-                    continue;
-                }
-
-                radio.IsChecked = place == value;
-                place++;
+                ElementState.RaisePropertyChanged(this, nameof(SelectedIndex));
             }
         }
     }
@@ -54,14 +51,29 @@ public sealed partial class RadioGroup : IGenerated, IPanel
             throw new ArgumentException("The button is not in this group.", nameof(radio));
         }
 
+        ElementState.RaisePropertyChanged(this, nameof(SelectedIndex));
         _selectionChanged.OnNext(place);
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _selectionChanged.CompleteAndDispose();
+
+    /// <summary>Checks the radio button at a place, and clears the others.</summary>
+    /// <param name="checkedPlace">The place, or -1 to clear them all.</param>
+    private void Check(int checkedPlace)
     {
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
+        var place = 0;
+        foreach (var child in Children)
+        {
+            if (child is not RadioButton radio)
+            {
+                continue;
+            }
+
+            radio.IsChecked = place == checkedPlace;
+            place++;
+        }
     }
 
     /// <summary>Finds a radio button's place among the group's radio buttons, or the checked one's when none is named.</summary>

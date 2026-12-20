@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
@@ -34,11 +35,11 @@ public sealed class CocoaTextTests
     [Test]
     public async Task NoCharactersReportNothing()
     {
-        List<WindowEvent> reported = [];
-        using var events = new Signal<WindowEvent>();
-        using (events.Subscribe(reported.Add))
+        List<TypedCharacter> reported = [];
+        using var typed = new Signal<TypedCharacter>();
+        using (typed.Subscribe(reported.Add))
         {
-            CocoaText.Report(null, 0, events);
+            CocoaText.Report(null, KeyModifiers.None, typed);
         }
 
         await Assert.That(reported).IsEmpty();

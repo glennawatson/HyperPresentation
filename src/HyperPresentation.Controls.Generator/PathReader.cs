@@ -16,16 +16,16 @@ namespace HyperPresentation.Controls.Generator;
 internal static class PathReader
 {
     /// <summary>The helper that follows a property's change reports.</summary>
-    private const string Observe = "properties.Observe";
+    private const string Observe = "global::HyperPresentation.Controls.Binding.PropertyChanges.Observe";
 
     /// <summary>The helper that follows a property of whichever object the path so far gives.</summary>
-    private const string FollowNext = "properties.Then";
+    private const string FollowNext = "global::HyperPresentation.Controls.Binding.PropertyChanges.Then";
 
     /// <summary>The helper that follows one more step of a path.</summary>
     private const string Then = "global::HyperPresentation.Controls.Binding.BindingPaths.Then";
 
     /// <summary>The helper that gives one value.</summary>
-    private const string Return = "global::ReactiveUI.Primitives.Signals.Signal.Return";
+    private const string Return = "new global::ReactiveUI.Primitives.Advanced.ImmediateReturnSignal";
 
     /// <summary>Resolves a path, reporting the first step that is not a member.</summary>
     /// <param name="context">The reading, with a view model.</param>

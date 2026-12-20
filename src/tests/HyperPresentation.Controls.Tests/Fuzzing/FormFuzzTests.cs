@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Globalization;
+using System.Text;
 using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
@@ -10,7 +11,6 @@ using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -92,7 +92,7 @@ public sealed class FormFuzzTests
             Refusals.Allow(() => Take(ui, form, step));
             Refusals.Allow(ui.Draw);
             var over = form.Elements[step.Second % form.Elements.Length].Bounds;
-            window.Raise(new(WindowEventKind.PointerMoved, (int)(over.X + (step.First % Math.Max(1, over.Width))), (int)(over.Y + (step.Second % Math.Max(1, over.Height))), 0, 0));
+            window.PointerMoved.OnNext(new((int)(over.X + (step.First % Math.Max(1, over.Width))), (int)(over.Y + (step.Second % Math.Max(1, over.Height))), PointerButtons.None, KeyModifiers.None));
             ui.Title = step.Kind == 0 ? "Filled" : ui.Title;
             inRange &= form.Radios.SelectedIndex < form.Radios.Children.Count && form.Table.SelectedIndex < form.Table.Rows.Count;
         }
@@ -117,14 +117,16 @@ public sealed class FormFuzzTests
 
             case 1 or 1 + 1:
             {
-                Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)Keys[step.Second % Keys.Length], (uint)(step.First % (1 + 1) == 0 ? 0 : step.First % Kinds)));
+                _ = ElementInput.KeyDown(ui.Host, new(Keys[step.Second % Keys.Length], step.First % (1 + 1) == 0 ? KeyModifiers.None : (KeyModifiers)(step.First % Kinds)));
+                ui.Draw();
                 break;
             }
 
             case 1 + 1 + 1 or 1 + 1 + 1 + 1:
             {
                 const string typed = "onetwl12:ap?";
-                Send(ui, new(WindowEventKind.TextInput, 0, 0, typed[step.Second % typed.Length], 0));
+                _ = ElementInput.TextInput(ui.Host, new(new Rune(typed[step.Second % typed.Length]), KeyModifiers.None));
+                ui.Draw();
                 break;
             }
 
@@ -172,15 +174,6 @@ public sealed class FormFuzzTests
         }
     }
 
-    /// <summary>Sends one window event.</summary>
-    /// <param name="ui">The running tree.</param>
-    /// <param name="windowEvent">The event.</param>
-    private static void Send(UiWindow ui, in WindowEvent windowEvent)
-    {
-        _ = ElementInput.Handle(ui.Host, windowEvent);
-        ui.Draw();
-    }
-
     /// <summary>Presses, drags, hovers or scrolls at or near an element, or anywhere.</summary>
     /// <param name="ui">The running tree.</param>
     /// <param name="element">The element.</param>
@@ -191,23 +184,31 @@ public sealed class FormFuzzTests
         var inside = step.Kind % (1 + 1) == 0;
         var x = inside ? (int)(bounds.X + (step.Second % Math.Max(1, bounds.Width))) : step.Second % Widest;
         var y = inside ? (int)(bounds.Y + (step.First % Math.Max(1, bounds.Height))) : step.First % Height;
-        var button = (uint)(step.Second % Kinds == 0 ? PointerButtons.Right : PointerButtons.Left);
-        var held = (uint)(step.First % (1 + 1 + 1) == 0 ? KeyModifiers.Shift : KeyModifiers.None);
+        var button = step.Second % Kinds == 0 ? PointerButtons.Right : PointerButtons.Left;
+        var held = step.First % (1 + 1 + 1) == 0 ? KeyModifiers.Shift : KeyModifiers.None;
         if (step.Kind == Kinds - 1)
         {
             var across = step.Second % (1 + 1) == 0 ? 0 : (step.Second % Choices) - (Choices >> 1);
-            Send(ui, new(WindowEventKind.Scrolled, across, y, unchecked((uint)((step.First % (1 + 1 + 1)) - 1) * (uint)WindowEvent.ScrollNotch), held));
-            Send(ui, new(WindowEventKind.Scrolled, x, y, unchecked((uint)-WindowEvent.ScrollNotch), held));
+            _ = ElementInput.Scrolled(ui.Host, new(across, (step.First % (1 + 1 + 1)) - 1, held));
+            ui.Draw();
+            _ = ElementInput.Scrolled(ui.Host, new(0, -1, held));
+            ui.Draw();
             return;
         }
 
-        Send(ui, new(WindowEventKind.PointerMoved, x, y, 0, 0));
-        Send(ui, new(WindowEventKind.PointerDown, x, y, button, held));
-        Send(ui, new(WindowEventKind.PointerMoved, x + (step.First % Widest) - (Widest >> 1), y + (step.Second % Kinds), button, held));
-        if (step.Kind != Kinds - (1 + 1))
+        _ = ElementInput.PointerMoved(ui.Host, new(x, y, PointerButtons.None, KeyModifiers.None));
+        ui.Draw();
+        _ = ElementInput.PointerDown(ui.Host, new(x, y, button, held));
+        ui.Draw();
+        _ = ElementInput.PointerMoved(ui.Host, new(x + (step.First % Widest) - (Widest >> 1), y + (step.Second % Kinds), button, held));
+        ui.Draw();
+        if (step.Kind == Kinds - (1 + 1))
         {
-            Send(ui, new(WindowEventKind.PointerUp, x, y, button, held));
+            return;
         }
+
+        _ = ElementInput.PointerUp(ui.Host, new(x, y, button, held));
+        ui.Draw();
     }
 
     /// <summary>The form of a run.</summary>
@@ -355,14 +356,17 @@ public sealed class FormFuzzTests
         {
             ui.Host.Focus(_field);
             _field.Select(0, _field.Text.Length);
-            Send(ui, new(WindowEventKind.TextInput, 0, 0, "tnoz"[step.First % (1 + 1 + 1 + 1)], 0));
+            _ = ElementInput.TextInput(ui.Host, new(new Rune("tnoz"[step.First % (1 + 1 + 1 + 1)]), KeyModifiers.None));
+            ui.Draw();
             for (var i = 0; i < step.Second % (1 + 1 + 1); i++)
             {
-                Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)(step.First % (1 + 1 + 1) == 0 ? Key.Up : Key.Down), 0));
+                _ = ElementInput.KeyDown(ui.Host, new(step.First % (1 + 1 + 1) == 0 ? Key.Up : Key.Down, KeyModifiers.None));
+                ui.Draw();
             }
 
             Key[] endings = [Key.Enter, Key.Escape, Key.Tab, Key.Space];
-            Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)endings[step.Second % endings.Length], 0));
+            _ = ElementInput.KeyDown(ui.Host, new(endings[step.Second % endings.Length], KeyModifiers.None));
+            ui.Draw();
         }
 
         /// <summary>Walks the tree, or edits a field with the clipboard, by keyboard; or chooses in a menu.</summary>
@@ -379,12 +383,14 @@ public sealed class FormFuzzTests
                     var turn = step.Second;
                     for (var i = 0; i < 1 + 1 + 1; i++)
                     {
-                        Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)moves[turn % moves.Length], 0));
+                        _ = ElementInput.KeyDown(ui.Host, new(moves[turn % moves.Length], KeyModifiers.None));
+                        ui.Draw();
                         turn /= moves.Length;
                     }
 
                     var bounds = _tree.Bounds;
-                    Send(ui, new(WindowEventKind.PointerDown, (int)bounds.X + (step.Second % (Kinds + Kinds)), (int)bounds.Y + (step.Second % Kinds) + Kinds, (uint)PointerButtons.Left, 0));
+                    _ = ElementInput.PointerDown(ui.Host, new((int)bounds.X + (step.Second % (Kinds + Kinds)), (int)bounds.Y + (step.Second % Kinds) + Kinds, PointerButtons.Left, KeyModifiers.None));
+                    ui.Draw();
                     break;
                 }
 
@@ -394,9 +400,11 @@ public sealed class FormFuzzTests
                     ui.Host.Focus(field);
                     field.Select(0, step.Second % (field.Text.Length + 1));
                     Key[] edits = [Key.C, Key.X, Key.V, Key.A];
-                    var held = (uint)(step.First % (1 + 1) == 0 ? KeyModifiers.Control : KeyModifiers.Meta);
-                    Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)edits[step.Second % edits.Length], held));
-                    Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)edits[step.Second / edits.Length % edits.Length], held));
+                    var held = step.First % (1 + 1) == 0 ? KeyModifiers.Control : KeyModifiers.Meta;
+                    _ = ElementInput.KeyDown(ui.Host, new(edits[step.Second % edits.Length], held));
+                    ui.Draw();
+                    _ = ElementInput.KeyDown(ui.Host, new(edits[step.Second / edits.Length % edits.Length], held));
+                    ui.Draw();
                     break;
                 }
 
@@ -404,7 +412,8 @@ public sealed class FormFuzzTests
                 {
                     _choices[step.Second % _choices.Length].Click();
                     ui.Host.ShowMenu(_context, step.Second % Narrowest, step.First % Narrowest);
-                    Send(ui, new(WindowEventKind.PointerMoved, (step.Second % Narrowest) + Kinds, (step.First % Narrowest) + (step.Second % Extent), 0, 0));
+                    _ = ElementInput.PointerMoved(ui.Host, new((step.Second % Narrowest) + Kinds, (step.First % Narrowest) + (step.Second % Extent), PointerButtons.None, KeyModifiers.None));
+                    ui.Draw();
                     break;
                 }
             }
@@ -440,11 +449,16 @@ public sealed class FormFuzzTests
                     ui.Host.OpenMenusOnHover = step.First % (1 + 1) == 0;
                     ui.Host.ShowMenu(_long, 1, 1);
                     ui.Draw();
-                    Send(ui, new(WindowEventKind.PointerMoved, Kinds, step.Second % Height, 0, 0));
-                    Send(ui, new(WindowEventKind.Scrolled, 0, ((step.First % (1 + 1 + 1 + 1 + 1)) - (1 + 1)) * WindowEvent.ScrollNotch, 0, 0));
-                    Send(ui, new(WindowEventKind.PointerDown, Kinds, step.First % Narrowest, (uint)PointerButtons.Left, 0));
-                    Send(ui, new(WindowEventKind.PointerUp, Kinds, step.First % Narrowest, (uint)PointerButtons.Left, 0));
-                    Send(ui, new(WindowEventKind.PointerDown, Kinds, step.Second % Narrowest, (uint)PointerButtons.Left, 0));
+                    _ = ElementInput.PointerMoved(ui.Host, new(Kinds, step.Second % Height, PointerButtons.None, KeyModifiers.None));
+                    ui.Draw();
+                    _ = ElementInput.Scrolled(ui.Host, new(0, (step.First % (1 + 1 + 1 + 1 + 1)) - (1 + 1), KeyModifiers.None));
+                    ui.Draw();
+                    _ = ElementInput.PointerDown(ui.Host, new(Kinds, step.First % Narrowest, PointerButtons.Left, KeyModifiers.None));
+                    ui.Draw();
+                    _ = ElementInput.PointerUp(ui.Host, new(Kinds, step.First % Narrowest, PointerButtons.Left, KeyModifiers.None));
+                    ui.Draw();
+                    _ = ElementInput.PointerDown(ui.Host, new(Kinds, step.Second % Narrowest, PointerButtons.Left, KeyModifiers.None));
+                    ui.Draw();
                     break;
                 }
             }
@@ -460,10 +474,13 @@ public sealed class FormFuzzTests
             var upright = step.First % (1 + 1) == 0;
             var x = (int)(upright ? bounds.Right - 1 - (step.First % (1 + 1 + 1)) : bounds.X + (step.Second % Math.Max(1, bounds.Width)));
             var y = (int)(upright ? bounds.Y + (step.Second % Math.Max(1, bounds.Height)) : bounds.Bottom - 1 - (step.First % (1 + 1 + 1)));
-            Send(ui, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
+            _ = ElementInput.PointerDown(ui.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
+            ui.Draw();
             _canvas.IsEnabled = step.Second % (1 + 1 + 1) != 0;
-            Send(ui, new(WindowEventKind.PointerMoved, x + (step.Second % Kinds), y + (step.First % Kinds), (uint)PointerButtons.Left, 0));
-            Send(ui, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+            _ = ElementInput.PointerMoved(ui.Host, new(x + (step.Second % Kinds), y + (step.First % Kinds), PointerButtons.Left, KeyModifiers.None));
+            ui.Draw();
+            _ = ElementInput.PointerUp(ui.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
+            ui.Draw();
         }
 
         /// <summary>Does what an app does.</summary>
@@ -565,15 +582,20 @@ public sealed class FormFuzzTests
             var x = (int)bounds.X + (step.Second % Narrowest);
             while (Table.HoverEdge < 0 && x < bounds.Right)
             {
-                Send(ui, new(WindowEventKind.PointerMoved, x, y, 0, 0));
+                _ = ElementInput.PointerMoved(ui.Host, new(x, y, PointerButtons.None, KeyModifiers.None));
+                ui.Draw();
                 x += 1 + 1 + 1;
             }
 
-            Send(ui, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-            Send(ui, new(WindowEventKind.PointerMoved, x + (step.Second % Narrowest) - (Narrowest >> 1), y, (uint)PointerButtons.Left, 0));
+            _ = ElementInput.PointerDown(ui.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
+            ui.Draw();
+            _ = ElementInput.PointerMoved(ui.Host, new(x + (step.Second % Narrowest) - (Narrowest >> 1), y, PointerButtons.Left, KeyModifiers.None));
+            ui.Draw();
             Table.Columns = step.Second % Kinds == 0 ? ["Only"] : Table.Columns;
-            Send(ui, new(WindowEventKind.PointerMoved, x + Kinds, y, (uint)PointerButtons.Left, 0));
-            Send(ui, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+            _ = ElementInput.PointerMoved(ui.Host, new(x + Kinds, y, PointerButtons.Left, KeyModifiers.None));
+            ui.Draw();
+            _ = ElementInput.PointerUp(ui.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
+            ui.Draw();
             ui.Host.Resize(new(0, 0, step.Second % Widest, Height));
             ui.Draw();
         }
@@ -603,10 +625,12 @@ public sealed class FormFuzzTests
             }
 
             var x = (int)Math.Max(0, target.Bounds.X) + Kinds;
-            Send(ui, new(WindowEventKind.PointerMoved, x, (int)ElementDriver.MiddleY(target), 0, 0));
-            var notches = ((step.Second % (1 + 1 + 1 + 1 + 1)) - (1 + 1)) * WindowEvent.ScrollNotch;
+            _ = ElementInput.PointerMoved(ui.Host, new(x, (int)ElementDriver.MiddleY(target), PointerButtons.None, KeyModifiers.None));
+            ui.Draw();
+            var notches = (step.Second % (1 + 1 + 1 + 1 + 1)) - (1 + 1);
             var across = step.First % Kinds == 0;
-            Send(ui, new(WindowEventKind.Scrolled, across ? notches : 0, across ? 0 : notches, 0, (uint)(step.Second % Kinds == 0 ? KeyModifiers.Shift : KeyModifiers.None)));
+            _ = ElementInput.Scrolled(ui.Host, new(across ? notches : 0, across ? 0 : notches, step.Second % Kinds == 0 ? KeyModifiers.Shift : KeyModifiers.None));
+            ui.Draw();
         }
 
         /// <summary>Opens the popover's drop-down and presses in it, beside it or outside everything.</summary>
@@ -620,10 +644,14 @@ public sealed class FormFuzzTests
             ui.Draw();
             var x = step.Second % (1 + 1) == 0 ? (int)ElementDriver.MiddleX(_nested) : step.Second % Widest;
             var y = (int)_nested.Bounds.Bottom + (step.First % Narrowest) - Kinds;
-            Send(ui, new(WindowEventKind.PointerMoved, x, y, 0, 0));
-            Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)(step.Second % (1 + 1) == 0 ? Key.Down : Key.Up), 0));
-            Send(ui, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-            Send(ui, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+            _ = ElementInput.PointerMoved(ui.Host, new(x, y, PointerButtons.None, KeyModifiers.None));
+            ui.Draw();
+            _ = ElementInput.KeyDown(ui.Host, new(step.Second % (1 + 1) == 0 ? Key.Down : Key.Up, KeyModifiers.None));
+            ui.Draw();
+            _ = ElementInput.PointerDown(ui.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
+            ui.Draw();
+            _ = ElementInput.PointerUp(ui.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
+            ui.Draw();
         }
     }
 

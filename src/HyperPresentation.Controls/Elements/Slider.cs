@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -32,7 +33,7 @@ public sealed partial class Slider : IGenerated
         {
             if (SetPaint(ref field, value))
             {
-                _value = Clamp(_value);
+                _ = SetValue(ref _value, Clamp(_value), nameof(Value));
             }
         }
     }
@@ -45,13 +46,17 @@ public sealed partial class Slider : IGenerated
         {
             if (SetPaint(ref field, value))
             {
-                _value = Clamp(_value);
+                _ = SetValue(ref _value, Clamp(_value), nameof(Value));
             }
         }
     } = DefaultMaximum;
 
     /// <summary>Gets or sets the step the arrow keys move by, and that the value snaps to; 0 or less for none.</summary>
-    public double Step { get; set; } = 1;
+    public double Step
+    {
+        get;
+        set => SetValue(ref field, value);
+    } = 1;
 
     /// <summary>Gets or sets the value, kept between the least and the most. Setting it from code signals nothing.</summary>
     public double Value
@@ -96,18 +101,15 @@ public sealed partial class Slider : IGenerated
         }
 
         var snapped = Step > 0 ? Minimum + (Math.Round((value - Minimum) / Step) * Step) : value;
-        if (SetPaint(ref _value, Clamp(snapped)))
+        if (SetPaint(ref _value, Clamp(snapped), nameof(Value)))
         {
             _valueChanged.OnNext(_value);
         }
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _valueChanged.OnCompleted();
-        _valueChanged.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _valueChanged.CompleteAndDispose();
 
     /// <summary>Keeps a value within the range.</summary>
     /// <param name="value">The value.</param>

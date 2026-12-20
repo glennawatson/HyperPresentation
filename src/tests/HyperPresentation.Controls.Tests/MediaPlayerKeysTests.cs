@@ -4,7 +4,6 @@
 
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -74,7 +73,7 @@ public sealed class MediaPlayerKeysTests
         var other = harness.Driver.Key(Key.A);
 
         // Keys between and beyond the ones the player takes check that its key ranges do not run into each other.
-        var others = Array.Exists(Unused, key => ElementMediaPlayers.Handle(harness.Player, new(WindowEventKind.KeyDown, 0, 0, (uint)key, 0)));
+        var others = Array.Exists(Unused, key => ElementMediaPlayers.KeyDown(harness.Player, new(key, KeyModifiers.None)));
 
         await Assert.That(others).IsFalse();
         await Assert.That(space).IsTrue();
@@ -133,7 +132,7 @@ public sealed class MediaPlayerKeysTests
 
         var key = harness.Driver.Key(Key.Space);
         harness.Driver.Click(harness.Player.Children[0]);
-        var direct = ElementMediaPlayers.Handle(harness.Player, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Space, 0));
+        var direct = ElementMediaPlayers.KeyDown(harness.Player, new(Key.Space, KeyModifiers.None));
 
         await Assert.That(key).IsFalse();
         await Assert.That(direct).IsFalse();
@@ -150,7 +149,7 @@ public sealed class MediaPlayerKeysTests
         var x = (int)ElementDriver.MiddleX(harness.Player.Children[0]);
         var y = (int)ElementDriver.MiddleY(harness.Player.Children[0]);
 
-        var right = harness.Driver.Send(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Right, KeyModifiers.None);
+        var right = ElementInput.PointerDown(harness.Driver.Host, new(x, y, PointerButtons.Right, KeyModifiers.None));
 
         await Assert.That(right).IsFalse();
         await Assert.That(harness.Toggles).IsEmpty();

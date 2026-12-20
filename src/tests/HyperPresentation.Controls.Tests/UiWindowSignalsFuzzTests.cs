@@ -45,7 +45,9 @@ public sealed class UiWindowSignalsFuzzTests
                 using var hidden = ui.HiddenChanged.SubscribeSafe(value => told.Add($"hidden {value}"));
                 using var displays = ui.DisplaysChanged.SubscribeSafe(_ => told.Add("displays"));
                 using var preferences = ui.PreferencesChanged.SubscribeSafe(value => told.Add($"theme {value.Theme}"));
-                using var notices = ui.SystemNotices.Subscribe(value => told.Add($"notice {value.Kind}"));
+                using var suspending = ui.Suspending.SubscribeSafe(_ => told.Add(nameof(UiWindow.Suspending)));
+                using var resumed = ui.Resumed.SubscribeSafe(_ => told.Add(nameof(UiWindow.Resumed)));
+                using var ending = ui.SessionEnding.SubscribeSafe(_ => told.Add(nameof(UiWindow.SessionEnding)));
                 var model = new Model(window, system, expected);
                 foreach (var (step, value) in steps)
                 {
@@ -93,7 +95,7 @@ public sealed class UiWindowSignalsFuzzTests
 
                 case Displays:
                 {
-                    window.Raise(new(WindowEventKind.DisplaysChanged, 0, 0, 0, 0));
+                    window.DisplaysChanged.OnNext(default);
                     expected.Add("displays");
                     return true;
                 }
@@ -106,7 +108,7 @@ public sealed class UiWindowSignalsFuzzTests
 
                 default:
                 {
-                    return Raise((SystemNoticeKind)(value % ((int)SystemNoticeKind.SessionEnding + 1)));
+                    return Tell(value % Notice);
                 }
             }
         }
@@ -115,7 +117,7 @@ public sealed class UiWindowSignalsFuzzTests
         /// <param name="states">The states.</param>
         private void Hide(WindowStates states)
         {
-            window.Raise(WindowStateEvents.Changed(states));
+            window.StateChanged.OnNext(states);
             var now = (states & WindowStates.Hidden) != 0;
             if (now == _hidden)
             {
@@ -137,23 +139,24 @@ public sealed class UiWindowSignalsFuzzTests
             }
 
             Theme = theme;
-            expected.Add($"notice {SystemNoticeKind.PreferencesChanged}");
             expected.Add($"theme {theme}");
         }
 
-        /// <summary>Raises a notice.</summary>
-        /// <param name="kind">Its kind.</param>
-        /// <returns><see langword="true"/> when the window answered it.</returns>
-        private bool Raise(SystemNoticeKind kind)
+        /// <summary>Tells the window that the computer is about to sleep, that it woke, or that the session is ending.</summary>
+        /// <param name="news">Which of them.</param>
+        /// <returns><see langword="true"/> when the window answered what waits for an answer.</returns>
+        private bool Tell(int news)
         {
-            var answered = false;
-            _ = system.Raise(kind, _ => answered = true);
-            expected.Add($"notice {kind}");
-            if (kind == SystemNoticeKind.PreferencesChanged)
+            if (news == 0)
             {
-                expected.Add($"theme {Theme}");
+                system.Resume();
+                expected.Add(nameof(UiWindow.Resumed));
+                return true;
             }
 
+            var answered = false;
+            _ = news == 1 ? system.Suspend(_ => answered = true) : system.EndSession(_ => answered = true);
+            expected.Add(news == 1 ? nameof(UiWindow.Suspending) : nameof(UiWindow.SessionEnding));
             return answered;
         }
     }

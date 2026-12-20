@@ -10,4 +10,5 @@ namespace HyperPresentation.Controls.Generator;
 /// <param name="Shape">The element shape: 0 plain, 1 children, 2 rows.</param>
 /// <param name="Orientation">The panel's direction as the value of its Orientation: 0 vertical, 1 horizontal.</param>
 /// <param name="Uses">What the class's own code declares or calls, which decides the private members written for it.</param>
-internal sealed record ElementModel(string Namespace, string Name, int Shape, int Orientation, ElementUses Uses);
+/// <param name="Observables">The observables of the class's own properties, as C#; text compares by value, which keeps the build's cache right.</param>
+internal sealed record ElementModel(string Namespace, string Name, int Shape, int Orientation, ElementUses Uses, string Observables);

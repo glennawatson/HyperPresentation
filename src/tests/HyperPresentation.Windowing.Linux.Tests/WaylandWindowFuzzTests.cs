@@ -413,17 +413,17 @@ public sealed class WaylandWindowFuzzTests
             window.PumpEvents(0);
         }
 
-        List<WindowEvent> events = [];
-        using var following = window.Events.SubscribeSafe(events.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
+        var closes = 0;
+        using var following = window.CloseRequested.SubscribeSafe(_ => closes++, static error => throw new InvalidOperationException("A window signal failed.", error));
         var started = Stopwatch.GetTimestamp();
-        while (events.TrueForAll(static found => found.Kind != WindowEventKind.CloseRequested) && Stopwatch.GetElapsedTime(started).TotalSeconds < CloseSeconds)
+        while (closes == 0 && Stopwatch.GetElapsedTime(started).TotalSeconds < CloseSeconds)
         {
             window.PumpEvents(1);
         }
 
         window.PumpEvents(0);
         window.PumpEvents(0);
-        return events.Count(static found => found.Kind == WindowEventKind.CloseRequested);
+        return closes;
     }
 
     /// <summary>Asks an open window to close. One asked while opening has already been.</summary>

@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Net.Sockets;
 using HyperPresentation.Platform.Linux.DBus;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Platform.Linux;
 
@@ -92,7 +93,16 @@ public sealed class LinuxSystemMonitor : ISystemMonitor
     public SystemPreferences Preferences => _notices.Preferences;
 
     /// <inheritdoc/>
-    public IObservable<SystemNotice> Notices => _notices.Notices;
+    public IObservable<SystemPreferences> PreferencesChanged => _notices.PreferencesChanged;
+
+    /// <inheritdoc/>
+    public IObservable<SystemNotice> Suspending => _notices.Suspending;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> Resumed => _notices.Resumed;
+
+    /// <inheritdoc/>
+    public IObservable<SystemNotice> SessionEnding => _notices.SessionEnding;
 
     /// <summary>Opens a monitor on this session's buses.</summary>
     /// <returns>The monitor.</returns>
@@ -299,7 +309,14 @@ public sealed class LinuxSystemMonitor : ISystemMonitor
         var reader = signal.GetBodyReader();
         if (signal.Signature == "b")
         {
-            _ = _notices.Raise(reader.ReadBool() ? SystemNoticeKind.Suspending : SystemNoticeKind.Resumed, null);
+            if (reader.ReadBool())
+            {
+                _ = _notices.Suspend(null);
+            }
+            else
+            {
+                _notices.Resume();
+            }
         }
     }
 
@@ -322,7 +339,7 @@ public sealed class LinuxSystemMonitor : ISystemMonitor
 
         if (state == QueryEnd)
         {
-            _ = _notices.Raise(SystemNoticeKind.SessionEnding, notice => Respond(connection, session, notice.Cancel));
+            _ = _notices.EndSession(notice => Respond(connection, session, notice.Cancel));
         }
         else if (state == Running)
         {

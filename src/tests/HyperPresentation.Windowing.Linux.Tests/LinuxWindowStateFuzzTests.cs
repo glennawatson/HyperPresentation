@@ -150,8 +150,8 @@ public sealed class LinuxWindowStateFuzzTests
         using var harness = await X11WindowHarness.StartAsync();
         var display = harness.Peer.Display;
         using var method = new X11InputMethod(static _ => 0, display, harness.Peer.Window);
-        List<WindowEvent> typed = [];
-        using var events = new ReactiveUI.Primitives.Signals.Signal<WindowEvent>();
+        List<TypedCharacter> typed = [];
+        using var events = new ReactiveUI.Primitives.Signals.Signal<TypedCharacter>();
         using var watch = events.SubscribeSafe(typed.Add);
 
         Gen.Select(Gen.Int[LowestCode, byte.MaxValue], Gen.Bool, static (code, focused) => new Key(code, focused))
@@ -168,7 +168,7 @@ public sealed class LinuxWindowStateFuzzTests
                     var spot = method.SetSpot(key.Code, key.Code);
                     var taken = method.TryType(raw, events) || method.Filter(raw);
                     method.Type(raw, events);
-                    return !method.IsOpen && !spot && !taken && typed.TrueForAll(static found => found.Code >= FirstPrinting);
+                    return !method.IsOpen && !spot && !taken && typed.TrueForAll(static found => found.Character.Value >= FirstPrinting);
                 },
                 iter: FuzzCounts.Iterations,
                 threads: 1);
@@ -189,7 +189,7 @@ public sealed class LinuxWindowStateFuzzTests
         harness.Peer.SendInput((nint)harness.Window.NativeHandle, new(KeyPress, 0, 0, 0, SpareCode));
         _ = harness.Flush();
 
-        await Assert.That(harness.Events.Skip(before).Any(static found => found.Kind == WindowEventKind.TextInput)).IsFalse();
+        await Assert.That(harness.Events.Skip(before).Any(static found => found.Name == nameof(IPlatformWindow.TextInput))).IsFalse();
     }
 
     /// <summary>Verifies both kinds of window answer for their states and streams whatever text cursor they are given.</summary>
