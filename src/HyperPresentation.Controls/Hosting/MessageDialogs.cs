@@ -3,11 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
-using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Advanced;
-using ReactiveUI.Primitives.Disposables;
 
 namespace HyperPresentation.Controls.Hosting;
 
@@ -36,74 +34,50 @@ public static class MessageDialogs
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(request);
-        return new CreateSignal<MessageResult, DrawnMessage>(new(host, request), static (shown, observer) => shown.Open(observer));
+        return new DeferSignal<MessageResult>(() => Open(host, request));
     }
 
-    /// <summary>What a drawn message dialog shows; each subscription shows its own dialog and answers once.</summary>
-    /// <param name="Host">The tree's host.</param>
-    /// <param name="Request">The message.</param>
-    private sealed record DrawnMessage(ElementHost Host, MessageRequest Request)
+    /// <summary>Builds the dialog for one subscriber.</summary>
+    /// <param name="host">The tree's host.</param>
+    /// <param name="request">The message.</param>
+    /// <returns>The button chosen.</returns>
+    private static IObservable<MessageResult> Open(ElementHost host, MessageRequest request)
     {
-        /// <summary>Builds and shows the dialog, and reports the answer to an observer.</summary>
-        /// <param name="observer">The observer.</param>
-        /// <returns>What closes the dialog and ends the subscriptions.</returns>
-        internal SingleDisposable Open(IObserver<MessageResult> observer)
+        var dialog = new Dialog { Title = request.Title };
+        dialog.Add(new Label { Text = request.Message });
+        var buttons = new DialogButtons();
+        var dismissed = request.Dismissed;
+        var answers = new List<IObservable<MessageResult>> { new FusedMapSignal<RxVoid, MessageResult>(dialog.Closed, _ => dismissed) };
+        foreach (var answer in AnswersOf(request.Buttons))
         {
-            var dialog = new Dialog { Title = Request.Title };
-            var shown = new DialogAnswer(dialog);
-            dialog.Add(new Label { Text = Request.Message });
-            var buttons = new DialogButtons();
-            var subscriptions = new MultipleDisposable();
-            var onError = LogMessages.SignalFailures(Host.Logger);
-            foreach (var answer in AnswersOf(Request.Buttons))
-            {
-                var button = new Button { Text = TitleOf(answer), IsDefault = answer is MessageResult.Ok or MessageResult.Yes };
-                buttons.Add(button);
-                subscriptions.Add(button.Clicked.SubscribeSafe(_ => Answer(shown, observer, answer), onError));
-            }
-
-            dialog.Add(buttons);
-            var dismissed = Request.Dismissed;
-            subscriptions.Add(dialog.Closed.SubscribeSafe(_ => Answer(shown, observer, dismissed), onError));
-            Host.PushDialog(dialog);
-            return subscriptions.DisposeWith(shown.TakeDown);
+            var button = new Button { Text = TitleOf(answer), IsDefault = answer is MessageResult.Ok or MessageResult.Yes };
+            buttons.Add(button);
+            answers.Add(new FusedMapSignal<RxVoid, MessageResult>(button.Clicked, _ => answer));
         }
 
-        /// <summary>Gets the answers in the order they are listed; the dialog's button row puts the default where the desktop does.</summary>
-        /// <param name="buttons">The buttons offered.</param>
-        /// <returns>The answers.</returns>
-        private static MessageResult[] AnswersOf(MessageButtons buttons) => buttons switch
-        {
-            MessageButtons.OkCancel => [MessageResult.Cancel, MessageResult.Ok],
-            MessageButtons.YesNo => [MessageResult.No, MessageResult.Yes],
-            MessageButtons.YesNoCancel => [MessageResult.Cancel, MessageResult.No, MessageResult.Yes],
-            _ => [MessageResult.Ok],
-        };
-
-        /// <summary>Gets a button's label.</summary>
-        /// <param name="answer">The answer it gives.</param>
-        /// <returns>The label.</returns>
-        private static string TitleOf(MessageResult answer) => answer switch
-        {
-            MessageResult.Cancel => "Cancel",
-            MessageResult.Yes => "Yes",
-            MessageResult.No => "No",
-            _ => "OK",
-        };
-
-        /// <summary>Reports the user's answer once.</summary>
-        /// <param name="shown">The dialog's one answer.</param>
-        /// <param name="observer">The observer.</param>
-        /// <param name="answer">The answer.</param>
-        private static void Answer(DialogAnswer shown, IObserver<MessageResult> observer, MessageResult answer)
-        {
-            if (!shown.TryAnswer())
-            {
-                return;
-            }
-
-            observer.OnNext(answer);
-            observer.OnCompleted();
-        }
+        dialog.Add(buttons);
+        return DialogAnswers.Show(host, dialog, new DrawnDialog(dialog, null), new MergeSignal<MessageResult>(answers));
     }
+
+    /// <summary>Gets the answers in the order they are listed; the dialog's button row puts the default where the desktop does.</summary>
+    /// <param name="buttons">The buttons offered.</param>
+    /// <returns>The answers.</returns>
+    private static MessageResult[] AnswersOf(MessageButtons buttons) => buttons switch
+    {
+        MessageButtons.OkCancel => [MessageResult.Cancel, MessageResult.Ok],
+        MessageButtons.YesNo => [MessageResult.No, MessageResult.Yes],
+        MessageButtons.YesNoCancel => [MessageResult.Cancel, MessageResult.No, MessageResult.Yes],
+        _ => [MessageResult.Ok],
+    };
+
+    /// <summary>Gets a button's label.</summary>
+    /// <param name="answer">The answer it gives.</param>
+    /// <returns>The label.</returns>
+    private static string TitleOf(MessageResult answer) => answer switch
+    {
+        MessageResult.Cancel => "Cancel",
+        MessageResult.Yes => "Yes",
+        MessageResult.No => "No",
+        _ => "OK",
+    };
 }

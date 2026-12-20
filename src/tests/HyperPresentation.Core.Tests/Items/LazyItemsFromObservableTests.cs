@@ -17,38 +17,83 @@ public sealed class LazyItemsFromObservableTests
     /// <summary>The second item.</summary>
     private const string Second = "Second";
 
-    /// <summary>Verifies that it subscribes when first asked, and adds what arrived in one batch on the window's thread.</summary>
+    /// <summary>The items a fast source gives.</summary>
+    private const int Many = 10_000;
+
+    /// <summary>Verifies that it subscribes when first asked, and adds what a fast source gives in far fewer batches on the window's thread.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Items_AreAddedInBatchesOnTheWindowsThread()
     {
-        using var source = new Signal<string>();
-        using var items = new LazyItems<string>(source);
+        using var source = new Signal<int>();
+        using var items = new LazyItems<int>(source);
         var context = new QueuedContext();
-        var batches = new List<int>();
-        items.CollectionChanged += (_, change) => batches.Add(change.NewItems!.Count);
+        var batches = 0;
+        items.CollectionChanged += (_, _) => batches++;
 
-        source.OnNext("Missed");
+        source.OnNext(-1);
         context.RunOnly(items.LoadMore);
         await Task.Run(() =>
         {
-            source.OnNext(First);
-            source.OnNext(Second);
+            for (var i = 0; i < Many; i++)
+            {
+                source.OnNext(i);
+            }
+
+            source.OnCompleted();
         });
         var before = items.Count;
-        var posts = context.Waiting;
-        context.Run();
-        source.OnCompleted();
         var isLoading = items.IsLoading;
         context.Run();
 
         await Assert.That(before).IsEqualTo(0);
-        await Assert.That(posts).IsEqualTo(1);
-        await Assert.That(string.Join(' ', items)).IsEqualTo($"{First} {Second}");
-        await Assert.That(batches).IsEquivalentTo([1 + 1]);
         await Assert.That(isLoading).IsTrue();
+        await Assert.That(items.SequenceEqual(Enumerable.Range(0, Many))).IsTrue();
+        await Assert.That(batches).IsLessThan(Many);
         await Assert.That(items.IsLoading).IsFalse();
         await Assert.That(items.HasMore).IsFalse();
+    }
+
+    /// <summary>Verifies that items show while their source is still open.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Items_ShowBeforeTheSourceEnds()
+    {
+        using var source = new Signal<string>();
+        using var items = new LazyItems<string>(source);
+        var context = new QueuedContext();
+
+        context.RunOnly(items.LoadMore);
+        source.OnNext(First);
+        await Assert.That(() =>
+        {
+            context.Run();
+            return items.Count;
+        }).WaitsFor(static count => count.IsEqualTo(1), TimeSpan.FromMinutes(1));
+
+        await Assert.That(items[0]).IsEqualTo(First);
+        await Assert.That(items.IsLoading).IsTrue();
+    }
+
+    /// <summary>Verifies that a failure straight after an item keeps the item and says why, on the window's thread.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Failure_InTheMiddleOfABatch_KeepsTheBatch()
+    {
+        using var source = new Signal<string>();
+        using var items = new LazyItems<string>(source);
+        var context = new QueuedContext();
+        var failure = new InvalidDataException("The line dropped.");
+
+        context.RunOnly(items.LoadMore);
+        source.OnNext(First);
+        source.OnNext(Second);
+        source.OnError(failure);
+        context.Run();
+
+        await Assert.That(string.Join(' ', items)).IsEqualTo($"{First} {Second}");
+        await Assert.That(items.Error).IsSameReferenceAs(failure);
+        await Assert.That(items.IsLoading).IsFalse();
     }
 
     /// <summary>Verifies that without a window's thread each item is added as it arrives, and a failure keeps them and says why.</summary>

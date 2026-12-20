@@ -10,59 +10,11 @@ using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
-/// <summary>Fuzzes the hosting and sheet values: dialog answers, backend resources, file dialog entries, rendered tiles and the numbered enums.</summary>
+/// <summary>Fuzzes the hosting and sheet values: backend resources, file dialog entries, rendered tiles and the numbered enums.</summary>
 public sealed class HostingValuesFuzzTests
 {
-    /// <summary>The most times a case answers a dialog.</summary>
-    private const int MostAnswers = 12;
-
-    /// <summary>The number of tasks that answer one dialog at once.</summary>
-    private const int Racers = 32;
-
     /// <summary>The side of the frame the resources are made for.</summary>
     private const int FrameSide = 8;
-
-    /// <summary>Verifies that a dialog is answered by the first try only, however many follow, and that taking it down always works.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Category("Fuzz")]
-    public async Task TryAnswer_AnyNumberOfTries_SucceedsOnlyOnce()
-    {
-        var checkedCases = 0;
-        Gen.Select(Gen.Int[1, MostAnswers], Gen.Bool).Sample(
-            (tries, takeDown) =>
-            {
-                _ = Interlocked.Increment(ref checkedCases);
-                var answer = new DialogAnswer(new());
-                var wins = 0;
-                for (var i = 0; i < tries; i++)
-                {
-                    wins += answer.TryAnswer() ? 1 : 0;
-                }
-
-                if (takeDown)
-                {
-                    answer.TakeDown();
-                }
-
-                return wins == 1 && !answer.TryAnswer();
-            },
-            iter: FuzzCounts.Iterations);
-
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-    }
-
-    /// <summary>Verifies that of many tasks answering one dialog at once, exactly one is told it answered.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Category("Fuzz")]
-    public async Task TryAnswer_ManyTasksAtOnce_TellsExactlyOne()
-    {
-        var answer = new DialogAnswer(new());
-        var results = await Task.WhenAll(Enumerable.Range(0, Racers).Select(_ => Task.Run(answer.TryAnswer)));
-
-        await Assert.That(results.Count(static won => won)).IsEqualTo(1);
-    }
 
     /// <summary>Verifies that resources made for a backend hold the backend and its shared parts, and let go of them without failing, twice.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
