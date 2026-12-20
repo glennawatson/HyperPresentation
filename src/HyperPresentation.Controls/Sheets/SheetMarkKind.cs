@@ -10,7 +10,7 @@ public enum SheetMarkKind
     /// <summary>A soft fill in the selection colour, such as every match of a search.</summary>
     Found = 0,
 
-    /// <summary>A strong fill in the selection colour with a focus edge, such as the match in hand or the word being read aloud.</summary>
+    /// <summary>A strong fill in the selection colour with a focus edge round its outside, such as the match in hand or the word being read aloud.</summary>
     Current = 1,
 
     /// <summary>A focus edge with no fill, such as a chosen area.</summary>

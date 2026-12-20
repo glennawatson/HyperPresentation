@@ -257,11 +257,11 @@ internal static class Diagnostics
     internal static DiagnosticDescriptor NotItems { get; } = new(
         "HUI024",
         "Not a collection of items",
-        "'{0}' gives {1}, which is not an IEnumerable<T> of items",
+        "'{0}' gives {1}, which is not an IEnumerable<T>, IAsyncEnumerable<T> or IObservable<T> of items",
         Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "\"itemViews\" binds a view model path that gives an IEnumerable<T>, such as an ObservableCollection<T>.");
+        description: "\"itemViews\" binds a view model path that gives an IEnumerable<T>, such as an ObservableCollection<T>, or an IAsyncEnumerable<T> or IObservable<T> of items.");
 
     /// <summary>Gets HUI025: an interaction binding names no interaction.</summary>
     internal static DiagnosticDescriptor NotInteraction { get; } = new(

@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
@@ -30,6 +31,12 @@ internal static class ItemRowsReader
 
     /// <summary>The item member that says whether an item is open when the layout names none.</summary>
     private const string ExpandedByConvention = "IsExpanded";
+
+    /// <summary>The binding member that names the item members that give a table row's cells.</summary>
+    private const string CellsKey = "cells";
+
+    /// <summary>The binding member that names the item member that gives a tile's picture.</summary>
+    private const string ImageKey = "image";
 
     /// <summary>The binding member that names the selected item's path.</summary>
     private const string SelectedKey = "selected";
@@ -96,14 +103,13 @@ internal static class ItemRowsReader
     /// <param name="path">The items' path.</param>
     private static void ReadItems(LayoutContext context, ViewPlan plan, ElementPlan element, RowsShape shape, RowsOptions rows, WrittenValue bind, PathPlan path)
     {
-        if (context.Symbols.ItemsOf(path.ValueType) is not { } item)
+        if (ItemSourceReader.Of(context, bind, path) is not { Item: var item } source)
         {
-            context.Report(Diagnostics.NotItems, bind.Span, bind.Text, path.ValueType.ToDisplayString());
             return;
         }
 
         var tree = shape.IsTree;
-        if (TextOf(context, item, rows.Text) is not { } label || ChildrenOf(context, item, tree ? rows.Extra : null) is not { } children)
+        if (RowOf(context, shape, item, rows, bind) is not { } label || ChildrenOf(context, item, tree ? rows.Extra : null) is not { } children)
         {
             return;
         }
@@ -111,7 +117,7 @@ internal static class ItemRowsReader
         element.Bound = true;
         var under = tree ? $", static item => {children}" : string.Empty;
         var named = $"rows{element.Index}";
-        plan.Bindings.Add($"var {named} = {shape.Helper}<{Names.Type(item)}>({element.Field}!, {path.Observable}, static item => {label}{under}, {BindingReader.ErrorHandler});");
+        plan.Bindings.Add($"var {named} = {shape.Helper}<{Names.Type(item)}>({element.Field}!, {source.Collections}, static item => {label}{under}, {BindingReader.ErrorHandler});");
         plan.Bindings.Add($"bindings.Add({named});");
         if (shape.Opens)
         {
@@ -123,9 +129,9 @@ internal static class ItemRowsReader
             ReadSelection(context, plan, element, shape, item, named, selected);
         }
 
-        if (shape == RowsShape.List && rows.Extra is { } activated)
+        if (!tree && rows.Extra is { } activated)
         {
-            ReadActivation(context, plan, named, item, activated);
+            ReadActivation(context, plan, shape, named, item, activated);
         }
     }
 
@@ -161,10 +167,11 @@ internal static class ItemRowsReader
     /// <summary>Runs a view model command, or a method of the view model, with the item of each row the user opens.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="plan">The view's plan.</param>
+    /// <param name="shape">The kind of rows.</param>
     /// <param name="rows">The C# that names the rows.</param>
     /// <param name="item">The item type.</param>
     /// <param name="activated">The command's path, or the method's name.</param>
-    private static void ReadActivation(LayoutContext context, ViewPlan plan, string rows, ITypeSymbol item, WrittenValue activated)
+    private static void ReadActivation(LayoutContext context, ViewPlan plan, RowsShape shape, string rows, ITypeSymbol item, WrittenValue activated)
     {
         // A plain name that is no member but a method taking the item is called with it, as a WinForms ItemActivate handler would be.
         if (Names.IsIdentifier(activated.Text)
@@ -177,7 +184,7 @@ internal static class ItemRowsReader
 
         if (!Names.IsPath(activated.Text) || PathReader.Resolve(context, activated.Text, activated.Span, false) is not { } command)
         {
-            context.Report(Diagnostics.WrongValue, activated.Span, RowsShape.List.Shown);
+            context.Report(Diagnostics.WrongValue, activated.Span, shape.Shown);
             return;
         }
 
@@ -225,6 +232,86 @@ internal static class ItemRowsReader
             ? $"{chosen}.SubscribeSafe(value => {ViewModelMembers.Access(path.Last, "viewModel")} = value, {BindingReader.ErrorHandler})"
             : $"{writeBack}({path.Owners}, {chosen}, static (o, value) => {ViewModelMembers.Access(path.Last, "o")} = value, {BindingReader.ErrorHandler})";
         plan.Bindings.Add($"bindings.Add({write});");
+    }
+
+    /// <summary>Writes the C# that makes an item's row: its text, its cells, or its caption and picture.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="shape">The kind of rows.</param>
+    /// <param name="item">The item type.</param>
+    /// <param name="rows">What the binding object writes.</param>
+    /// <param name="bind">The items' binding as written.</param>
+    /// <returns>The C#, or <see langword="null"/> after a problem.</returns>
+    private static string? RowOf(LayoutContext context, RowsShape shape, ITypeSymbol item, RowsOptions rows, WrittenValue bind)
+    {
+        if (shape == RowsShape.Cells)
+        {
+            return CellsOf(context, item, rows.Cells, bind);
+        }
+
+        if (TextOf(context, item, rows.Text) is not { } label)
+        {
+            return null;
+        }
+
+        return shape == RowsShape.Tiles ? TileOf(context, item, label, rows.Image) : label;
+    }
+
+    /// <summary>Writes the C# that makes the cells of an item.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="item">The item type.</param>
+    /// <param name="cells">The member or method that gives each cell's text.</param>
+    /// <param name="bind">The items' binding as written.</param>
+    /// <returns>The C#, or <see langword="null"/> after a problem.</returns>
+    private static string? CellsOf(LayoutContext context, ITypeSymbol item, List<WrittenValue>? cells, WrittenValue bind)
+    {
+        if (cells is not { Count: > 0 })
+        {
+            context.Report(Diagnostics.WrongValue, bind.Span, RowsShape.Cells.Shown);
+            return null;
+        }
+
+        var written = new string[cells.Count];
+        for (var i = 0; i < written.Length; i++)
+        {
+            if (TextOf(context, item, cells[i]) is not { } text)
+            {
+                return null;
+            }
+
+            written[i] = $"{text} ?? string.Empty";
+        }
+
+        return $"(global::System.Collections.Generic.IReadOnlyList<string>)new string[] {{ {string.Join(", ", written)} }}";
+    }
+
+    /// <summary>Writes the C# that makes the tile of an item.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="item">The item type.</param>
+    /// <param name="label">The C# of its caption.</param>
+    /// <param name="image">The member that gives its picture, or <see langword="null"/> for none.</param>
+    /// <returns>The C#, or <see langword="null"/> after a problem.</returns>
+    private static string? TileOf(LayoutContext context, ITypeSymbol item, string label, WrittenValue? image)
+    {
+        var picture = "null";
+        if (image is { } written)
+        {
+            if (!Names.IsIdentifier(written.Text) || ViewModelMembers.ValueOf(context, item, written.Text) is not { } member)
+            {
+                context.Report(Diagnostics.MemberNotFound, written.Span, written.Text, item.ToDisplayString());
+                return null;
+            }
+
+            var type = ViewModelMembers.TypeOf(member);
+            if (context.Symbols.Picture is not { } pixels || !context.Symbols.Converts(type, pixels))
+            {
+                context.Report(Diagnostics.BindingMismatch, written.Span, $"{written.Text} gives {type.ToDisplayString()}, which is not a picture. Give an ImagePixels");
+                return null;
+            }
+
+            picture = $"item.{written.Text}";
+        }
+
+        return $"new global::HyperPresentation.Controls.Elements.Tile({label} ?? string.Empty, {picture})";
     }
 
     /// <summary>Writes the C# that reads an item's text.</summary>
@@ -303,13 +390,13 @@ internal static class ItemRowsReader
         }
 
         var type = ViewModelMembers.TypeOf(member);
-        if (context.Symbols.ItemsOf(type) is not { } under || !context.Symbols.Converts(under, item))
+        if (ItemSourceReader.Among(context, $"item.{children.Text}", type) is not { Item: var under } source || !context.Symbols.Converts(under, item))
         {
             context.Report(Diagnostics.NotItems, children.Span, children.Text, type.ToDisplayString());
             return null;
         }
 
-        return $"item.{children.Text}";
+        return source.Collections;
     }
 
     /// <summary>
@@ -322,7 +409,7 @@ internal static class ItemRowsReader
     /// <returns>What the object writes.</returns>
     private static RowsOptions Options(LayoutContext context, LayoutStream json, RowsShape shape)
     {
-        var rows = new RowsOptions(null, null, null, null, null, true);
+        var rows = new RowsOptions(null, null, null, null, null, null, null, true);
         while (json.NextMember())
         {
             rows = Apply(context, json, shape, rows);
@@ -343,6 +430,11 @@ internal static class ItemRowsReader
         var key = json.Key(shape.Keys);
         var name = key ?? json.Text();
         _ = json.Read();
+        if (key == CellsKey && json.Token == JsonTokenType.StartArray)
+        {
+            return rows with { Cells = Cells(context, json, shape) };
+        }
+
         var value = json.Value();
         if (value.IsString && Set(rows, key, value) is { } applied)
         {
@@ -353,6 +445,29 @@ internal static class ItemRowsReader
         return rows with { Known = false };
     }
 
+    /// <summary>Reads the members that give the cells of a row.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="json">The stream, on the array's start; left on its end.</param>
+    /// <param name="shape">The kind of rows.</param>
+    /// <returns>The members, in the columns' order.</returns>
+    private static List<WrittenValue> Cells(LayoutContext context, LayoutStream json, RowsShape shape)
+    {
+        var cells = new List<WrittenValue>();
+        while (json.NextItem())
+        {
+            var cell = json.Value();
+            if (cell.IsString)
+            {
+                cells.Add(cell);
+                continue;
+            }
+
+            context.Report(Diagnostics.WrongValue, cell.Span, shape.Shown);
+        }
+
+        return cells;
+    }
+
     /// <summary>Sets the member a key names to a string value.</summary>
     /// <param name="rows">What the object writes so far.</param>
     /// <param name="key">The key, or <see langword="null"/> for a member the rows do not take.</param>
@@ -360,11 +475,12 @@ internal static class ItemRowsReader
     /// <returns>What the object writes with the member, or <see langword="null"/> for an unknown member.</returns>
     private static RowsOptions? Set(RowsOptions rows, string? key, WrittenValue value) => key switch
     {
-        null => null,
+        null or CellsKey => null,
         MemberReader.BindKey => rows with { Bind = value },
         TextKey => rows with { Text = value },
         SelectedKey => rows with { Selected = value },
         ExpandedKey => rows with { Expanded = value },
+        ImageKey => rows with { Image = value },
         _ => rows with { Extra = value },
     };
 
@@ -374,8 +490,18 @@ internal static class ItemRowsReader
     /// <param name="Extra">The member only this kind of rows takes: a tree's <c>children</c> or a list's <c>activated</c>.</param>
     /// <param name="Selected">The selected item's path, or <see langword="null"/>.</param>
     /// <param name="Expanded">The member that says whether an item is open, or <see langword="null"/>.</param>
+    /// <param name="Cells">The members that give a table row's cells, or <see langword="null"/>.</param>
+    /// <param name="Image">The member that gives a tile's picture, or <see langword="null"/>.</param>
     /// <param name="Known">Whether every member is one the reader knows.</param>
-    private sealed record RowsOptions(WrittenValue? Bind, WrittenValue? Text, WrittenValue? Extra, WrittenValue? Selected, WrittenValue? Expanded, bool Known);
+    private sealed record RowsOptions(
+        WrittenValue? Bind,
+        WrittenValue? Text,
+        WrittenValue? Extra,
+        WrittenValue? Selected,
+        WrittenValue? Expanded,
+        List<WrittenValue>? Cells,
+        WrittenValue? Image,
+        bool Known);
 
     /// <summary>A kind of rows: the helper that fills an element that shows them and what else its binding takes.</summary>
     /// <param name="Helper">The helper that fills the element.</param>
@@ -387,6 +513,15 @@ internal static class ItemRowsReader
     {
         /// <summary>The binding member that names an item's children.</summary>
         private const string ChildrenKey = "children";
+
+        /// <summary>The helper that fills rows that are not a tree.</summary>
+        private const string ListHelper = "global::HyperPresentation.Controls.Binding.ItemLists.Bind";
+
+        /// <summary>The method that gives the item of a row by its place.</summary>
+        private const string ItemAt = "ItemAt";
+
+        /// <summary>The signal of the rows the user chooses by their place.</summary>
+        private const string IndexChosen = "SelectedIndexChanged";
 
         /// <summary>The binding member that names the command run with an opened row's item.</summary>
         private const string ActivatedKey = "activated";
@@ -409,19 +544,35 @@ internal static class ItemRowsReader
 
         /// <summary>Gets the rows of an element that shows rows of text the user can open.</summary>
         internal static RowsShape List { get; } = new(
-            "global::HyperPresentation.Controls.Binding.ItemLists.Bind",
+            ListHelper,
             ActivatedKey,
-            "ItemAt",
-            "SelectedIndexChanged",
+            ItemAt,
+            IndexChosen,
             "\"itemList\" is { \"bind\": \"Path\", \"text\": \"Member\", \"selected\": \"Path\", \"activated\": \"CommandPath\" }");
 
         /// <summary>Gets the rows of an element that shows rows of text that are chosen but never opened, such as a combo box.</summary>
         internal static RowsShape Choice { get; } = new(
-            "global::HyperPresentation.Controls.Binding.ItemLists.Bind",
+            ListHelper,
             null,
-            "ItemAt",
-            "SelectedIndexChanged",
+            ItemAt,
+            IndexChosen,
             "\"itemList\" on rows that are not opened is { \"bind\": \"Path\", \"text\": \"Member\", \"selected\": \"Path\" }");
+
+        /// <summary>Gets the rows of an element that shows cells under columns, such as a table.</summary>
+        internal static RowsShape Cells { get; } = new(
+            ListHelper,
+            ActivatedKey,
+            ItemAt,
+            IndexChosen,
+            "\"itemList\" on a table is { \"bind\": \"Path\", \"cells\": [ \"Member\" ], \"selected\": \"Path\", \"activated\": \"CommandPath\" }, with a cell for each column");
+
+        /// <summary>Gets the rows of an element that shows pictures with captions, such as a tile view.</summary>
+        internal static RowsShape Tiles { get; } = new(
+            ListHelper,
+            ActivatedKey,
+            ItemAt,
+            IndexChosen,
+            "\"itemList\" on tiles is { \"bind\": \"Path\", \"text\": \"Member\", \"image\": \"Member\", \"selected\": \"Path\", \"activated\": \"CommandPath\" }");
 
         /// <summary>Gets a value indicating whether the rows are those of a tree.</summary>
         internal bool IsTree => Extra == ChildrenKey;
@@ -434,6 +585,8 @@ internal static class ItemRowsReader
         {
             { Extra: null } => [MemberReader.BindKey, TextKey, SelectedKey],
             { Opens: true } => [MemberReader.BindKey, TextKey, SelectedKey, Extra, ExpandedKey],
+            _ when this == Cells => [MemberReader.BindKey, CellsKey, SelectedKey, Extra],
+            _ when this == Tiles => [MemberReader.BindKey, TextKey, ImageKey, SelectedKey, Extra],
             _ => [MemberReader.BindKey, TextKey, SelectedKey, Extra],
         };
 
@@ -447,6 +600,16 @@ internal static class ItemRowsReader
             if (member == TreeKey)
             {
                 return symbols.ShowsTree(element) ? TreeOf(symbols, element) : null;
+            }
+
+            if (symbols.ShowsCells(element))
+            {
+                return Cells;
+            }
+
+            if (symbols.ShowsTiles(element))
+            {
+                return Tiles;
             }
 
             if (!symbols.ShowsRows(element))

@@ -22,6 +22,7 @@ internal static class ElementCancellation
         }
 
         host.Pressed = null;
+        host.HeldBar = null;
         switch (held)
         {
             case TabView tabs:

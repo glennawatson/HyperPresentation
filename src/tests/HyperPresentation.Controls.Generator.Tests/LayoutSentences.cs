@@ -26,6 +26,16 @@ internal static class LayoutSentences
         "the list shows a row for each item of a view model collection, its text read through the member named, following the collection's changes, "
         + "with the selected item kept in step and a command run with each row opened.";
 
+    /// <summary>What a list of items does in a table.</summary>
+    internal const string ItemCells =
+        "the table shows a row for each item of a view model collection, with the text of each cell read through the members named, in the columns' order, "
+        + "following the collection's changes, with the selected item kept in step and a command run with each row opened.";
+
+    /// <summary>What a list of items does in a tile view.</summary>
+    internal const string ItemTiles =
+        "the view shows a tile for each item of a view model collection, its caption and picture read through the members named, following the "
+        + "collection's changes, with the selected item kept in step and a command run with each tile opened.";
+
     /// <summary>What a list of items does in a box of choices.</summary>
     internal const string ItemChoices =
         "the box offers each item of a view model collection, its text read through the member named, following the collection's changes, "

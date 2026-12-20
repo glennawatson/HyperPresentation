@@ -431,7 +431,7 @@ public static class ElementRows
             return false;
         }
 
-        view.ChooseRow(Math.Clamp(row, 0, view.RowCount - 1));
+        view.ChooseRow(Math.Clamp(row, 0, LastChoosable(view)));
         RowIntoView(host, view);
         return true;
     }
@@ -449,13 +449,50 @@ public static class ElementRows
     /// <param name="view">The view.</param>
     public static void RowIntoView(ElementHost host, IRowView view)
     {
-        var row = RowHeight(host.Look, view);
-        var height = RowArea(host.Look, view).Height;
+        ShowCurrentRow(host.Look, view);
+        view.Invalidate(false);
+    }
+
+    /// <summary>Scrolls a view about to be drawn to a selection the app moved since it was last drawn.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view, placed at its final bounds.</param>
+    internal static void FollowSelection(ControlLook look, IRowView view)
+    {
+        var state = view.RowViewState;
+        if (state is { SelectionMoved: true, FollowsSelection: true } && view.CurrentRow >= 0)
+        {
+            ShowCurrentRow(look, view);
+        }
+
+        state.SelectionMoved = false;
+    }
+
+    /// <summary>Scrolls a view just far enough to show its current row.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    private static void ShowCurrentRow(ControlLook look, IRowView view)
+    {
+        // The area comes first, as it settles how many tiles fit across and so which row a tile is in.
+        var height = RowArea(look, view).Height;
+        var row = RowHeight(look, view);
         var top = view.CurrentRow * row;
 
         // A view shorter than a row cannot show all of it, so it shows the row's top.
-        view.RowViewState.Scroll = Math.Clamp(Math.Clamp(view.RowViewState.Scroll, Math.Min(top + row - height, top), top), 0, MostScroll(host.Look, view));
-        view.Invalidate(false);
+        view.RowViewState.Scroll = Math.Clamp(Math.Clamp(view.RowViewState.Scroll, Math.Min(top + row - height, top), top), 0, MostScroll(look, view));
+    }
+
+    /// <summary>Gets the last row the user can choose, which is not one that stands for items still to come.</summary>
+    /// <param name="view">The view, which has rows.</param>
+    /// <returns>The row.</returns>
+    private static int LastChoosable(IRowView view)
+    {
+        var last = view.RowCount - 1;
+        while (view is TreeView tree && last > 0 && tree.Rows[last].Node.IsMore)
+        {
+            last--;
+        }
+
+        return last;
     }
 
     /// <summary>Lights the tile under the pointer.</summary>
@@ -608,7 +645,7 @@ public static class ElementRows
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key turns the item over.</returns>
     private static bool Turns(TreeNode node, bool open, Key key) =>
-        key == Core.Input.Key.Space || (key == Core.Input.Key.Right && node.Children.Count > 0 && !open) || (key == Core.Input.Key.Left && open);
+        key == Core.Input.Key.Space || (key == Core.Input.Key.Right && node.CanOpen && !open) || (key == Core.Input.Key.Left && open);
 
     /// <summary>Gets the row a key steps to from an item it does not turn over: Right into an open item's first child, Left out to the parent.</summary>
     /// <param name="shown">The item's row.</param>

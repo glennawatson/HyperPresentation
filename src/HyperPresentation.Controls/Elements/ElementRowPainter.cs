@@ -24,6 +24,7 @@ public static class ElementRowPainter
         var look = host.Look;
         var colors = Shades.View(look, state);
         Frames.Draw(pass, look, view.Bounds, colors);
+        ElementRows.FollowSelection(look, view);
         view.RowViewState.Scroll = Math.Clamp(view.RowViewState.Scroll, 0, ElementRows.MostScroll(look, view));
         var clip = host.Clip;
         if (view is Table table)
@@ -40,8 +41,33 @@ public static class ElementRowPainter
             ElementTilePainter.LetGo(shown);
         }
 
-        DrawScrollBar(pass, look, view, area);
+        WatchEnd(host, view, area);
+        ElementScrollBars.Draw(pass, host, view, Orientation.Vertical);
         Clipping.Restore(pass, in clip);
+    }
+
+    /// <summary>Watches for the end of the rows, and for tree items that stand for children still to come.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="view">The view, just drawn.</param>
+    /// <param name="area">The rows' box.</param>
+    private static void WatchEnd(ElementHost host, IRowView view, in LayoutRect area)
+    {
+        if (view is not IEndRows rows)
+        {
+            return;
+        }
+
+        var height = ElementRows.RowHeight(host.Look, view);
+        var shown = (int)(area.Height / height);
+        var first = (int)(view.RowViewState.Scroll / height);
+        var count = view.RowCount;
+        ElementEnds.Watch(host, rows, Math.Min(count - 1, first + shown), shown, count, view is TileView tiles ? tiles.Tiles.Count : count);
+        if (view is not TreeView tree || !tree.NotesMore(first, first + shown + shown))
+        {
+            return;
+        }
+
+        host.NearEnds.Add(tree.MoreWatch);
     }
 
     /// <summary>Draws the rows in view, lighting the current row and the one under the pointer.</summary>
@@ -101,13 +127,13 @@ public static class ElementRowPainter
     {
         var shown = tree.Rows[index];
         var chevron = ElementRows.ChevronBounds(look, row, shown.Depth);
-        if (shown.Node.Children.Count > 0)
+        if (shown.Node.CanOpen)
         {
             ButtonPainter.GlyphIn(pass, look, chevron, tree.IsExpanded(shown.Node) ? GlyphKind.ChevronDown : GlyphKind.ChevronRight, ink);
         }
 
         var left = chevron.Right + look.Metrics.Spacing;
-        Labels.Fitted(pass, look, new(left, row.Y, Math.Max(0, row.Right - left - look.Metrics.Padding), row.Height), shown.Node.Text, ink, look.Body);
+        Labels.Fitted(pass, look, new(left, row.Y, Math.Max(0, row.Right - left - look.Metrics.Padding), row.Height), shown.Node.IsMore ? tree.LoadingText : shown.Node.Text, ink, look.Body);
     }
 
     /// <summary>Draws a table row's cells, each held inside its column.</summary>
@@ -173,20 +199,5 @@ public static class ElementRowPainter
     {
         var padding = look.Metrics.Padding;
         Labels.Fitted(pass, look, new(cell.X + padding, cell.Y, Math.Max(0, cell.Width - padding - padding), cell.Height), text, ink, style);
-    }
-
-    /// <summary>Draws the scroll bar when the rows run past the view.</summary>
-    /// <param name="pass">The frame.</param>
-    /// <param name="look">The look.</param>
-    /// <param name="view">The view.</param>
-    /// <param name="area">The rows' box.</param>
-    private static void DrawScrollBar(IFramePass pass, ControlLook look, IRowView view, in LayoutRect area)
-    {
-        var total = view.RowCount * ElementRows.RowHeight(look, view);
-        var width = look.Metrics.ScrollBarWidth;
-        var bar = new LayoutRect(area.Right - width, area.Y, width, area.Height);
-        var state = view.RowViewState;
-        var span = new ScrollSpan(total > 0 ? state.Scroll / total : 0, total > 0 ? area.Height / total : 1, true);
-        ScrollPainter.Draw(pass, look, bar, span, ControlState.None, new(state.BarVisibility, state.ThumbSize));
     }
 }

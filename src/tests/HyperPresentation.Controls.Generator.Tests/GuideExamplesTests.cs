@@ -14,7 +14,9 @@ public sealed class GuideExamplesTests
     private const string Setting = """
         global using System;
         global using System.Collections.Generic;
+        global using System.IO;
         global using System.Linq;
+        global using System.Threading;
         global using System.Threading.Tasks;
 
         namespace ReactiveUI
@@ -102,12 +104,14 @@ public sealed class GuideExamplesTests
     /// <returns>The source.</returns>
     private static string Method(int number, string model, string block) =>
         $$"""
+        using HyperPresentation.Controls.Binding;
         using HyperPresentation.Controls.Elements;
         using HyperPresentation.Controls.Hosting;
         using HyperPresentation.Controls.Painting;
         using HyperPresentation.Controls.Theming;
         using HyperPresentation.Windowing.Windows;
         using ReactiveUI.Primitives;
+        using ReactiveUI.Primitives.Signals;
 
         namespace Guide;
 

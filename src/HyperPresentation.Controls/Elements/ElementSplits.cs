@@ -27,6 +27,7 @@ internal static class ElementSplits
         }
 
         var scale = look.Metrics.DisplayScale;
+        split.Room = room / scale;
         var isFirst = split.FixedPane == SplitPane.First;
         if (double.IsNaN(split.KeptSize))
         {

@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <Compile Include="..\Shared\QueuedContext.cs" Link="Shared\QueuedContext.cs" />
     <Compile Include="..\Shared\LoggedEntry.cs" Link="Shared\LoggedEntry.cs" />
     <Compile Include="..\Shared\RecordingLogger.cs" Link="Shared\RecordingLogger.cs" />
     <Compile Include="..\Shared\Refusals.cs" Link="Shared\Refusals.cs" />

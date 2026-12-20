@@ -37,6 +37,12 @@ public sealed partial class ScrollView : IGenerated, IPanel
         set => SetPaint(ref field, double.IsFinite(value) ? Math.Max(0, value) : 0);
     }
 
+    /// <summary>
+    /// Gets a signal of how many children there are, each time less than another view of them is left, so that more can be added before
+    /// the person gets there. It tells once until the content grows or the person moves away.
+    /// </summary>
+    public IObservable<int> EndNeared => EndWatch.Neared;
+
     /// <summary>Gets or sets how far the content is scrolled up, in device pixels.</summary>
     [System.ComponentModel.Browsable(false)]
     public double Scroll { get; set; }
@@ -52,4 +58,11 @@ public sealed partial class ScrollView : IGenerated, IPanel
     /// <summary>Gets or sets the content's width.</summary>
     [System.ComponentModel.Browsable(false)]
     public double ExtentAcross { get; set; }
+
+    /// <summary>Gets what keeps watch for the end of the content.</summary>
+    internal EndWatch EndWatch { get; } = new();
+
+    /// <summary>Ends the signals.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private void Release() => EndWatch.Dispose();
 }

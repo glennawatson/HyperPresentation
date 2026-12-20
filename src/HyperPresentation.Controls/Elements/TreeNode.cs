@@ -18,4 +18,13 @@ public sealed record TreeNode(string Text, IReadOnlyList<TreeNode> Children)
         : this(text, [])
     {
     }
+
+    /// <summary>
+    /// Gets a value indicating whether the node stands for children still to come. The tree shows its loading text for it, the person
+    /// cannot choose it, and <see cref="ILazyTreeRows.MoreShown"/> tells when it comes into view.
+    /// </summary>
+    public bool IsMore { get; init; }
+
+    /// <summary>Gets a value indicating whether the node can be opened: it has children, or <see cref="TreeChildren"/> that may come.</summary>
+    public bool CanOpen => Children.Count > 0 || Children is TreeChildren { MayOpen: true };
 }

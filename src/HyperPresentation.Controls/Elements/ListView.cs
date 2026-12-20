@@ -16,7 +16,7 @@ namespace HyperPresentation.Controls.Elements;
 /// thousand items costs a frame no more than a list of ten.
 /// </summary>
 [DebuggerDisplay("ListView {Name}: {Items.Count} items")]
-public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGenerated
+public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGenerated, IEndRows
 {
     /// <summary>The rows a list shows when no height is asked for.</summary>
     private const int DefaultRows = 8;
@@ -36,6 +36,9 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     /// <summary>The chosen row.</summary>
     private int _selectedIndex = -1;
 
+    /// <summary>The choice the app made before there was anything to choose, or -1.</summary>
+    private int _asked = -1;
+
     /// <summary>Gets or sets the items.</summary>
     [System.ComponentModel.Localizable(true)]
     public IReadOnlyList<string> Items
@@ -49,16 +52,28 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
             }
 
             _selectedIndex = Math.Min(_selectedIndex, _items.Count - 1);
+            if (_asked >= 0 && _items.Count > 0)
+            {
+                SelectedIndex = _asked;
+            }
+
             ForgetCheckedBeyondItems();
         }
     }
 
-    /// <summary>Gets or sets the chosen row, or -1 for none. Setting it from code signals nothing and scrolls nothing.</summary>
+    /// <summary>
+    /// Gets or sets the chosen row, or -1 for none. Setting it from code signals nothing, and scrolls the list to the row unless
+    /// <see cref="FollowsSelection"/> is off. One set before there are items is taken once they arrive.
+    /// </summary>
     [Range(-1, int.MaxValue)]
     public int SelectedIndex
     {
         get => _selectedIndex;
-        set => SetPaint(ref _selectedIndex, Math.Clamp(value, -1, _items.Count - 1));
+        set
+        {
+            _asked = _items.Count == 0 ? value : -1;
+            SelectionMoved |= SetPaint(ref _selectedIndex, Math.Clamp(value, -1, _items.Count - 1));
+        }
     }
 
     /// <summary>Gets or sets the rows shown when the list is measured.</summary>
@@ -125,6 +140,31 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
         set => SetPaint(ref field, double.IsFinite(value) ? Math.Max(0, value) : 0);
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the list scrolls to show a selection the app sets, as it does unless turned off. A list
+    /// the user scrolls stays where it is until the selection moves again.
+    /// </summary>
+    [System.ComponentModel.DefaultValue(true)]
+    public bool FollowsSelection { get; set; } = true;
+
+    /// <summary>Gets or sets how many rows before the end <see cref="EndNeared"/> tells; 0 for as many as are in view.</summary>
+    [Range(0, int.MaxValue)]
+    public int LoadAheadRows
+    {
+        get;
+        set => field = Math.Max(0, value);
+    }
+
+    /// <summary>
+    /// Gets a signal of how many items there are, each time the person nears the end of them, so that more can be added before they
+    /// get there. It tells once until there are more items or the person moves away.
+    /// </summary>
+    public IObservable<int> EndNeared => EndWatch.Neared;
+
+    /// <inheritdoc/>
+    [System.ComponentModel.Browsable(false)]
+    public EndWatch EndWatch { get; } = new();
+
     /// <summary>Gets the choices the user makes, with the chosen row.</summary>
     public IObservable<int> SelectedIndexChanged => _selectionChanged;
 
@@ -142,6 +182,9 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
 
     /// <summary>Gets the checked rows.</summary>
     public HashSet<int> CheckedRows { get; } = [];
+
+    /// <summary>Gets or sets a value indicating whether the app moved the selection since the list was last drawn.</summary>
+    internal bool SelectionMoved { get; set; }
 
     /// <summary>Chooses a row as the user would, signalling the choice.</summary>
     /// <param name="index">The row.</param>
@@ -183,10 +226,12 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     /// <summary>Drops the checks of rows that a shorter list no longer has.</summary>
     private void ForgetCheckedBeyondItems()
     {
-        foreach (var row in CheckedIndices)
+        if (CheckedRows.Count == 0)
         {
-            _ = row >= _items.Count && CheckedRows.Remove(row);
+            return;
         }
+
+        _ = CheckedRows.RemoveWhere(row => row >= _items.Count);
     }
 
     /// <inheritdoc/>
@@ -225,6 +270,7 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
+        EndWatch.Dispose();
         _selectionChanged.OnCompleted();
         _selectionChanged.Dispose();
         _activated.OnCompleted();

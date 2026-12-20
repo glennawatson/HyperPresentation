@@ -171,6 +171,7 @@ public sealed class TableMemberTests
                 var expectedSignals = new List<int>();
                 var rows = 0;
                 var current = -1;
+                var asked = -1;
                 foreach (var step in steps)
                 {
                     switch (step.Which)
@@ -179,7 +180,10 @@ public sealed class TableMemberTests
                         {
                             table.Rows = Enumerable.Range(0, step.Count).Select(static row => (IReadOnlyList<string>)[$"Row {row}"]).ToArray();
                             rows = step.Count;
-                            current = Math.Min(current, rows - 1);
+
+                            // A row set while there were none is taken by the first rows to arrive.
+                            current = Math.Min(asked >= 0 ? asked : current, rows - 1);
+                            asked = rows > 0 ? -1 : asked;
                             break;
                         }
 
@@ -187,6 +191,7 @@ public sealed class TableMemberTests
                         {
                             table.SelectedIndex = step.Number;
                             current = Math.Clamp(step.Number, -1, rows - 1);
+                            asked = rows == 0 ? step.Number : -1;
                             break;
                         }
 

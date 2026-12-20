@@ -127,6 +127,30 @@ public sealed class ElementSheetPainterTests
         await Assert.That(pixels[4]).IsEqualTo(plain);
     }
 
+    /// <summary>Verifies that the edge of the match in hand goes round it, so a word no taller than the edge can still be read.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CurrentMark_HasItsEdgeOutside()
+    {
+        using var fixture = new SheetViewFixture(Sheets, true);
+        var view = fixture.View;
+        var centre = CentreOfSheet(fixture, 0);
+        var drawn = await fixture.PaintUntilAsync(() => fixture.Frame.Pixel(centre.X, centre.Y) == ScriptedSource.Ink);
+        var size = fixture.Source.SizeOf(0);
+        const int Away = 20;
+        var half = size.Height * Half;
+
+        view.Marks = [new(0, 0, half, size.Width, half, SheetMarkKind.Current)];
+        fixture.Paint();
+        var above = fixture.Frame.Pixel(centre.X, centre.Y - 1);
+        var within = fixture.Frame.Pixel(centre.X, centre.Y + 1);
+        var middle = fixture.Frame.Pixel(centre.X, centre.Y + Away);
+
+        await Assert.That(drawn).IsTrue();
+        await Assert.That(above).IsNotEqualTo(within);
+        await Assert.That(within).IsEqualTo(middle);
+    }
+
     /// <summary>Verifies a mark of a kind this version does not know is drawn as an outline, which leaves the middle of the sheet as it was.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

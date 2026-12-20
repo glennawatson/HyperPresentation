@@ -35,6 +35,10 @@ internal sealed class KnownSymbols
         Notifier = compilation.GetTypeByMetadataName("System.ComponentModel.INotifyPropertyChanged");
         Command = compilation.GetTypeByMetadataName("System.Windows.Input.ICommand");
         Sequence = compilation.GetTypeByMetadataName("System.Collections.Generic.IEnumerable`1");
+        AsyncSequence = compilation.GetTypeByMetadataName("System.Collections.Generic.IAsyncEnumerable`1");
+        CellRows = compilation.GetTypeByMetadataName($"{ElementsNamespace}ICellRows");
+        TileRows = compilation.GetTypeByMetadataName($"{ElementsNamespace}ITileRows");
+        Picture = compilation.GetTypeByMetadataName($"{ElementsNamespace}ImagePixels");
     }
 
     /// <summary>Gets the compilation.</summary>
@@ -63,6 +67,18 @@ internal sealed class KnownSymbols
 
     /// <summary>Gets <c>IActivatableRows</c>, which an element implements to take <c>activated</c> in an <c>itemList</c>.</summary>
     internal INamedTypeSymbol? ActivatableRows { get; }
+
+    /// <summary>Gets <c>ICellRows</c>, which an element implements to take <c>itemList</c> with <c>cells</c>.</summary>
+    internal INamedTypeSymbol? CellRows { get; }
+
+    /// <summary>Gets <c>ITileRows</c>, which an element implements to take <c>itemList</c> with an <c>image</c>.</summary>
+    internal INamedTypeSymbol? TileRows { get; }
+
+    /// <summary>Gets <c>ImagePixels</c>, a tile's picture.</summary>
+    internal INamedTypeSymbol? Picture { get; }
+
+    /// <summary>Gets <c>IAsyncEnumerable&lt;T&gt;</c>.</summary>
+    internal INamedTypeSymbol? AsyncSequence { get; }
 
     /// <summary>Gets <c>IComposedControl</c>, a panel a layout puts nothing in.</summary>
     internal INamedTypeSymbol? ComposedControl { get; }
@@ -154,6 +170,18 @@ internal sealed class KnownSymbols
     /// <returns><see langword="true"/> when it implements <c>IActivatableRows</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool OpensRows(ITypeSymbol type) => ActivatableRows is not null && SymbolQueries.Implements(type, ActivatableRows);
+
+    /// <summary>Gets whether a type shows rows of cells a layout's <c>itemList</c> can fill.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns><see langword="true"/> when it implements <c>ICellRows</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool ShowsCells(ITypeSymbol type) => CellRows is not null && SymbolQueries.Implements(type, CellRows);
+
+    /// <summary>Gets whether a type shows tiles a layout's <c>itemList</c> can fill.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns><see langword="true"/> when it implements <c>ITileRows</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool ShowsTiles(ITypeSymbol type) => TileRows is not null && SymbolQueries.Implements(type, TileRows);
 
     /// <summary>Gets whether a type is a command.</summary>
     /// <param name="type">The type.</param>

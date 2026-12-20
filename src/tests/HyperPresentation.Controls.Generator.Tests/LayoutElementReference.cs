@@ -57,6 +57,11 @@ internal static class LayoutElementReference
             _ = text.Append("\n`itemList`: ").Append(symbols.OpensRows(element.Type) ? LayoutSentences.ItemList : LayoutSentences.ItemChoices).Append('\n');
         }
 
+        if (symbols.ShowsCells(element.Type) || symbols.ShowsTiles(element.Type))
+        {
+            _ = text.Append("\n`itemList`: ").Append(symbols.ShowsCells(element.Type) ? LayoutSentences.ItemCells : LayoutSentences.ItemTiles).Append('\n');
+        }
+
         if (MemberReader.FindProperty(element.Type, IconReader.NameProperty) is not null)
         {
             _ = text.Append("\n`iconSource`: ").Append(LayoutSentences.IconSource).Append('\n');

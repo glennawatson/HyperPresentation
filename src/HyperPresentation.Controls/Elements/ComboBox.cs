@@ -10,7 +10,7 @@ namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A choice of one item from a list that opens below the box.</summary>
 [DebuggerDisplay("ComboBox {Name}: {SelectedText}")]
-public sealed partial class ComboBox : ITextRows, IGenerated
+public sealed partial class ComboBox : ITextRows, IGenerated, IEndRows
 {
     /// <summary>Signals each choice the user makes.</summary>
     private readonly Signal<int> _selectionChanged = new();
@@ -46,6 +46,24 @@ public sealed partial class ComboBox : ITextRows, IGenerated
     /// <summary>Gets the chosen item's text, or empty.</summary>
     public string SelectedText => _selectedIndex >= 0 && _selectedIndex < _items.Count ? _items[_selectedIndex] : string.Empty;
 
+    /// <summary>Gets or sets how many rows before the end <see cref="EndNeared"/> tells; 0 for as many as are in view.</summary>
+    [Range(0, int.MaxValue)]
+    public int LoadAheadRows
+    {
+        get;
+        set => field = Math.Max(0, value);
+    }
+
+    /// <summary>
+    /// Gets a signal of how many items there are, each time the person nears the end of them, so that more can be added before they
+    /// get there. It tells once until there are more items or the person moves away.
+    /// </summary>
+    public IObservable<int> EndNeared => EndWatch.Neared;
+
+    /// <inheritdoc/>
+    [System.ComponentModel.Browsable(false)]
+    public EndWatch EndWatch { get; } = new();
+
     /// <summary>Gets the choices the user makes, with the chosen item.</summary>
     public IObservable<int> SelectedIndexChanged => _selectionChanged;
 
@@ -64,6 +82,7 @@ public sealed partial class ComboBox : ITextRows, IGenerated
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
+        EndWatch.Dispose();
         _selectionChanged.OnCompleted();
         _selectionChanged.Dispose();
     }

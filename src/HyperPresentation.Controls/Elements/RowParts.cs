@@ -41,12 +41,12 @@ public static class RowParts
         ArgumentNullException.ThrowIfNull(tree);
         var node = tree.Rows[index].Node;
         var states = AccessibleStates.None;
-        if (node.Children.Count > 0)
+        if (node.CanOpen)
         {
             states = tree.IsExpanded(node) ? AccessibleStates.Expandable | AccessibleStates.Expanded : AccessibleStates.Expandable;
         }
 
-        return new(node.Text, string.Empty, index == tree.CurrentRow, false, Bounds(look, tree, index)) { States = states };
+        return new(node.IsMore ? tree.LoadingText : node.Text, string.Empty, index == tree.CurrentRow, false, Bounds(look, tree, index)) { States = states };
     }
 
     /// <summary>Describes a row of a table: each cell after its column's heading.</summary>

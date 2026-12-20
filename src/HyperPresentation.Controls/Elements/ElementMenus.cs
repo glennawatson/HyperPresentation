@@ -87,6 +87,11 @@ public static class ElementMenus
     {
         ArgumentNullException.ThrowIfNull(host);
         host.PointerAt = new(x, y, 0, 0);
+        if (ElementMenuScrolling.Drag(host, x, y))
+        {
+            return true;
+        }
+
         var depth = MenuAt(host, x, y);
         if (depth < 0)
         {
@@ -127,6 +132,13 @@ public static class ElementMenus
         }
 
         var open = host.Menus[depth];
+        if (ElementMenuScrolling.Press(host, open, x, y))
+        {
+            // A submenu stays beside the row that opened it, so it closes when the row moves.
+            CloseBelow(host, depth);
+            return true;
+        }
+
         var row = RowAt(host.Look, open, x, y);
         if (row >= 0)
         {
@@ -398,6 +410,21 @@ public static class ElementMenus
         return item.WrittenShortcut;
     }
 
+    /// <summary>Gets the rows' viewport inside the popup and its overflow indicator.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="open">The popup.</param>
+    /// <returns>The rows' viewport.</returns>
+    internal static LayoutRect RowsArea(ControlLook look, OpenMenu open)
+    {
+        var bounds = open.Bounds;
+        var gap = ElementLayout.ListGap(look);
+        var side = Math.Min(gap, bounds.Width * Ink.Half * Ink.Half);
+        var edge = Math.Min(gap, bounds.Height * Ink.Half * Ink.Half);
+        var height = bounds.Height - edge - edge;
+        var bar = open.Extent > height ? Math.Min(look.Metrics.ScrollBarWidth, bounds.Width * Ink.Half) : 0;
+        return new(bounds.X + side, bounds.Y + edge, Math.Max(0, bounds.Width - side - side - bar), height);
+    }
+
     /// <summary>Draws one popup, clipping rows to the viewport and skipping rows that do not show.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
@@ -415,13 +442,7 @@ public static class ElementMenus
         pass.SetClip(area);
         DrawRows(pass, host, open, area);
         Clipping.Restore(pass, host.Clip);
-        if (open.Extent <= area.Height)
-        {
-            return;
-        }
-
-        var bar = new LayoutRect(area.Right, area.Y, Math.Min(look.Metrics.ScrollBarWidth, open.Bounds.Right - area.Right), area.Height);
-        ScrollPainter.Draw(pass, look, bar, open.Scroll / open.Extent, area.Height / open.Extent, ControlState.None, true);
+        ElementMenuScrolling.Draw(pass, host, open);
     }
 
     /// <summary>Walks the visible rows in paint order without remeasuring preceding rows.</summary>
@@ -490,21 +511,6 @@ public static class ElementMenus
         MenuItem title => title.Bounds,
         _ => root.Anchor,
     };
-
-    /// <summary>Gets the rows' viewport inside the popup and its overflow indicator.</summary>
-    /// <param name="look">The look.</param>
-    /// <param name="open">The popup.</param>
-    /// <returns>The rows' viewport.</returns>
-    private static LayoutRect RowsArea(ControlLook look, OpenMenu open)
-    {
-        var bounds = open.Bounds;
-        var gap = ElementLayout.ListGap(look);
-        var side = Math.Min(gap, bounds.Width * Ink.Half * Ink.Half);
-        var edge = Math.Min(gap, bounds.Height * Ink.Half * Ink.Half);
-        var height = bounds.Height - edge - edge;
-        var bar = open.Extent > height ? Math.Min(look.Metrics.ScrollBarWidth, bounds.Width * Ink.Half) : 0;
-        return new(bounds.X + side, bounds.Y + edge, Math.Max(0, bounds.Width - side - side - bar), height);
-    }
 
     /// <summary>Gets the greatest valid offset in the popup.</summary>
     /// <param name="look">The look.</param>

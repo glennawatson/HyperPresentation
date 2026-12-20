@@ -113,9 +113,8 @@ internal static class ViewBindingReader
     /// <param name="binding">What the member asks for.</param>
     private static void ReadItems(LayoutContext context, ViewPlan plan, ElementPlan element, INamedTypeSymbol type, PathPlan path, ViewBindingOptions binding)
     {
-        if (context.Symbols.ItemsOf(path.ValueType) is not { } item)
+        if (ItemSourceReader.Of(context, new(JsonTokenType.String, binding.Path, binding.Span), path) is not { Item: var item } source)
         {
-            context.Report(Diagnostics.NotItems, binding.Span, binding.Path, path.ValueType.ToDisplayString());
             return;
         }
 
@@ -128,7 +127,7 @@ internal static class ViewBindingReader
         element.Items = items;
         element.ItemType = item;
         var itemType = Names.Annotated(item);
-        plan.Bindings.Add($"var {items} = {ItemViews}<{itemType}>({element.Field}!, {path.Observable}, item => {create}, {BindingReader.ErrorHandler});");
+        plan.Bindings.Add($"var {items} = {ItemViews}<{itemType}>({element.Field}!, {source.Collections}, item => {create}, {BindingReader.ErrorHandler});");
         plan.Bindings.Add($"bindings.Add({items});");
         if (binding.Selected.Length > 0)
         {

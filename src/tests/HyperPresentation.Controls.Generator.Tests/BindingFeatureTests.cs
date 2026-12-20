@@ -352,6 +352,42 @@ public sealed class BindingFeatureTests
         await Assert.That(outcome.Errors).IsEmpty();
     }
 
+    /// <summary>Verifies that a mistake in a table's cells or a tile's picture is reported by its rule.</summary>
+    /// <param name="root">The root element.</param>
+    /// <param name="rule">The rule expected.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("""{ "type": "Table", "itemList": { "bind": "Items" } }""", "HUI005")]
+    [Arguments("""{ "type": "Table", "itemList": { "bind": "Items", "cells": [] } }""", "HUI005")]
+    [Arguments("""{ "type": "Table", "itemList": { "bind": "Items", "cells": "Name" } }""", "HUI021")]
+    [Arguments("""{ "type": "Table", "itemList": { "bind": "Items", "cells": [ 3 ] } }""", "HUI005")]
+    [Arguments("""{ "type": "Table", "itemList": { "bind": "Items", "cells": [ "Missing" ] } }""", "HUI009")]
+    [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "cells": [ "Name" ] } }""", "HUI021")]
+    [Arguments("""{ "type": "TileView", "itemList": { "bind": "Items", "text": "Name", "image": "Missing" } }""", "HUI009")]
+    [Arguments("""{ "type": "TileView", "itemList": { "bind": "Items", "text": "Name", "image": "a b" } }""", "HUI009")]
+    [Arguments("""{ "type": "TileView", "itemList": { "bind": "Items", "text": "Name", "image": "Name" } }""", "HUI010")]
+    [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "image": "Name" } }""", "HUI021")]
+    public Task CellsOrPictureMistake_IsReported(string root, string rule) => ConverterOrRowsMistake_IsReported(root, rule);
+
+    /// <summary>Verifies that rows, a table's cells and tiles take items that are pulled or that arrive, through the helper for each.</summary>
+    /// <param name="root">The root element.</param>
+    /// <param name="source">The helper expected.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("""{ "type": "ListView", "itemList": { "bind": "Found", "text": "Name" } }""", "ItemSources.Arriving<")]
+    [Arguments("""{ "type": "ListView", "itemList": { "bind": "Slow", "text": "Name", "selected": "Current" } }""", "ItemSources.Pulled<")]
+    [Arguments("""{ "type": "Table", "columns": [ "Name" ], "itemList": { "bind": "Found", "cells": [ "Name" ] } }""", "ItemSources.Arriving<")]
+    [Arguments("""{ "type": "TileView", "itemList": { "bind": "Slow", "text": "Name" } }""", "ItemSources.Pulled<")]
+    [Arguments("""{ "type": "ComboBox", "itemList": { "bind": "Slow", "text": "Name" } }""", "ItemSources.Pulled<")]
+    public async Task ItemsThatArriveOrArePulled_Compile(string root, string source)
+    {
+        var outcome = await BindingSamples.Run(BindingSamples.Hub(root, "[]"));
+
+        await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
+        await Assert.That(outcome.Generated).Contains(source);
+    }
+
     /// <summary>Verifies that a title binding to text compiles and follows the path.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

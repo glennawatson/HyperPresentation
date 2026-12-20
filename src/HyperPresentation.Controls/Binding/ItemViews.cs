@@ -21,7 +21,7 @@ public static class ItemViews
     /// <param name="create">Builds and binds the view of one item, or gives <see langword="null"/> when the item has none.</param>
     /// <param name="onError">Takes a failure of the source or of building a view.</param>
     /// <returns>The item views; dispose them to empty the panel and end their bindings.</returns>
-    public static ItemViewList<TItem> Bind<TItem>(IPanel panel, IObservable<IEnumerable<TItem>?> sources, Func<TItem, BoundView?> create, Action<Exception> onError)
+    public static ItemViewList<TItem> Bind<TItem>(IPanel panel, IObservable<IEnumerable<TItem?>?> sources, Func<TItem, BoundView?> create, Action<Exception> onError)
     {
         ArgumentNullException.ThrowIfNull(panel);
         ArgumentNullException.ThrowIfNull(sources);

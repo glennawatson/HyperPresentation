@@ -255,6 +255,14 @@ internal static class ElementWriter
                 set => _rowViewState.ThumbSize = ElementChanges.Layout(this, _rowViewState.ThumbSize, double.IsFinite(value) ? Math.Max(0, value) : 0);
             }
 
+            /// <inheritdoc/>
+            [global::System.ComponentModel.DefaultValue(true)]
+            public bool FollowsSelection
+            {
+                get => _rowViewState.FollowsSelection;
+                set => _rowViewState.FollowsSelection = value;
+            }
+
         """;
 
     /// <summary>The methods of a panel of children.</summary>

@@ -46,7 +46,7 @@ internal static class SheetMarkPainter
     private const uint FoundAlpha = 0x60;
 
     /// <summary>The opacity of the current mark's fill.</summary>
-    private const uint CurrentAlpha = 0x99;
+    private const uint CurrentAlpha = 0x73;
 
     /// <summary>The opacity of what covers a sheet around a surrounded area.</summary>
     private const uint SurroundAlpha = 0xB0;
@@ -113,7 +113,9 @@ internal static class SheetMarkPainter
             case SheetMarkKind.Current:
             {
                 pass.FillRect(area, Over(mark.Color, selection, CurrentAlpha));
-                ShapePainter.Box(pass, look.Shapes, area, 0, 0, edge, line);
+
+                // The edge goes round the outside, as a line of small text is hardly taller than the edge itself.
+                ShapePainter.Box(pass, look.Shapes, new(area.X - line, area.Y - line, area.Width + line + line, area.Height + line + line), 0, 0, edge, line);
                 break;
             }
 

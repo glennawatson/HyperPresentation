@@ -33,6 +33,9 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
     /// <summary>The largest size a minimum can have and still count steps from it exactly: 2 to the power 53.</summary>
     private const double MostExact = 9_007_199_254_740_992;
 
+    /// <summary>How a value is written with each count of digits after the decimal point, up to <see cref="MostDecimals"/>.</summary>
+    private static readonly string[] Formats = ["F0", "F1", "F2", "F3", "F4", "F5", "F6"];
+
     /// <summary>Signals each change the user makes.</summary>
     private readonly Signal<double> _valueChanged = new();
 
@@ -183,5 +186,5 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
     /// <param name="value">The value.</param>
     /// <returns>The text.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private string Format(double value) => value.ToString($"F{Decimals}", CultureInfo.CurrentCulture);
+    private string Format(double value) => value.ToString(Formats[Decimals], CultureInfo.CurrentCulture);
 }

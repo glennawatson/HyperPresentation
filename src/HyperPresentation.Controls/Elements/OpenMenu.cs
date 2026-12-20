@@ -46,6 +46,9 @@ public sealed class OpenMenu
     /// <summary>Gets or sets the row the pointer or keyboard is on, or -1.</summary>
     public int Highlight { get; set; } = -1;
 
+    /// <summary>Gets or sets the press held on the scroll bar, or null.</summary>
+    internal CanvasBarPress? BarPress { get; set; }
+
     /// <summary>Gets the element at a row, including the Back row when present.</summary>
     /// <param name="row">The row's index.</param>
     /// <returns>The row element.</returns>

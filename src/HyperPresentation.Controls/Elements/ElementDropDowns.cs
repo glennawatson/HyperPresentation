@@ -89,7 +89,8 @@ internal static class ElementDropDowns
         var rows = Math.Clamp(((int)(isAbove ? above : below) - gaps) / row, 1, Math.Max(1, Math.Min(combo.Items.Count, MostRows)));
         var height = combo.Items.Count == 0 ? gaps : (rows * row) + gaps;
         var width = combo.Bounds.Width;
-        for (var i = 0; i < combo.Items.Count; i++)
+        var measured = combo.Items is IMeasuredRows { MeasuredRows: var most } ? most : combo.Items.Count;
+        for (var i = 0; i < measured; i++)
         {
             width = Math.Max(width, MenuPainter.MeasureRow(look, new(combo.Items[i], string.Empty, true, false)).Width + gaps);
         }
@@ -120,6 +121,7 @@ internal static class ElementDropDowns
             MenuPainter.Row(pass, look, bounds, new(combo.Items[i], string.Empty, true, false), state);
         }
 
+        ElementEnds.Watch(host, combo, Math.Min(combo.Items.Count, first + shown) - 1, shown, combo.Items.Count, combo.Items.Count);
         if (bar.Width <= 0)
         {
             return;

@@ -567,12 +567,14 @@ A choice of one item from a list that opens below the box.
 | `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `endNeared` | signal of int | A signal of how many items there are, each time the person nears the end of them, so that more can be added before they get there. It tells once until there are more items or the person moves away. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `items` | list of text | The items. |
+| `loadAheadRows` | whole number; at least 0 | How many rows before the end EndNeared tells; 0 for as many as are in view. |
 | `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
@@ -1137,6 +1139,8 @@ A list of text rows of which one can be chosen. Only the rows in view are measur
 | `checkedIndices` | list of whole number | The checked rows, in order. Setting them from code signals nothing. |
 | `checkedIndicesChanged` | signal of IReadOnlyList<int> | The checked rows each time the user checks or clears one. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `endNeared` | signal of int | A signal of how many items there are, each time the person nears the end of them, so that more can be added before they get there. It tells once until there are more items or the person moves away. |
+| `followsSelection` | true or false | Whether the list scrolls to show a selection the app sets, as it does unless turned off. A list the user scrolls stays where it is until the selection moves again. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
@@ -1144,11 +1148,12 @@ A list of text rows of which one can be chosen. Only the rows in view are measur
 | `isMultiSelect` | true or false | Whether each row has a check box, so several can be chosen: a click or Space turns the row's check over. The current row is still SelectedIndex. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `items` | list of text | The items. |
+| `loadAheadRows` | whole number; at least 0 | How many rows before the end EndNeared tells; 0 for as many as are in view. |
 | `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `scrollStep` | number; at least 0 | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
-| `selectedIndex` | whole number; at least -1 | The chosen row, or -1 for none. Setting it from code signals nothing and scrolls nothing. |
+| `selectedIndex` | whole number; at least -1 | The chosen row, or -1 for none. Setting it from code signals nothing, and scrolls the list to the row unless FollowsSelection is off. One set before there are items is taken once they arrive. |
 | `selectedIndexChanged` | signal of int | The choices the user makes, with the chosen row. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number; at least 0 | The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size. |
@@ -1920,6 +1925,7 @@ A column of controls taller than the room it is given, scrolled with the wheel, 
 | `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bars show: when the content overflows, always, or never. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `endNeared` | signal of int | A signal of how many children there are, each time less than another view of them is left, so that more can be added before the person gets there. It tells once until the content grows or the person moves away. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
@@ -2263,6 +2269,8 @@ Two panes, its first two shown children, with a divider between them the user dr
 | `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `fixedPane` | `none`, `first`, `second` | The pane that keeps its size as the split view grows or shrinks, as a sidebar does. The other pane takes the change, and Position follows without a signal. With None both panes keep their share. |
+| `fixedPaneSize` | number; at least 0 | The size of the pane FixedPane names, in units of the display scale. Bind it when several windows or tabs share one sidebar width, or to keep the width for next time. NaN takes the size from Position, and setting the position lets go of it. Setting it from code signals nothing. |
+| `fixedPaneSizeChanged` | signal of double | The sizes the user gives the fixed pane by moving the divider. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
@@ -2497,6 +2505,8 @@ Rows of text under column headings. Columns are as wide as their text needs, sam
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
+`itemList`: the table shows a row for each item of a view model collection, with the text of each cell read through the members named, in the columns' order, following the collection's changes, with the selected item kept in step and a command run with each row opened.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
@@ -2509,17 +2519,20 @@ Rows of text under column headings. Columns are as wide as their text needs, sam
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bar shows: when the rows overflow, always, or never. |
 | `columns` | list of text | The column headings. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `endNeared` | signal of int | A signal of how many items there are, each time the person nears the end of them, so that more can be added before they get there. It tells once until there are more items or the person moves away. |
+| `followsSelection` | true or false | Whether the view scrolls to show a selection the app sets, as it does unless turned off. A view the user scrolls stays where it is until the selection moves again. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `loadAheadRows` | whole number; at least 0 | How many rows before the end EndNeared tells; 0 for as many as are in view. |
 | `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `rows` | list of list of text | The rows, each a list of its cells' text in column order. |
 | `scrollStep` | number | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
-| `selectedIndex` | whole number; at least -1 | The current row, or -1. Setting it from code signals nothing. |
+| `selectedIndex` | whole number; at least -1 | The current row, or -1. Setting it from code signals nothing. One set before there are rows is taken once they arrive. |
 | `selectedIndexChanged` | signal of int | The rows the user makes current. |
 | `sortColumn` | whole number; at least -1 | The column the rows are ordered by, shown with an arrow on its heading, or -1. |
 | `sortDescending` | true or false | Whether the order runs from the largest down. |
@@ -2616,6 +2629,8 @@ Tiles in rows that fill the view's width, such as page thumbnails or file icons.
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
+`itemList`: the view shows a tile for each item of a view model collection, its caption and picture read through the members named, following the collection's changes, with the selected item kept in step and a command run with each tile opened.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
@@ -2629,17 +2644,20 @@ Tiles in rows that fill the view's width, such as page thumbnails or file icons.
 | `checkedIndices` | list of whole number | The checked tiles, in order. Setting them from code signals nothing. |
 | `checkedIndicesChanged` | signal of IReadOnlyList<int> | The checked tiles each time the user checks or clears some. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `endNeared` | signal of int | A signal of how many items there are, each time the person nears the end of them, so that more can be added before they get there. It tells once until there are more items or the person moves away. |
+| `followsSelection` | true or false | Whether the view scrolls to show a selection the app sets, as it does unless turned off. A view the user scrolls stays where it is until the selection moves again. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isMultiSelect` | true or false | Whether each tile has a check box, so several can be chosen: a click on the box or Space turns the current tile's check over, and Shift checks the tiles from the last one turned over. The current tile is still SelectedIndex. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `loadAheadRows` | whole number; at least 0 | How many rows before the end EndNeared tells; 0 for as many as are in view. |
 | `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `scrollStep` | number | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
-| `selectedIndex` | whole number; at least -1 | The current tile, or -1. Setting it from code signals nothing. |
+| `selectedIndex` | whole number; at least -1 | The current tile, or -1. Setting it from code signals nothing. One set before there are tiles is taken once they arrive. |
 | `selectedIndexChanged` | signal of int | The tiles the user makes current. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number | The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size. |
@@ -2770,12 +2788,17 @@ Nested items that open and close, such as folders or chapters. The arrows move t
 | `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bar shows: when the rows overflow, always, or never. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `endNeared` | signal of int | A signal of how many items there are, each time the person nears the end of them, so that more can be added before they get there. It tells once until there are more items or the person moves away. |
 | `expandedChanged` | signal of TreeNode | The items that open and close, by the user or from code. |
+| `followsSelection` | true or false | Whether the view scrolls to show a selection the app sets, as it does unless turned off. A view the user scrolls stays where it is until the selection moves again. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `loadAheadRows` | whole number; at least 0 | How many rows before the end EndNeared tells; 0 for as many as are in view. |
+| `loadingText` | text | The words of a row that stands for items still to come. |
+| `moreShown` | signal of TreeNode | The nodes that stand for children still to come, each time one comes into view. See IsMore. |
 | `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |

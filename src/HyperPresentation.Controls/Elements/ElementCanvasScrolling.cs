@@ -165,20 +165,11 @@ public static class ElementCanvasScrolling
 
         var bar = CanvasScrollBar.From(canvas, axis);
         var thumb = bar.Thumb(host.Look);
-        var point = bar.Position(windowEvent.X, windowEvent.Y);
-        var start = bar.Position(thumb.X, thumb.Y);
-        if (thumb.Contains(windowEvent.X, windowEvent.Y))
+        var grab = ScrollThumbs.Grab(bar, thumb, windowEvent.X, windowEvent.Y);
+        canvas.BarPress = new(axis, grab);
+        if (grab is null)
         {
-            // Use the unrounded thumb position so a stationary pointer cannot move the content.
-            var travel = bar.Length(bar.Bounds) - bar.Length(thumb);
-            var origin = bar.Position(bar.Bounds.X, bar.Bounds.Y);
-            var grab = point - origin - ((bar.Offset / (bar.Extent - bar.Shown)) * travel);
-            canvas.BarPress = new(axis, grab);
-        }
-        else
-        {
-            canvas.BarPress = new(axis, null);
-            SetOffset(canvas, axis, bar.Offset + (point < start ? -bar.Shown : bar.Shown));
+            SetOffset(canvas, axis, ScrollThumbs.Page(bar, thumb, windowEvent.X, windowEvent.Y));
         }
 
         canvas.Redraw();
@@ -226,15 +217,7 @@ public static class ElementCanvasScrolling
     private static void Drag(ControlLook look, Canvas canvas, Orientation axis, double grab, in WindowEvent windowEvent)
     {
         var bar = CanvasScrollBar.From(canvas, axis);
-        var travel = bar.Length(bar.Bounds) - bar.Length(bar.Thumb(look));
-        if (travel <= 0)
-        {
-            return;
-        }
-
-        var start = bar.Position(bar.Bounds.X, bar.Bounds.Y);
-        var share = Math.Clamp((bar.Position(windowEvent.X, windowEvent.Y) - start - grab) / travel, 0, 1);
-        SetOffset(canvas, axis, share * (bar.Extent - bar.Shown));
+        SetOffset(canvas, axis, ScrollThumbs.Follow(bar, bar.Thumb(look), grab, windowEvent.X, windowEvent.Y));
     }
 
     /// <summary>Ends a bar press without sending an unmatched release to the content.</summary>

@@ -345,6 +345,15 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets or sets where the open list is scrolled to.</summary>
     internal DropDownScroll ListScroll { get; set; }
 
+    /// <summary>Gets or sets the scroll bar the pointer holds, which counts only while its element is pressed.</summary>
+    internal HeldScrollBar? HeldBar { get; set; }
+
+    /// <summary>Gets or sets the scroll bar under the pointer, which counts only while its element is hovered.</summary>
+    internal ScrollBarPart? LitBar { get; set; }
+
+    /// <summary>Gets what kept watch for the end of content that was near in the frame being drawn.</summary>
+    internal List<EndWatch> NearEnds { get; } = [];
+
     /// <summary>Gets the storyboards that are running, in the order they started.</summary>
     internal List<Storyboard> Storyboards { get; } = [];
 
