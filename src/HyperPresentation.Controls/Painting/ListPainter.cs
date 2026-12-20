@@ -133,6 +133,6 @@ public static class ListPainter
         var width = look.Metrics.ScrollBarWidth;
         var bar = new LayoutRect(area.Right - width, area.Y, width, area.Height);
         var span = new ScrollSpan(total > 0 ? content.Scroll / total : 0, total > 0 ? area.Height / total : 1, true);
-        ScrollPainter.Draw(pass, look, bar, span, ControlState.None, content.Bars);
+        ScrollPainter.Draw(pass, look, bar, span, content.BarState, content.Bars);
     }
 }

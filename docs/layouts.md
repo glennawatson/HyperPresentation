@@ -113,7 +113,15 @@ A nullable property takes the same values as its underlying type, or `null`. A `
 
 ### Scroll bars
 
-`ScrollView`, `ListView` and the row views (`Table`, `TreeView`, `TileView`) take three scroll bar members: `barVisibility` (`auto` shows the bar when the content overflows, `always` shows it and `hidden` never does), `thumbSize` (the shortest the thumb gets, in device pixels; 0 uses the theme's) and `scrollStep` (how far one wheel notch scrolls, in device pixels; 0 scrolls three rows).
+`ScrollView`, `ListView` and the row views (`Table`, `TreeView`, `TileView`) take three scroll bar members: `barVisibility` (`auto` shows the bar when the content overflows, `always` shows it and `hidden` never does), `thumbSize` (the shortest the thumb gets, in device pixels; 0 uses the theme's) and `scrollStep` (how far one wheel notch scrolls, in device pixels; 0 scrolls three rows). The thumb drags, a press on the track scrolls a page towards it, and the bar lights up under the pointer. A press on a bar never chooses the row beneath it.
+
+### Following the selection
+
+`ListView`, `Table`, `TreeView` and `TileView` scroll just far enough to show a selection your app sets, through a binding or from code. So a list of pages bound to the page being read keeps that page in view. A list the user scrolls stays where they left it until the selection moves again. Set `followsSelection` to `false` to leave the scrolling to the user, or bind it to a setting:
+
+```json
+{ "type": "TileView", "tiles": { "bind": "Pages" }, "selectedIndex": { "bind": "CurrentPage", "mode": "twoWay" }, "followsSelection": { "bind": "ListFollowsPage" } }
+```
 
 ### Themes
 

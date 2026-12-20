@@ -1137,6 +1137,7 @@ A list of text rows of which one can be chosen. Only the rows in view are measur
 | `checkedIndices` | list of whole number | The checked rows, in order. Setting them from code signals nothing. |
 | `checkedIndicesChanged` | signal of IReadOnlyList<int> | The checked rows each time the user checks or clears one. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `followsSelection` | true or false | Whether the list scrolls to show a selection the app sets, as it does unless turned off. A list the user scrolls stays where it is until the selection moves again. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
@@ -1148,7 +1149,7 @@ A list of text rows of which one can be chosen. Only the rows in view are measur
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `scrollStep` | number; at least 0 | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
-| `selectedIndex` | whole number; at least -1 | The chosen row, or -1 for none. Setting it from code signals nothing and scrolls nothing. |
+| `selectedIndex` | whole number; at least -1 | The chosen row, or -1 for none. Setting it from code signals nothing, and scrolls the list to the row unless FollowsSelection is off. One set before there are items is taken once they arrive. |
 | `selectedIndexChanged` | signal of int | The choices the user makes, with the chosen row. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number; at least 0 | The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size. |
@@ -2511,6 +2512,7 @@ Rows of text under column headings. Columns are as wide as their text needs, sam
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bar shows: when the rows overflow, always, or never. |
 | `columns` | list of text | The column headings. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `followsSelection` | true or false | Whether the view scrolls to show a selection the app sets, as it does unless turned off. A view the user scrolls stays where it is until the selection moves again. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
@@ -2521,7 +2523,7 @@ Rows of text under column headings. Columns are as wide as their text needs, sam
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `rows` | list of list of text | The rows, each a list of its cells' text in column order. |
 | `scrollStep` | number | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
-| `selectedIndex` | whole number; at least -1 | The current row, or -1. Setting it from code signals nothing. |
+| `selectedIndex` | whole number; at least -1 | The current row, or -1. Setting it from code signals nothing. One set before there are rows is taken once they arrive. |
 | `selectedIndexChanged` | signal of int | The rows the user makes current. |
 | `sortColumn` | whole number; at least -1 | The column the rows are ordered by, shown with an arrow on its heading, or -1. |
 | `sortDescending` | true or false | Whether the order runs from the largest down. |
@@ -2631,6 +2633,7 @@ Tiles in rows that fill the view's width, such as page thumbnails or file icons.
 | `checkedIndices` | list of whole number | The checked tiles, in order. Setting them from code signals nothing. |
 | `checkedIndicesChanged` | signal of IReadOnlyList<int> | The checked tiles each time the user checks or clears some. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `followsSelection` | true or false | Whether the view scrolls to show a selection the app sets, as it does unless turned off. A view the user scrolls stays where it is until the selection moves again. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
@@ -2641,7 +2644,7 @@ Tiles in rows that fill the view's width, such as page thumbnails or file icons.
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `scrollStep` | number | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
-| `selectedIndex` | whole number; at least -1 | The current tile, or -1. Setting it from code signals nothing. |
+| `selectedIndex` | whole number; at least -1 | The current tile, or -1. Setting it from code signals nothing. One set before there are tiles is taken once they arrive. |
 | `selectedIndexChanged` | signal of int | The tiles the user makes current. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number | The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size. |
@@ -2773,6 +2776,7 @@ Nested items that open and close, such as folders or chapters. The arrows move t
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bar shows: when the rows overflow, always, or never. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `expandedChanged` | signal of TreeNode | The items that open and close, by the user or from code. |
+| `followsSelection` | true or false | Whether the view scrolls to show a selection the app sets, as it does unless turned off. A view the user scrolls stays where it is until the selection moves again. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |

@@ -180,7 +180,8 @@ public static class ElementInput
         WindowEventKind.PointerDown => ElementMenus.PointerDown(host, windowEvent.X, windowEvent.Y),
         WindowEventKind.KeyDown => ElementMenus.Key(host, windowEvent.Key),
         WindowEventKind.Scrolled => ElementMenus.ScrollWheel(host, windowEvent.Y),
-        WindowEventKind.PointerUp or WindowEventKind.TextInput => true,
+        WindowEventKind.PointerUp or WindowEventKind.PointerCancelled => ElementMenuScrolling.Release(host),
+        WindowEventKind.TextInput => true,
         _ => null,
     };
 
@@ -256,15 +257,18 @@ public static class ElementInput
     private static bool PointerMoved(ElementHost host, double x, double y)
     {
         host.PointerAt = new(x, y, 0, 0);
-        if (host.Pressed is { } held && Drag(host, held, x, y))
+        if (ElementScrollBars.Drag(host, x, y) || (host.Pressed is { } held && Drag(host, held, x, y)))
         {
             return true;
         }
 
         var hit = HitTest(host.Look, host.InputRoot, x, y);
-        var lit = (hit is ListView list && ElementScrolling.Hover(host, list, y))
-            || (hit is TabView tabs && TabStrip.Hover(host.Look, tabs, x, y))
-            || (hit is not null && ElementKinds.Hover(host, hit, x, y));
+        if (ElementScrollBars.Hover(host, hit, x, y) is { } moved)
+        {
+            return moved;
+        }
+
+        var lit = LightPart(host, hit, x, y);
         if (hit == host.Hovered)
         {
             return lit;
@@ -276,6 +280,17 @@ public static class ElementInput
         host.Invalidate(false);
         return true;
     }
+
+    /// <summary>Lights the part of a control under the pointer: a row, a tab, a segment.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="hit">The control, or <see langword="null"/>.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns><see langword="true"/> when the part lit changed.</returns>
+    private static bool LightPart(ElementHost host, IElement? hit, double x, double y) =>
+        (hit is ListView list && ElementScrolling.Hover(host, list, y))
+        || (hit is TabView tabs && TabStrip.Hover(host.Look, tabs, x, y))
+        || (hit is not null && ElementKinds.Hover(host, hit, x, y));
 
     /// <summary>Handles the left button going down: closes or picks from an open list, presses and focuses a control.</summary>
     /// <param name="host">The host.</param>
@@ -289,6 +304,11 @@ public static class ElementInput
         var hit = HitTest(host.Look, host.InputRoot, x, y);
         host.Hovered = hit;
         host.ToolTipShown = false;
+        if (ElementScrollBars.Press(host, hit, x, y))
+        {
+            return true;
+        }
+
         if (DismissOutsidePopups(host, ref hit, x, y))
         {
             return true;
@@ -452,7 +472,7 @@ public static class ElementInput
         }
 
         host.Pressed = null;
-        if (pressed is TabView tabs && TabStrip.Release(host.Look, tabs, x, y))
+        if (ElementScrollBars.Release(host, pressed) || (pressed is TabView tabs && TabStrip.Release(host.Look, tabs, x, y)))
         {
             return true;
         }

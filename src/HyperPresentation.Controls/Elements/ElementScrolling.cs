@@ -174,13 +174,59 @@ public static class ElementScrolling
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(list);
-        var row = host.Look.Metrics.RowHeight;
-        var height = ListPainter.RowArea(host.Look, list.Bounds).Height;
+        ShowCurrentRow(host.Look, list);
+        list.Invalidate(false);
+    }
+
+    /// <summary>Finds the innermost scrolled view under a point, for a wheel turned over the gaps between its controls.</summary>
+    /// <param name="element">The tree.</param>
+    /// <param name="x">The point's x.</param>
+    /// <param name="y">The point's y.</param>
+    /// <returns>The view, or <see langword="null"/>.</returns>
+    internal static ScrollView? ScrolledAt(IElement element, double x, double y)
+    {
+        if (!element.IsVisible || !element.Bounds.Contains(x, y) || element is not IPanel panel)
+        {
+            return null;
+        }
+
+        // Indexed, because a foreach over the interface boxes an enumerator for every panel the wheel passes.
+        var children = panel.Children;
+        for (var i = children.Count - 1; i >= 0; i--)
+        {
+            if (ElementPanels.Shows(panel, children[i]) && ScrolledAt(children[i], x, y) is { } inner)
+            {
+                return inner;
+            }
+        }
+
+        return panel as ScrollView;
+    }
+
+    /// <summary>Scrolls a list about to be drawn to a selection the app moved since it was last drawn.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="list">The list, placed at its final bounds.</param>
+    internal static void FollowSelection(ControlLook look, ListView list)
+    {
+        if (list is { SelectionMoved: true, FollowsSelection: true, SelectedIndex: >= 0 })
+        {
+            ShowCurrentRow(look, list);
+        }
+
+        list.SelectionMoved = false;
+    }
+
+    /// <summary>Scrolls a list just far enough to show its chosen row.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="list">The list.</param>
+    private static void ShowCurrentRow(ControlLook look, ListView list)
+    {
+        var row = look.Metrics.RowHeight;
+        var height = ListPainter.RowArea(look, list.Bounds).Height;
         var top = list.SelectedIndex * (double)row;
 
         // A list shorter than a row cannot show all of it, so it shows the row's top.
         list.Scroll = Math.Clamp(list.Scroll, Math.Min(top + row - height, top), top);
-        list.Invalidate(false);
     }
 
     /// <summary>Gets how far a wheel movement scrolls an element: its own step for one notch when it has one, otherwise a few rows.</summary>
@@ -205,44 +251,8 @@ public static class ElementScrolling
     /// <param name="view">The view.</param>
     /// <param name="by">How far right; negative scrolls left.</param>
     /// <returns><see langword="true"/> when it scrolled.</returns>
-    private static bool ScrollAcross(ElementHost host, ScrollView view, double by)
-    {
-        var shown = ElementLayout.ScrolledArea(host.Look, view, view.Bounds).Width;
-        var scrolled = Math.Clamp(view.ScrollAcross + by, 0, Math.Max(0, view.ExtentAcross - shown));
-        if (Math.Abs(scrolled - view.ScrollAcross) < Still)
-        {
-            return false;
-        }
-
-        view.ScrollAcross = scrolled;
-        view.Invalidate(true);
-        return true;
-    }
-
-    /// <summary>Finds the innermost scrolled view under a point, for a wheel turned over the gaps between its controls.</summary>
-    /// <param name="element">The tree.</param>
-    /// <param name="x">The point's x.</param>
-    /// <param name="y">The point's y.</param>
-    /// <returns>The view, or <see langword="null"/>.</returns>
-    private static ScrollView? ScrolledAt(IElement element, double x, double y)
-    {
-        if (!element.IsVisible || !element.Bounds.Contains(x, y) || element is not IPanel panel)
-        {
-            return null;
-        }
-
-        // Indexed, because a foreach over the interface boxes an enumerator for every panel the wheel passes.
-        var children = panel.Children;
-        for (var i = 0; i < children.Count; i++)
-        {
-            if (ScrolledAt(children[i], x, y) is { } inner)
-            {
-                return inner;
-            }
-        }
-
-        return panel as ScrollView;
-    }
+    private static bool ScrollAcross(ElementHost host, ScrollView view, double by) =>
+        ElementScrollBars.Of(host.Look, view, Orientation.Horizontal) is { } bar && ElementScrollBars.ScrollTo(bar, bar.Track.Offset + by);
 
     /// <summary>Scrolls one list or scrolled view, when it can scroll that way.</summary>
     /// <param name="host">The host.</param>
@@ -251,65 +261,19 @@ public static class ElementScrolling
     /// <returns><see langword="true"/> when it scrolled.</returns>
     private static bool Scroll(ElementHost host, IElement element, double by)
     {
-        switch (element)
+        if (element is not TextField { Kind: TextFieldKind.MultiLine } area)
         {
-            case ListView list:
-            {
-                var most = ListPainter.MostScroll(host.Look, list.Bounds, list.Items.Count);
-                var scrolled = Math.Clamp(list.Scroll + by, 0, most);
-                if (Math.Abs(scrolled - list.Scroll) < Still)
-                {
-                    return false;
-                }
-
-                list.Scroll = scrolled;
-                list.Invalidate(false);
-                return true;
-            }
-
-            case IRowView view:
-            {
-                var scrolled = ElementRows.ScrollBy(host, view, by);
-                if (Math.Abs(scrolled - view.RowViewState.Scroll) < Still)
-                {
-                    return false;
-                }
-
-                view.RowViewState.Scroll = scrolled;
-                view.Invalidate(false);
-                return true;
-            }
-
-            case TextField { Kind: TextFieldKind.MultiLine } area:
-            {
-                var scrolled = ElementTextArea.ScrollBy(host.Look, area, by);
-                if (Math.Abs(scrolled - area.ScrollTop) < Still)
-                {
-                    return false;
-                }
-
-                area.ScrollTop = scrolled;
-                area.Invalidate(false);
-                return true;
-            }
-
-            case ScrollView view:
-            {
-                var scrolled = Math.Clamp(view.Scroll + by, 0, ElementLayout.MostScroll(view));
-                if (Math.Abs(scrolled - view.Scroll) < Still)
-                {
-                    return false;
-                }
-
-                view.Scroll = scrolled;
-                view.Invalidate(true);
-                return true;
-            }
-
-            default:
-            {
-                return false;
-            }
+            return ElementScrollBars.Of(host.Look, element, Orientation.Vertical) is { } bar && ElementScrollBars.ScrollTo(bar, bar.Track.Offset + by);
         }
+
+        var scrolled = ElementTextArea.ScrollBy(host.Look, area, by);
+        if (Math.Abs(scrolled - area.ScrollTop) < Still)
+        {
+            return false;
+        }
+
+        area.ScrollTop = scrolled;
+        area.Invalidate(false);
+        return true;
     }
 }

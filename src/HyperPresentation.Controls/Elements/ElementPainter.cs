@@ -342,21 +342,9 @@ public static class ElementPainter
 
         host.Clip = outer;
         Clipping.Restore(pass, outer);
-        var bounds = scroll.Bounds;
-        var view = ElementLayout.ScrolledArea(host.Look, scroll, bounds);
-        var width = host.Look.Metrics.ScrollBarWidth;
-        var options = new ScrollBarOptions(scroll.BarVisibility, scroll.ThumbSize);
-        var down = new LayoutRect(bounds.Right - width, bounds.Y, width, view.Height);
-        ScrollPainter.Draw(pass, host.Look, down, new(Share(scroll.Scroll, scroll.Extent), Share(view.Height, scroll.Extent), true), ControlState.None, options);
-        var across = new LayoutRect(bounds.X, bounds.Bottom - width, view.Width, width);
-        ScrollPainter.Draw(pass, host.Look, across, new(Share(scroll.ScrollAcross, scroll.ExtentAcross), Share(view.Width, scroll.ExtentAcross), false), ControlState.None, options);
+        ElementScrollBars.Draw(pass, host, scroll, Orientation.Vertical);
+        ElementScrollBars.Draw(pass, host, scroll, Orientation.Horizontal);
     }
-
-    /// <summary>Gets a part of a whole as a share, where a whole that is not there is all shown.</summary>
-    /// <param name="part">The part.</param>
-    /// <param name="whole">The whole.</param>
-    /// <returns>The share; 1 for a whole of nothing.</returns>
-    private static double Share(double part, double whole) => whole > 0 ? part / whole : 1;
 
     /// <summary>Draws a group's heading and frame.</summary>
     /// <param name="pass">The frame.</param>
@@ -473,11 +461,13 @@ public static class ElementPainter
 
             case ListView list:
             {
+                ElementScrolling.FollowSelection(look, list);
                 list.Scroll = Math.Clamp(list.Scroll, 0, ListPainter.MostScroll(look, bounds, list.Items.Count));
                 var content = new ListContent(list.Items, list.SelectedIndex, list.HoverRow, list.Scroll)
                 {
                     Checked = list.IsMultiSelect ? list.CheckedRows : null,
                     Bars = new(list.BarVisibility, list.ThumbSize),
+                    BarState = ElementScrollBars.StateOf(host, list, Orientation.Vertical),
                 };
                 ListPainter.Draw(pass, look, bounds, content, state, host.Clip);
                 break;

@@ -24,6 +24,7 @@ public static class ElementRowPainter
         var look = host.Look;
         var colors = Shades.View(look, state);
         Frames.Draw(pass, look, view.Bounds, colors);
+        ElementRows.FollowSelection(look, view);
         view.RowViewState.Scroll = Math.Clamp(view.RowViewState.Scroll, 0, ElementRows.MostScroll(look, view));
         var clip = host.Clip;
         if (view is Table table)
@@ -40,7 +41,7 @@ public static class ElementRowPainter
             ElementTilePainter.LetGo(shown);
         }
 
-        DrawScrollBar(pass, look, view, area);
+        ElementScrollBars.Draw(pass, host, view, Orientation.Vertical);
         Clipping.Restore(pass, in clip);
     }
 
@@ -173,20 +174,5 @@ public static class ElementRowPainter
     {
         var padding = look.Metrics.Padding;
         Labels.Fitted(pass, look, new(cell.X + padding, cell.Y, Math.Max(0, cell.Width - padding - padding), cell.Height), text, ink, style);
-    }
-
-    /// <summary>Draws the scroll bar when the rows run past the view.</summary>
-    /// <param name="pass">The frame.</param>
-    /// <param name="look">The look.</param>
-    /// <param name="view">The view.</param>
-    /// <param name="area">The rows' box.</param>
-    private static void DrawScrollBar(IFramePass pass, ControlLook look, IRowView view, in LayoutRect area)
-    {
-        var total = view.RowCount * ElementRows.RowHeight(look, view);
-        var width = look.Metrics.ScrollBarWidth;
-        var bar = new LayoutRect(area.Right - width, area.Y, width, area.Height);
-        var state = view.RowViewState;
-        var span = new ScrollSpan(total > 0 ? state.Scroll / total : 0, total > 0 ? area.Height / total : 1, true);
-        ScrollPainter.Draw(pass, look, bar, span, ControlState.None, new(state.BarVisibility, state.ThumbSize));
     }
 }

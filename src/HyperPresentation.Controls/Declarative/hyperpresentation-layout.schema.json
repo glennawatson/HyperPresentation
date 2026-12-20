@@ -6442,6 +6442,10 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
+        "followsSelection": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the list scrolls to show a selection the app sets, as it does unless turned off. A list the user scrolls stays where it is until the selection moves again."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -6494,7 +6498,7 @@
         "selectedIndex": {
           "$ref": "#/$defs/integer",
           "minimum": -1,
-          "description": "The chosen row, or -1 for none. Setting it from code signals nothing and scrolls nothing."
+          "description": "The chosen row, or -1 for none. Setting it from code signals nothing, and scrolls the list to the row unless FollowsSelection is off. One set before there are items is taken once they arrive."
         },
         "selectedIndexChanged": {
           "$ref": "#/$defs/signal",
@@ -13361,6 +13365,10 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
+        "followsSelection": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the view scrolls to show a selection the app sets, as it does unless turned off. A view the user scrolls stays where it is until the selection moves again."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -13408,7 +13416,7 @@
         "selectedIndex": {
           "$ref": "#/$defs/integer",
           "minimum": -1,
-          "description": "The current row, or -1. Setting it from code signals nothing."
+          "description": "The current row, or -1. Setting it from code signals nothing. One set before there are rows is taken once they arrive."
         },
         "selectedIndexChanged": {
           "$ref": "#/$defs/signal",
@@ -13981,6 +13989,10 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
+        "followsSelection": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the view scrolls to show a selection the app sets, as it does unless turned off. A view the user scrolls stays where it is until the selection moves again."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -14028,7 +14040,7 @@
         "selectedIndex": {
           "$ref": "#/$defs/integer",
           "minimum": -1,
-          "description": "The current tile, or -1. Setting it from code signals nothing."
+          "description": "The current tile, or -1. Setting it from code signals nothing. One set before there are tiles is taken once they arrive."
         },
         "selectedIndexChanged": {
           "$ref": "#/$defs/signal",
@@ -14704,6 +14716,10 @@
         "expandedChanged": {
           "$ref": "#/$defs/signal",
           "description": "The items that open and close, by the user or from code."
+        },
+        "followsSelection": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the view scrolls to show a selection the app sets, as it does unless turned off. A view the user scrolls stays where it is until the selection moves again."
         },
         "grow": {
           "$ref": "#/$defs/number",

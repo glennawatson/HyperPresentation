@@ -22,6 +22,16 @@ public interface IRowView : IElement
     /// <summary>Gets or sets the shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size.</summary>
     double ThumbSize { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the view scrolls to show a selection the app sets, as it does unless turned off. A view
+    /// the user scrolls stays where it is until the selection moves again.
+    /// </summary>
+    bool FollowsSelection
+    {
+        get => RowViewState.FollowsSelection;
+        set => RowViewState.FollowsSelection = value;
+    }
+
     /// <summary>Gets the scroll and pointer state every row view keeps.</summary>
     RowViewState RowViewState { get; }
 

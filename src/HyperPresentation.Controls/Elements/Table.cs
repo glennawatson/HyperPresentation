@@ -31,6 +31,9 @@ public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAcc
     /// <summary>The current row.</summary>
     private int _selectedIndex = -1;
 
+    /// <summary>The choice the app made before there was anything to choose, or -1.</summary>
+    private int _asked = -1;
+
     /// <summary>Gets or sets the column headings.</summary>
     [System.ComponentModel.Localizable(true)]
     public IReadOnlyList<string> Columns
@@ -45,19 +48,29 @@ public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAcc
         get;
         set
         {
-            if (SetLayout(ref field, value ?? []))
+            if (!SetLayout(ref field, value ?? []))
             {
-                _selectedIndex = Math.Min(_selectedIndex, field.Count - 1);
+                return;
+            }
+
+            _selectedIndex = Math.Min(_selectedIndex, field.Count - 1);
+            if (_asked >= 0 && field.Count > 0)
+            {
+                SelectedIndex = _asked;
             }
         }
     } = [];
 
-    /// <summary>Gets or sets the current row, or -1. Setting it from code signals nothing.</summary>
+    /// <summary>Gets or sets the current row, or -1. Setting it from code signals nothing. One set before there are rows is taken once they arrive.</summary>
     [Range(-1, int.MaxValue)]
     public int SelectedIndex
     {
         get => _selectedIndex;
-        set => SetPaint(ref _selectedIndex, Math.Clamp(value, -1, Rows.Count - 1));
+        set
+        {
+            _asked = Rows.Count == 0 ? value : -1;
+            RowViewState.SelectionMoved |= SetPaint(ref _selectedIndex, Math.Clamp(value, -1, Rows.Count - 1));
+        }
     }
 
     /// <summary>Gets or sets the column the rows are ordered by, shown with an arrow on its heading, or -1.</summary>

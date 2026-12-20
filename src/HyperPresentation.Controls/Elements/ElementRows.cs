@@ -449,13 +449,36 @@ public static class ElementRows
     /// <param name="view">The view.</param>
     public static void RowIntoView(ElementHost host, IRowView view)
     {
-        var row = RowHeight(host.Look, view);
-        var height = RowArea(host.Look, view).Height;
+        ShowCurrentRow(host.Look, view);
+        view.Invalidate(false);
+    }
+
+    /// <summary>Scrolls a view about to be drawn to a selection the app moved since it was last drawn.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view, placed at its final bounds.</param>
+    internal static void FollowSelection(ControlLook look, IRowView view)
+    {
+        var state = view.RowViewState;
+        if (state is { SelectionMoved: true, FollowsSelection: true } && view.CurrentRow >= 0)
+        {
+            ShowCurrentRow(look, view);
+        }
+
+        state.SelectionMoved = false;
+    }
+
+    /// <summary>Scrolls a view just far enough to show its current row.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    private static void ShowCurrentRow(ControlLook look, IRowView view)
+    {
+        // The area comes first, as it settles how many tiles fit across and so which row a tile is in.
+        var height = RowArea(look, view).Height;
+        var row = RowHeight(look, view);
         var top = view.CurrentRow * row;
 
         // A view shorter than a row cannot show all of it, so it shows the row's top.
-        view.RowViewState.Scroll = Math.Clamp(Math.Clamp(view.RowViewState.Scroll, Math.Min(top + row - height, top), top), 0, MostScroll(host.Look, view));
-        view.Invalidate(false);
+        view.RowViewState.Scroll = Math.Clamp(Math.Clamp(view.RowViewState.Scroll, Math.Min(top + row - height, top), top), 0, MostScroll(look, view));
     }
 
     /// <summary>Lights the tile under the pointer.</summary>

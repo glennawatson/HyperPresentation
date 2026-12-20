@@ -55,7 +55,7 @@ public sealed partial class TreeView : IKeyboardElement, IExpandableRows, IGener
     public TreeNode? SelectedNode
     {
         get;
-        set => SetPaint(ref field, value);
+        set => RowViewState.SelectionMoved |= SetPaint(ref field, value);
     }
 
     /// <summary>Gets the items the user makes current.</summary>
@@ -138,7 +138,10 @@ public sealed partial class TreeView : IKeyboardElement, IExpandableRows, IGener
             return;
         }
 
+        // The user chose a row they can see, so the rows stay where they are.
+        var moved = RowViewState.SelectionMoved;
         SelectedNode = node;
+        RowViewState.SelectionMoved = moved;
         _selectionChanged.OnNext(node);
     }
 

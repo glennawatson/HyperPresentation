@@ -92,9 +92,9 @@ public class ContainerControlsBenchmarks
         _ = ElementLayout.Update(_host);
         _host.Focus(_tiles);
 
-        if (!TileKeys() || !WheelDown())
+        if (!TileKeys() || !WheelDown() || !DragScrollBar())
         {
-            throw new InvalidOperationException("The window did not use the keys and wheel the benchmarks send it.");
+            throw new InvalidOperationException("The window did not use the keys, wheel and drag the benchmarks send it.");
         }
 
         Frame();
@@ -151,6 +151,20 @@ public class ContainerControlsBenchmarks
         var down = ElementInput.Handle(_host, new(WindowEventKind.Scrolled, 0, -Notch, 0, 0));
         var up = ElementInput.Handle(_host, new(WindowEventKind.Scrolled, 0, Notch, 0, 0));
         return down && up;
+    }
+
+    /// <summary>Takes the thumb of the scroll view's bar, drags it down and back, and lets it go.</summary>
+    /// <returns>Whether the bar used the whole drag.</returns>
+    [Benchmark]
+    public bool DragScrollBar()
+    {
+        var bounds = _scroll.Bounds;
+        var x = (int)bounds.Right - 1 - 1;
+        var y = (int)bounds.Y + 1 + 1;
+        var taken = Pointer(WindowEventKind.PointerDown, x, y);
+        var down = Pointer(WindowEventKind.PointerMoved, x, y + Notch);
+        var back = Pointer(WindowEventKind.PointerMoved, x, y);
+        return taken && down && back && Pointer(WindowEventKind.PointerUp, x, y);
     }
 
     /// <summary>Builds the dock panel: a menu bar, tool bar and status bar docked to its edges, a navigation view on the left and the rest in the room left.</summary>
@@ -255,4 +269,11 @@ public class ContainerControlsBenchmarks
 
         return items;
     }
+
+    /// <summary>Sends the window a pointer event with the left button.</summary>
+    /// <param name="kind">The event.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns>Whether the window used it.</returns>
+    private bool Pointer(WindowEventKind kind, int x, int y) => ElementInput.Handle(_host, new(kind, x, y, (uint)PointerButtons.Left, 0));
 }

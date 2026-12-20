@@ -36,6 +36,9 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     /// <summary>The chosen row.</summary>
     private int _selectedIndex = -1;
 
+    /// <summary>The choice the app made before there was anything to choose, or -1.</summary>
+    private int _asked = -1;
+
     /// <summary>Gets or sets the items.</summary>
     [System.ComponentModel.Localizable(true)]
     public IReadOnlyList<string> Items
@@ -49,16 +52,28 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
             }
 
             _selectedIndex = Math.Min(_selectedIndex, _items.Count - 1);
+            if (_asked >= 0 && _items.Count > 0)
+            {
+                SelectedIndex = _asked;
+            }
+
             ForgetCheckedBeyondItems();
         }
     }
 
-    /// <summary>Gets or sets the chosen row, or -1 for none. Setting it from code signals nothing and scrolls nothing.</summary>
+    /// <summary>
+    /// Gets or sets the chosen row, or -1 for none. Setting it from code signals nothing, and scrolls the list to the row unless
+    /// <see cref="FollowsSelection"/> is off. One set before there are items is taken once they arrive.
+    /// </summary>
     [Range(-1, int.MaxValue)]
     public int SelectedIndex
     {
         get => _selectedIndex;
-        set => SetPaint(ref _selectedIndex, Math.Clamp(value, -1, _items.Count - 1));
+        set
+        {
+            _asked = _items.Count == 0 ? value : -1;
+            SelectionMoved |= SetPaint(ref _selectedIndex, Math.Clamp(value, -1, _items.Count - 1));
+        }
     }
 
     /// <summary>Gets or sets the rows shown when the list is measured.</summary>
@@ -125,6 +140,13 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
         set => SetPaint(ref field, double.IsFinite(value) ? Math.Max(0, value) : 0);
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the list scrolls to show a selection the app sets, as it does unless turned off. A list
+    /// the user scrolls stays where it is until the selection moves again.
+    /// </summary>
+    [System.ComponentModel.DefaultValue(true)]
+    public bool FollowsSelection { get; set; } = true;
+
     /// <summary>Gets the choices the user makes, with the chosen row.</summary>
     public IObservable<int> SelectedIndexChanged => _selectionChanged;
 
@@ -142,6 +164,9 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
 
     /// <summary>Gets the checked rows.</summary>
     public HashSet<int> CheckedRows { get; } = [];
+
+    /// <summary>Gets or sets a value indicating whether the app moved the selection since the list was last drawn.</summary>
+    internal bool SelectionMoved { get; set; }
 
     /// <summary>Chooses a row as the user would, signalling the choice.</summary>
     /// <param name="index">The row.</param>

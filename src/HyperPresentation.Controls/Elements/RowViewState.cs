@@ -28,9 +28,15 @@ public sealed class RowViewState
     /// <summary>Gets or sets the shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size.</summary>
     public double ThumbSize { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the view scrolls to show a selection the app sets; the user's own choices are in view already.</summary>
+    public bool FollowsSelection { get; set; } = true;
+
     /// <summary>Gets or sets how far the rows are scrolled.</summary>
     public double Scroll { get; set; }
 
     /// <summary>Gets or sets the row under the pointer, or -1.</summary>
     public int HoverRow { get; set; } = -1;
+
+    /// <summary>Gets or sets a value indicating whether the app moved the selection since the view was last drawn.</summary>
+    internal bool SelectionMoved { get; set; }
 }

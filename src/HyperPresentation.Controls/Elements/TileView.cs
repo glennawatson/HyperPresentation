@@ -39,6 +39,9 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
     /// <summary>The current tile.</summary>
     private int _selectedIndex = -1;
 
+    /// <summary>The choice the app made before there was anything to choose, or -1.</summary>
+    private int _asked = -1;
+
     /// <summary>Initializes a new instance of the <see cref="TileView"/> class.</summary>
     public TileView() => VisibleRows = DefaultRows;
 
@@ -57,6 +60,11 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
             }
 
             _selectedIndex = Math.Min(_selectedIndex, field.Count - 1);
+            if (_asked >= 0 && field.Count > 0)
+            {
+                SelectedIndex = _asked;
+            }
+
             DropChecksFrom(field.Count);
         }
     } = [];
@@ -69,12 +77,16 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
         set => SetLayout(ref field, Math.Max(1, value));
     } = DefaultSize;
 
-    /// <summary>Gets or sets the current tile, or -1. Setting it from code signals nothing.</summary>
+    /// <summary>Gets or sets the current tile, or -1. Setting it from code signals nothing. One set before there are tiles is taken once they arrive.</summary>
     [Range(-1, int.MaxValue)]
     public int SelectedIndex
     {
         get => _selectedIndex;
-        set => SetPaint(ref _selectedIndex, Math.Clamp(value, -1, Tiles.Count - 1));
+        set
+        {
+            _asked = Tiles.Count == 0 ? value : -1;
+            RowViewState.SelectionMoved |= SetPaint(ref _selectedIndex, Math.Clamp(value, -1, Tiles.Count - 1));
+        }
     }
 
     /// <summary>
