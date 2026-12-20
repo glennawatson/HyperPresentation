@@ -170,7 +170,7 @@ Put your controls in a class library that uses the `HyperPresentation.Controls` 
 The generator and its analyzers are inside the `HyperPresentation.Controls` package, so one reference is enough:
 
 ```xml
-<PackageReference Include="HyperPresentation.Controls" Version="8.0.0" />
+<PackageReference Include="HyperPresentation.Controls" Version="9.0.0" />
 ```
 
 `HyperPresentation.App` and the platform packages bring `HyperPresentation.Controls` with them, so a project that references only one of those gets the generator too.
@@ -182,7 +182,7 @@ It also spreads. An app that uses your library gets the generator through it, wh
 If only your own project needs HyperPresentation, such as a tool or a test project, make the reference private:
 
 ```xml
-<PackageReference Include="HyperPresentation.Controls" Version="8.0.0" PrivateAssets="all" />
+<PackageReference Include="HyperPresentation.Controls" Version="9.0.0" PrivateAssets="all" />
 ```
 
 Nothing of the package then reaches the projects that use yours. That includes the controls themselves, so do not do this in a library whose users also need the controls.
