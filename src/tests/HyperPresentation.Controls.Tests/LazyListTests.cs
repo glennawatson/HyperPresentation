@@ -207,6 +207,22 @@ public sealed class LazyListTests
         await Assert.That(told).IsEquivalentTo([0, Page, Page]);
     }
 
+    /// <summary>Verifies that something that listens after the end came near still hears of it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task EndNeared_ReachesALateListener()
+    {
+        var list = new ListView { Items = [Name(0)], Grow = 1 };
+        var told = new List<int>();
+        using var driver = new ElementDriver(list, Side, Side);
+
+        Settle(driver);
+        using var following = list.EndNeared.SubscribeSafe(told.Add, Throw);
+        Settle(driver);
+
+        await Assert.That(told).IsEquivalentTo([1]);
+    }
+
     /// <summary>Verifies that the open list of a combo box loads more as it is scrolled, and is measured by its first items.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
