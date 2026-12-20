@@ -23,12 +23,9 @@ public sealed class ContextSequencer(SynchronizationContext context) : ISequence
     private readonly SynchronizationContextSequencer _posting = new(context);
 
     /// <summary>Gets the sequencer of the thread this is read on, or <see langword="null"/> for a thread with no context.</summary>
-    public static ContextSequencer? Current => SynchronizationContext.Current switch
-    {
-        WindowSynchronizationContext window => window.Sequencer,
-        { } other => new(other),
-        null => null,
-    };
+    public static ContextSequencer? Current => SynchronizationContext.Current is { } current
+        ? (current as WindowSynchronizationContext)?.Sequencer ?? new(current)
+        : null;
 
     /// <inheritdoc/>
     public DateTimeOffset Now => _posting.Now;
