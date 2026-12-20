@@ -89,10 +89,10 @@
     <PackageReference Include="SecuritySharp.Analyzers" PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- Ship the licence, the readme and the icon inside every package. -->
+  <!-- Ship the licence, the readme and the icon inside every package. Sonar only reads src, so it would warn about each of them. -->
   <ItemGroup>
-    <None Include="$(MSBuildThisFileDirectory)..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
-    <None Include="$(MSBuildThisFileDirectory)..\README.md" Pack="true" PackagePath="\" Visible="false" />
-    <None Include="$(MSBuildThisFileDirectory)..\icons\HyperPresentation-128.png" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)..\LICENSE" Pack="true" PackagePath="\" Visible="false" SonarQubeExclude="true" />
+    <None Include="$(MSBuildThisFileDirectory)..\README.md" Pack="true" PackagePath="\" Visible="false" SonarQubeExclude="true" />
+    <None Include="$(MSBuildThisFileDirectory)..\icons\HyperPresentation-128.png" Pack="true" PackagePath="\" Visible="false" SonarQubeExclude="true" />
   </ItemGroup>
 </Project>

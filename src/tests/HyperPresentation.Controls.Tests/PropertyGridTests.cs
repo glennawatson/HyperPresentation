@@ -217,11 +217,13 @@ public sealed class PropertyGridTests
         grid.Target = new ReaderSettings { Title = "Second" };
         first.Title = "Changed";
         var shown = ((TextField)Editor(grid, nameof(ReaderSettings.Title))).Text;
+        var kept = old.Text;
+        old.Edit("Ignored", 0);
         grid.Target = null;
 
-        await Assert.That(old.Text).IsEqualTo("Guide");
+        await Assert.That(kept).IsEqualTo("Guide");
         await Assert.That(shown).IsEqualTo("Second");
-        await Assert.That(() => old.Edit("Ignored", 0)).Throws<ObjectDisposedException>();
+        await Assert.That(first.Title).IsEqualTo("Changed");
         await Assert.That(grid.Properties).IsEmpty();
         await Assert.That(((IPanel)grid.Children[0]).Children).IsEmpty();
     }
@@ -242,6 +244,90 @@ public sealed class PropertyGridTests
         await Assert.That(before).IsEqualTo(0);
         await Assert.That(((NumberBox)Editor(grid, nameof(Unseen.Number))).Value).IsEqualTo(Page);
         await Assert.That(Editor(grid, nameof(Unseen.Number)).IsEnabled).IsFalse();
+    }
+
+    /// <summary>Verifies giving the grid what it has already keeps its editors, so what the user is typing stays.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SameTargetAndEditors_KeepTheEditorsShown()
+    {
+        var settings = new ReaderSettings();
+        var editors = new PropertyEditorSet();
+        using var grid = new PropertyGrid { Target = settings, Editors = editors };
+        var before = Editor(grid, nameof(ReaderSettings.Title));
+
+        grid.Target = settings;
+        grid.Editors = editors;
+        var after = Editor(grid, nameof(ReaderSettings.Title));
+        grid.Editors = null!;
+
+        await Assert.That(after).IsSameReferenceAs(before);
+        await Assert.That(grid.Editors).IsNotNull();
+        await Assert.That(Editor(grid, nameof(ReaderSettings.Title))).IsNotSameReferenceAs(before);
+    }
+
+    /// <summary>Verifies a day that must be given and a time that may be missing have pickers that write them.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RequiredDayAndOptionalTime_HavePickers()
+    {
+        var day = DateOnly.MinValue;
+        TimeOnly? time = null;
+        using var grid = new PropertyGrid
+        {
+            Properties =
+            [
+                new PropertyItem<DateOnly>("Day", () => day, value => day = value, new DatePropertyEditor()),
+                new PropertyItem<TimeOnly?>("Time", () => time, value => time = value, new TimePropertyEditor()),
+            ],
+        };
+
+        ((DatePicker)Editor(grid, "Day")).Choose(DateOnly.MaxValue);
+        ((TimePicker)Editor(grid, "Time")).Choose(new(Stars, 0));
+
+        await Assert.That(day).IsEqualTo(DateOnly.MaxValue);
+        await Assert.That(time).IsEqualTo(new TimeOnly(Stars, 0));
+    }
+
+    /// <summary>Verifies a value that is none of the choices shows no choice, rather than the wrong one.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ValueThatIsNoChoice_ShowsNone()
+    {
+        using var grid = new PropertyGrid { Properties = [new PropertyItem<int>("Columns", static () => Page, null, PropertyEditors.Choice<int>(new("One", 1), new("Four", Stars)))] };
+
+        await Assert.That(((ComboBox)Editor(grid, "Columns")).SelectedIndex).IsEqualTo(-1);
+    }
+
+    /// <summary>Verifies an editor keeps the tool tip it was made with, and has the property's description otherwise.</summary>
+    /// <param name="own">The editor's own tool tip.</param>
+    /// <param name="shown">The tool tip shown.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("", "How wide it is")]
+    [Arguments("Drag me", "Drag me")]
+    public async Task EditorsOwnToolTip_IsKept(string own, string shown)
+    {
+        using var grid = new PropertyGrid
+        {
+            Editors = new PropertyEditorSet().Add<int>(_ => new Label { ToolTip = own }),
+            Properties = [new PropertyItem<int>("Wide", static () => Page, null, new NumberPropertyEditor<int>()) { Description = "How wide it is" }],
+        };
+
+        await Assert.That(Editor(grid, "Wide").ToolTip).IsEqualTo(shown);
+    }
+
+    /// <summary>Verifies writing to a property nobody may change does nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WritingAReadOnlyProperty_DoesNothing()
+    {
+        var item = new PropertyItem<int>("Fixed", static () => Page, null, new NumberPropertyEditor<int>());
+
+        item.Write(Stars);
+
+        await Assert.That(item.IsReadOnly).IsTrue();
+        await Assert.That(item.Value).IsEqualTo(Page);
     }
 
     /// <summary>Verifies a reader names each editor by the label beside it.</summary>
@@ -288,6 +374,7 @@ public sealed class PropertyGridTests
         await Assert.That(ValueTexts.Of(NewSize)).IsEqualTo(NewSize.ToString(CultureInfo.CurrentCulture));
         await Assert.That(ValueTexts.Of<object?>(null)).IsEqualTo(string.Empty);
         await Assert.That(ValueTexts.Of('a')).IsEqualTo("a");
+        await Assert.That(ValueTexts.Of("words")).IsEqualTo("words");
     }
 
     /// <summary>Gets the editor of a property, beside the name shown for it.</summary>

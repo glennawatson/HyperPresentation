@@ -99,7 +99,7 @@ public sealed partial class SheetRenderer : IDisposable
         Neighbours.Reset();
         Scheduler.Invalidate(sourceId);
         Cache.RemoveDocument(sourceId);
-        Tell(new(sourceId, ForgottenSheets.AllSheets));
+        _forgotten.OnNext(new(sourceId, ForgottenSheets.AllSheets));
     }
 
     /// <summary>
@@ -113,7 +113,7 @@ public sealed partial class SheetRenderer : IDisposable
         // A tile rendered before the change may still be on its way; dropping the requests keeps it out of the cache.
         Scheduler.Invalidate(sourceId);
         Cache.RemovePage(sourceId, sheet);
-        Tell(new(sourceId, sheet));
+        _forgotten.OnNext(new(sourceId, sheet));
     }
 
     /// <inheritdoc/>
@@ -124,18 +124,6 @@ public sealed partial class SheetRenderer : IDisposable
         Neighbours.Dispose();
         Scheduler.Dispose();
         Cache.Dispose();
-    }
-
-    /// <summary>Tells the views what was forgotten. An app may close its documents after the renderer, when no view is left to tell.</summary>
-    /// <param name="forgotten">What was forgotten.</param>
-    private void Tell(ForgottenSheets forgotten)
-    {
-        if (_forgotten.IsDisposed)
-        {
-            return;
-        }
-
-        _forgotten.OnNext(forgotten);
     }
 
     /// <summary>Gets whether something on screen is queued or rendering.</summary>

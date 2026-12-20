@@ -87,6 +87,41 @@ public sealed class PropertySourceGeneratorTests
         public sealed class MoreSettings : Settings { public int More { get; set; } }
         """;
 
+    /// <summary>Settings whose attributes and types are the less usual ones.</summary>
+    private const string Unusual = """
+        using System.ComponentModel;
+        using System.ComponentModel.DataAnnotations;
+
+        namespace Sample;
+
+        public interface ISettings { int Level { get; set; } }
+
+        public class Code : System.IParsable<Code>
+        {
+            public static Code Parse(string text, System.IFormatProvider? provider) => new();
+            public static bool TryParse(string? text, System.IFormatProvider? provider, out Code result) { result = new(); return true; }
+        }
+
+        public readonly struct CodeReader : System.IParsable<Code>
+        {
+            public static Code Parse(string text, System.IFormatProvider? provider) => new();
+            public static bool TryParse(string? text, System.IFormatProvider? provider, out Code result) { result = new(); return true; }
+        }
+
+        public sealed class Settings : ISettings
+        {
+            [DisplayName("How deep"), Category("Depth"), Description("The level shown")] public int Level { get; set; }
+            [DisplayName(null!)] public int Unnamed { get; set; }
+            [Browsable(true)] public int Shown { get; set; }
+            [Range(0.0, double.PositiveInfinity)] public double Width { get; set; }
+            [Range(double.NaN, 1.0)] public double Share { get; set; }
+            [Range(typeof(decimal), "1", "2")] public decimal Price { get; set; }
+            public int PageID { get; set; }
+            public CodeReader Reader { get; set; }
+            public System.Collections.Generic.KeyValuePair<int, int>? Pair { get; set; }
+        }
+        """;
+
     /// <summary>Code that gives the settings to a grid.</summary>
     private const string Given = """
         namespace Sample;
@@ -135,6 +170,40 @@ public sealed class PropertySourceGeneratorTests
             await Assert.That(Item(written, "Several")).Contains("ReadOnlyPropertyEditor<object[]?>()");
             await Assert.That(Item(written, "HTMLText")).Contains("DisplayName = \"HTML text\",");
         }
+    }
+
+    /// <summary>Verifies the older attributes name a property, a range with no end has none, and a value text cannot make is shown.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task UnusualProperties_AreWritten()
+    {
+        var (written, errors) = Run(Unusual, Given);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(string.Join('\n', errors)).IsEqualTo(string.Empty);
+            await Assert.That(Item(written, "Level")).Contains("DisplayName = \"How deep\",")
+                .And.Contains("Category = \"Depth\",").And.Contains("Description = \"The level shown\",");
+            await Assert.That(Item(written, "Unnamed")).Contains("DisplayName = \"Unnamed\",");
+            await Assert.That(Item(written, "Shown")).IsNotEmpty();
+            await Assert.That(Item(written, "Width")).Contains("Minimum = 0D,").And.DoesNotContain("Maximum");
+            await Assert.That(Item(written, "Share")).Contains("Maximum = 1D,").And.DoesNotContain("Minimum");
+            await Assert.That(Item(written, "Price")).DoesNotContain("Minimum").And.DoesNotContain("Maximum");
+            await Assert.That(Item(written, "PageID")).Contains("DisplayName = \"Page ID\",");
+            await Assert.That(Item(written, "Reader")).Contains("ReadOnlyPropertyEditor<global::Sample.CodeReader>()");
+            await Assert.That(Item(written, "Pair")).Contains("ReadOnlyPropertyEditor<");
+        }
+    }
+
+    /// <summary>Verifies a target held as an interface has the properties of every type in the project with that interface.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TargetHeldAsAnInterface_WritesItsTypes()
+    {
+        var (written, errors) = Run(Unusual, Given.Replace("Make(Settings", "Make(ISettings", StringComparison.Ordinal));
+
+        await Assert.That(errors).IsEmpty();
+        await Assert.That(written).Contains(RegistersSettings);
     }
 
     /// <summary>Verifies a property the user may not change has nothing that writes it.</summary>
@@ -212,6 +281,11 @@ public sealed class PropertySourceGeneratorTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments("other.Target = settings;")]
+    [Arguments("caller.Target(settings);")]
+    [Arguments("caller.Target();")]
+    [Arguments("caller.Target(settings, 1);")]
+    [Arguments("grid.Target = default(System.DayOfWeek);")]
+    [Arguments("grid.Target = (System.Action)(() => { });")]
     [Arguments("grid.Target = (object)settings;")]
     [Arguments("grid.Target = null;")]
     [Arguments("grid.Target = \"text\";")]
@@ -222,7 +296,8 @@ public sealed class PropertySourceGeneratorTests
         var (written, errors) = Run(Settings, $$"""
             namespace Sample;
             public sealed class Other { public object? Target { get; set; } }
-            public static class Page { public static void Make<T>(HyperPresentation.Controls.Elements.PropertyGrid grid, Other other, Settings settings) { {{code}} } }
+            public sealed class Caller { public void Target(params object[] values) { } }
+            public static class Page { public static void Make<T>(HyperPresentation.Controls.Elements.PropertyGrid grid, Other other, Caller caller, Settings settings) { {{code}} } }
             """);
 
         await Assert.That(errors).IsEmpty();

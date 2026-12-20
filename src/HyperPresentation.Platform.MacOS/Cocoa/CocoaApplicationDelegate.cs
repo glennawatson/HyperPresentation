@@ -146,15 +146,18 @@ internal sealed class CocoaApplicationDelegate
     /// <param name="urls">The <c>NSArray</c> of <c>NSURL</c>.</param>
     internal void OpenUrls(ObjectiveCObject urls)
     {
-        var items = new string[urls.IsNone ? 0 : (int)ObjectiveCMessages.SendUnsigned(urls, CocoaSelectors.Count)];
+        var count = urls.IsNone ? 0 : (int)ObjectiveCMessages.SendUnsigned(urls, CocoaSelectors.Count);
+        if (count == 0)
+        {
+            return;
+        }
+
+        var items = new string[count];
         for (var i = 0; i < items.Length; i++)
         {
             items[i] = ApplicationDelegateClass.ItemOf(ObjectiveCMessages.Send(urls, CocoaSelectors.ObjectAtIndex, (nuint)i));
         }
 
-        if (items.Length > 0)
-        {
-            _opened.OnNext(items);
-        }
+        _opened.OnNext(items);
     }
 }

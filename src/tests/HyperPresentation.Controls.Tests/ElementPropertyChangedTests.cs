@@ -94,6 +94,30 @@ public sealed class ElementPropertyChangedTests
         await Assert.That(values).IsEquivalentTo([Quarter, Half]);
     }
 
+    /// <summary>Verifies a follower can dispose the control from its own signal, as a button that closes its window does, however many others follow it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FollowerThatDisposesTheControl_EndsItForEveryFollower()
+    {
+        var slider = new Slider { Maximum = 1, Step = 0 };
+        var told = new List<double>();
+        var ended = 0;
+        var closed = 0;
+        using var closing = slider.ValueChanged.SubscribeSafe(_ =>
+        {
+            closed++;
+            slider.Dispose();
+        });
+        using var following = slider.ValueChanged.SubscribeSafe(told.Add, static _ => { }, () => ended++);
+
+        slider.Change(Quarter);
+        slider.Change(Half);
+
+        await Assert.That(closed).IsEqualTo(1);
+        await Assert.That(ended).IsEqualTo(1);
+        await Assert.That(told).DoesNotContain(Half);
+    }
+
     /// <summary>Verifies that the properties every element has can be followed through the element interface.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

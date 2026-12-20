@@ -9,7 +9,6 @@ using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Concurrency;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -65,7 +64,7 @@ public sealed class RenderFuzzTests
                     using var scheduler = workers > 1
                         ? new RenderScheduler(Surfaces(surfaces), workers) { Logger = new RecordingLogger() }
                         : new RenderScheduler(Surfaces(surfaces));
-                    return Refuses(scheduler) && await Schedule(scheduler, behaviours, steps);
+                    return Refuses() && await Schedule(scheduler, behaviours, steps);
                 },
                 iter: FuzzCounts.CostlyIterations,
                 threads: 1);
@@ -223,24 +222,14 @@ public sealed class RenderFuzzTests
         return rested;
     }
 
-    /// <summary>Raises a released signal and releases a released semaphore, as a request racing a disposal does.</summary>
-    /// <param name="scheduler">The scheduler named in the refusal.</param>
-    /// <returns><see langword="true"/> when both were refused.</returns>
-    private static bool Refuses(RenderScheduler scheduler)
+    /// <summary>Releases a released semaphore, as a request racing a disposal does.</summary>
+    /// <returns><see langword="true"/> when it was refused.</returns>
+    private static bool Refuses()
     {
-        var signal = new Signal<RxVoid>();
-        RenderScheduler.Raise(signal, scheduler);
-        signal.Dispose();
         var semaphore = new SemaphoreSlim(0);
         var released = RenderScheduler.TryRelease(semaphore, 1);
         semaphore.Dispose();
-        var raised = false;
-        Refusals.Allow(() =>
-        {
-            RenderScheduler.Raise(signal, scheduler);
-            raised = true;
-        });
-        return released && !raised && !RenderScheduler.TryRelease(semaphore, 1) && RenderScheduler.DefaultWorkers > 0;
+        return released && !RenderScheduler.TryRelease(semaphore, 1) && RenderScheduler.DefaultWorkers > 0;
     }
 
     /// <summary>Asks for tiles, or withdraws what was asked.</summary>

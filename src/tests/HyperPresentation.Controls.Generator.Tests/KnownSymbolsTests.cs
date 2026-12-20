@@ -50,6 +50,30 @@ public sealed class KnownSymbolsTests
         await Assert.That(symbols.ObserverOf(symbols.Panel)).IsNull();
     }
 
+    /// <summary>Verifies that where the interfaces of rows are missing, no type shows any, and a type that has one does where they are there.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Rows_AreKnownByTheirInterfaces()
+    {
+        var bare = KnownSymbols.From(GeneratorRun.CompileWithoutLibraries(Stubs))!;
+        var compilation = GeneratorRun.Compile(PlainClass);
+        var symbols = KnownSymbols.From(compilation)!;
+        var tree = compilation.GetTypeByMetadataName("HyperPresentation.Controls.Elements.TreeView")!;
+        var table = compilation.GetTypeByMetadataName("HyperPresentation.Controls.Elements.Table")!;
+        var tiles = compilation.GetTypeByMetadataName("HyperPresentation.Controls.Elements.TileView")!;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(bare.ShowsTree(bare.Element) || bare.OpensNodes(bare.Element) || bare.ShowsCells(bare.Element) || bare.ShowsTiles(bare.Element)).IsFalse();
+            await Assert.That(symbols.ShowsTree(tree)).IsTrue();
+            await Assert.That(symbols.OpensNodes(tree)).IsTrue();
+            await Assert.That(symbols.ShowsCells(table)).IsTrue();
+            await Assert.That(symbols.ShowsCells(tiles)).IsFalse();
+            await Assert.That(symbols.ShowsTiles(tiles)).IsTrue();
+            await Assert.That(symbols.ShowsTiles(table)).IsFalse();
+        }
+    }
+
     /// <summary>Verifies that a type is observed by the argument of its observable interface, and not by a type with none.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -421,7 +421,7 @@ internal static class ControlWriter
         {
             if (member.Key.Kind != ControlMemberKind.Service)
             {
-                _ = writer.Append('_').Append(Names.Camel(member.Key.Name)).Append(member.Key.Kind == ControlMemberKind.Property ? "Changed" : string.Empty).Line(".Dispose();");
+                _ = writer.Append('_').Append(Names.Camel(member.Key.Name)).Append(member.Key.Kind == ControlMemberKind.Property ? "Changed" : string.Empty).Line(".OnCompleted();");
             }
         }
 
