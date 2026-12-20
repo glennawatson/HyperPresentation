@@ -219,7 +219,7 @@ They are then in `obj`, in a folder named after the generator.
 
 The same package holds analyzers. They check your layouts, your `app.ui.json` and the C# that uses the controls, and report each problem at its place as you type. The generator itself reports nothing.
 
-A layout with an error still gets its class, with nothing in it, so your other code goes on compiling and you see the one real problem. [Layouts](layouts.md) lists every problem and what it means.
+A layout with an error still gets its class, with nothing in it, so the problem in the layout is always shown. Code that uses the view's elements or its `Bind` method shows errors too, until you fix the layout. [Layouts](layouts.md) lists every problem and what it means.
 
 ## See also
 

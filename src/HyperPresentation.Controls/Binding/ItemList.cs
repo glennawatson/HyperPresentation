@@ -174,9 +174,22 @@ public sealed class ItemList<TItem> : IDisposable
     /// <param name="onError">Takes a failure of the binding or of the command.</param>
     /// <returns>The subscriptions.</returns>
     /// <exception cref="InvalidOperationException">The rows cannot be opened.</exception>
-    public IDisposable FollowActivation(IObservable<ICommand?> commands, Action<Exception> onError)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IDisposable FollowActivation(IObservable<ICommand?> commands, Action<Exception> onError) =>
+        FollowActivation(commands, static item => item, onError);
+
+    /// <summary>
+    /// Runs the latest command a binding gives each time the user opens a row, when the command can run with what the row gives it.
+    /// </summary>
+    /// <param name="commands">The commands, or <see langword="null"/> for none.</param>
+    /// <param name="parameter">Gives what the command takes for an item, such as <see langword="null"/> for a command that takes nothing.</param>
+    /// <param name="onError">Takes a failure of the binding or of the command.</param>
+    /// <returns>The subscriptions.</returns>
+    /// <exception cref="InvalidOperationException">The rows cannot be opened.</exception>
+    public IDisposable FollowActivation(IObservable<ICommand?> commands, Func<TItem, object?> parameter, Action<Exception> onError)
     {
         ArgumentNullException.ThrowIfNull(commands);
+        ArgumentNullException.ThrowIfNull(parameter);
         ArgumentNullException.ThrowIfNull(onError);
         var opened = Opened();
         ICommand? latest = null;
@@ -184,10 +197,15 @@ public sealed class ItemList<TItem> : IDisposable
         var opening = opened.SubscribeSafe(
             index =>
             {
-                var item = ItemAt(index);
-                if (latest is { } command && item is not null && command.CanExecute(item))
+                if (latest is not { } command || ItemAt(index) is not { } item)
                 {
-                    command.Execute(item);
+                    return;
+                }
+
+                var value = parameter(item);
+                if (command.CanExecute(value))
+                {
+                    command.Execute(value);
                 }
             },
             onError);

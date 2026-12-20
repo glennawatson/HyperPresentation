@@ -194,13 +194,29 @@ internal static class ItemRowsReader
             return;
         }
 
-        if (!SignalReader.Accepts(context, activated.Text, command.ValueType, activated.Span, item))
+        if (ItemParameter(context, command.ValueType, item, activated) is not { } parameter)
         {
             return;
         }
 
         var commands = $"{Select}({command.Observable}, static command => (global::System.Windows.Input.ICommand?)command)";
-        plan.Bindings.Add($"bindings.Add({rows}.FollowActivation({commands}, {BindingReader.ErrorHandler}));");
+        plan.Bindings.Add($"bindings.Add({rows}.FollowActivation({commands}, {parameter}{BindingReader.ErrorHandler}));");
+    }
+
+    /// <summary>Writes what a command is given when a row is opened: the item, or nothing for a ReactiveUI command that takes nothing, which throws when it is given an item.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="command">The command's type.</param>
+    /// <param name="item">The item type.</param>
+    /// <param name="activated">The command's path.</param>
+    /// <returns>C# for the argument with the comma after it, empty for the item itself, or <see langword="null"/> after a problem.</returns>
+    private static string? ItemParameter(LayoutContext context, ITypeSymbol command, ITypeSymbol item, WrittenValue activated)
+    {
+        if (CommandParameters.OfReactive(command) is { } taken && CommandParameters.IsNothing(taken))
+        {
+            return "static _ => null, ";
+        }
+
+        return SignalReader.Accepts(context, activated.Text, command, activated.Span, item) ? string.Empty : null;
     }
 
     /// <summary>Keeps the current row and the view model's selected item in step.</summary>

@@ -117,19 +117,27 @@ public sealed class ReactiveCommandLayoutTests
         await Assert.That(ids).IsEqualTo(expected);
     }
 
-    /// <summary>Verifies the command a list runs for the row opened is checked against the type of the rows.</summary>
+    /// <summary>Verifies the command a list runs for the row opened is checked against the type of the rows, and one that takes nothing is given nothing.</summary>
     /// <param name="command">The command.</param>
     /// <param name="expected">The problem, or empty for none.</param>
+    /// <param name="givesNothing">Whether the command is run with nothing.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [Arguments("Open", "")]
-    [Arguments("Zoom", Wrong)]
-    [Arguments("Plain", "")]
-    public async Task OpenedRow_IsChecked(string command, string expected)
+    [Arguments("Open", "", false)]
+    [Arguments("Save", "", true)]
+    [Arguments("Old", "", true)]
+    [Arguments("Zoom", Wrong, false)]
+    [Arguments("Plain", "", false)]
+    public async Task OpenedRow_IsChecked(string command, string expected, bool givesNothing)
     {
-        var ids = await Ids($$"""{ "type": "ListView", "itemList": { "bind": "Rows", "text": "Name", "activated": "{{command}}" } }""");
+        var root = $$"""{ "type": "ListView", "itemList": { "bind": "Rows", "text": "Name", "activated": "{{command}}" } }""";
+
+        var ids = await Ids(root);
+        var outcome = await Run(root);
 
         await Assert.That(ids).IsEqualTo(expected);
+        await Assert.That(outcome.Errors).IsEmpty();
+        await Assert.That(outcome.Generated.Contains("static _ => null, ", StringComparison.Ordinal)).IsEqualTo(givesNothing);
     }
 
     /// <summary>Verifies the message says what the command takes and what it is given.</summary>
