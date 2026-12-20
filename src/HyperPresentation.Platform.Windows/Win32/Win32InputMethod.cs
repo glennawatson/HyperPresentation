@@ -7,7 +7,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.Windows.Win32;
 
@@ -23,7 +22,7 @@ namespace HyperPresentation.Platform.Windows.Win32;
 /// </remarks>
 [DebuggerDisplay("Win32InputMethod")]
 [SupportedOSPlatform("windows")]
-public sealed class Win32InputMethod(IObserver<TypedCharacter> typed, IObserver<SurroundingSelection> selected, Func<nint, uint, string?> readString, Func<nint, int> readCursor) : IDisposable
+public sealed partial class Win32InputMethod(IObserver<TypedCharacter> typed, IObserver<SurroundingSelection> selected, Func<nint, uint, string?> readString, Func<nint, int> readCursor) : IDisposable
 {
     /// <summary>The WM_IME_STARTCOMPOSITION message.</summary>
     public static readonly uint StartComposition = 0x010D;
@@ -73,9 +72,6 @@ public sealed class Win32InputMethod(IObserver<TypedCharacter> typed, IObserver<
     /// <summary>The number of ints in a COMPOSITIONFORM.</summary>
     private const int CompositionInts = 7;
 
-    /// <summary>Carries the text being built.</summary>
-    private readonly Signal<TextComposition> _compositions = new();
-
     /// <summary>Whether a composition is showing.</summary>
     private bool _showing;
 
@@ -86,7 +82,7 @@ public sealed class Win32InputMethod(IObserver<TypedCharacter> typed, IObserver<
     private SurroundingWindow? _given;
 
     /// <summary>Gets the text being built. A composition with empty text means it ended.</summary>
-    public IObservable<TextComposition> Compositions => _compositions;
+    public partial IObservable<TextComposition> Compositions { get; }
 
     /// <summary>Makes an input method that reads through IMM32.</summary>
     /// <param name="typed">Receives each character of the committed text.</param>
@@ -169,7 +165,7 @@ public sealed class Win32InputMethod(IObserver<TypedCharacter> typed, IObserver<
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose() => _compositions.Dispose();
+    public void Dispose() => CompleteObservables();
 
     /// <summary>Handles a message of the input method.</summary>
     /// <param name="window">The window.</param>

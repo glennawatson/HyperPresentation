@@ -7,8 +7,6 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -20,15 +18,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("Table {Name}: {Columns.Count} columns, {Rows.Count} rows")]
 public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAccessibleParts, ICellRows, IEndRows
 {
-    /// <summary>Signals each row the user makes current.</summary>
-    private readonly Signal<int> _selectionChanged = new();
-
-    /// <summary>Signals each row the user opens with Enter.</summary>
-    private readonly Signal<int> _activated = new();
-
-    /// <summary>Signals each order the user asks for.</summary>
-    private readonly Signal<TableSort> _sorted = new();
-
     /// <summary>The current row.</summary>
     private int _selectedIndex = -1;
 
@@ -108,13 +97,13 @@ public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAcc
     public EndWatch EndWatch { get; } = new();
 
     /// <summary>Gets the rows the user makes current.</summary>
-    public IObservable<int> SelectedIndexChanged => _selectionChanged;
+    public partial IObservable<int> SelectedIndexChanged { get; }
 
     /// <summary>Gets the rows the user opens with Enter.</summary>
-    public IObservable<int> Activated => _activated;
+    public partial IObservable<int> Activated { get; }
 
     /// <summary>Gets the orders the user asks for by clicking a heading: the same heading again turns the order round.</summary>
-    public IObservable<TableSort> Sorted => _sorted;
+    public partial IObservable<TableSort> Sorted { get; }
 
     /// <inheritdoc/>
     public int RowCount => Rows.Count;
@@ -177,7 +166,7 @@ public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAcc
             return;
         }
 
-        _selectionChanged.OnNext(index);
+        _selectedIndexChanged.OnNext(index);
     }
 
     /// <summary>Opens the current row as the user would with Enter, and signals.</summary>
@@ -247,11 +236,6 @@ public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAcc
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        EndWatch.Dispose();
-        _selectionChanged.CompleteAndDispose();
-        _activated.CompleteAndDispose();
-        _sorted.CompleteAndDispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => EndWatch.Dispose();
 }

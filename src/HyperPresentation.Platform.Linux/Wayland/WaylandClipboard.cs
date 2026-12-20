@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.Linux.Wayland;
 
@@ -17,7 +16,7 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// <param name="connection">The compositor connection.</param>
 /// <remarks>Source: the core protocol interfaces <c>wl_data_device_manager</c> version 3, <c>wl_data_device</c>, <c>wl_data_source</c> and <c>wl_data_offer</c>.</remarks>
 [DebuggerDisplay("WaylandClipboard: {_sources.Count} sources")]
-public sealed class WaylandClipboard(WaylandConnection connection) : IDisposable
+public sealed partial class WaylandClipboard(WaylandConnection connection) : IDisposable
 {
     /// <summary>The longest a whole transfer may take, so a program that reads or writes a little at a time cannot hold the window.</summary>
     internal const int TransferMilliseconds = 10_000;
@@ -36,12 +35,6 @@ public sealed class WaylandClipboard(WaylandConnection connection) : IDisposable
 
     /// <summary>The kinds the offer being described has.</summary>
     private readonly List<string> _describedTypes = [];
-
-    /// <summary>Carries the files dropped on the window, when the window's thread reads the events.</summary>
-    private readonly Signal<string[]> _drops = new();
-
-    /// <summary>Carries the files of each drop with the place they were dropped.</summary>
-    private readonly Signal<DroppedFiles> _dropped = new();
 
     /// <summary>The wl_data_device_manager, or 0 when the compositor has none.</summary>
     private uint _manager;
@@ -68,10 +61,10 @@ public sealed class WaylandClipboard(WaylandConnection connection) : IDisposable
     private bool _dragHasFiles;
 
     /// <summary>Gets the files dropped on the window, one list for each drop.</summary>
-    public IObservable<string[]> Drops => _drops;
+    public partial IObservable<string[]> Drops { get; }
 
     /// <summary>Gets the files dropped on the window with the place they were dropped, one value for each drop.</summary>
-    public IObservable<DroppedFiles> Dropped => _dropped;
+    public partial IObservable<DroppedFiles> Dropped { get; }
 
     /// <summary>Gets or sets the device pixels of one logical unit, which the window keeps up to date so a drop's place is in device pixels.</summary>
     public double Scale { get; set; } = 1;
@@ -84,11 +77,7 @@ public sealed class WaylandClipboard(WaylandConnection connection) : IDisposable
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose()
-    {
-        _drops.Dispose();
-        _dropped.Dispose();
-    }
+    public void Dispose() => CompleteObservables();
 
     /// <summary>Starts the clipboard for a seat.</summary>
     /// <param name="manager">The bound wl_data_device_manager.</param>

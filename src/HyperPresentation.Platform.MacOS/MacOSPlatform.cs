@@ -9,7 +9,7 @@ using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Windowing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives.Advanced;
 
 namespace HyperPresentation.Platform.MacOS;
 
@@ -47,7 +47,7 @@ public static class MacOSPlatform
     /// <exception cref="PlatformNotSupportedException">The process is not arm64.</exception>
     public static IObservable<string[]> OpenedItems() =>
         RuntimeInformation.ProcessArchitecture == Architecture.Arm64
-            ? (IObservable<string[]>?)CocoaApplicationDelegate.Shared()?.Opened ?? new Signal<string[]>()
+            ? CocoaApplicationDelegate.Shared()?.Opened ?? ImmutableNeverSignal<string[]>.Instance
             : throw new PlatformNotSupportedException(NeedsArm64);
 
     /// <summary>

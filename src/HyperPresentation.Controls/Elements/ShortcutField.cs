@@ -3,9 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -20,12 +18,6 @@ public sealed partial class ShortcutField : IKeyboardElement, IGenerated
     /// <summary>The width of the field in average characters.</summary>
     /// <remarks>Internal: a public constant is copied into callers.</remarks>
     internal const int Columns = 16;
-
-    /// <summary>Signals each shortcut the user records.</summary>
-    private readonly Signal<KeyChord> _shortcutChanged = new();
-
-    /// <summary>Signals each Escape that cancels a recording.</summary>
-    private readonly Signal<RxVoid> _cancelled = new();
 
     /// <summary>Gets or sets the shortcut. Setting it from code signals nothing.</summary>
     public KeyChord Shortcut
@@ -61,10 +53,10 @@ public sealed partial class ShortcutField : IKeyboardElement, IGenerated
     }
 
     /// <summary>Gets the shortcuts the user records, including an empty one when they clear it.</summary>
-    public IObservable<KeyChord> ShortcutChanged => _shortcutChanged;
+    public partial IObservable<KeyChord> ShortcutChanged { get; }
 
     /// <summary>Gets the presses of Escape that cancel a recording; it signals only when <see cref="CancelsOnEscape"/> is on.</summary>
-    public IObservable<RxVoid> Cancelled => _cancelled;
+    public partial IObservable<RxVoid> Cancelled { get; }
 
     /// <summary>Gets or sets the shortcut as last written, kept until the shortcut or the platform's way of writing changes.</summary>
     [System.ComponentModel.Browsable(false)]
@@ -102,12 +94,5 @@ public sealed partial class ShortcutField : IKeyboardElement, IGenerated
 
         _cancelled.OnNext(RxVoid.Default);
         return true;
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _shortcutChanged.CompleteAndDispose();
-        _cancelled.CompleteAndDispose();
     }
 }

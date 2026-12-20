@@ -36,7 +36,7 @@ public sealed class WindowAccessibleTreeTests
         using var host = HostInput.Laid(frame, elements.Panel, Side, Side);
         using var inner = ElementAccessibility.Attach(host);
         var context = new WindowSynchronizationContext(window);
-        var tree = new WindowAccessibleTree(inner, context);
+        var tree = new WindowAccessibleTree(inner, context.Sequencer);
         var presses = 0;
         using var pressing = elements.Button.Clicked.SubscribeSafe(_ => presses++);
 
@@ -71,7 +71,7 @@ public sealed class WindowAccessibleTreeTests
         using var host = HostInput.Laid(frame, elements.Panel, Side, Side);
         using var inner = ElementAccessibility.Attach(host);
         var context = new WindowSynchronizationContext(window);
-        var tree = new WindowAccessibleTree(inner, context);
+        var tree = new WindowAccessibleTree(inner, context.Sequencer);
 
         var label = inner.IdOf(elements.Label);
         var field = inner.IdOf(elements.Field);
@@ -93,7 +93,7 @@ public sealed class WindowAccessibleTreeTests
         using var frame = new CpuFrame(Side, Side);
         using var host = HostInput.Laid(frame, elements.Panel, Side, Side);
         using var inner = ElementAccessibility.Attach(host);
-        var tree = new WindowAccessibleTree(inner, new(window));
+        var tree = new WindowAccessibleTree(inner, new WindowSynchronizationContext(window).Sequencer);
         var presses = 0;
         using var pressing = elements.Button.Clicked.SubscribeSafe(_ => presses++);
 

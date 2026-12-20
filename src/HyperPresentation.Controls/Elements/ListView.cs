@@ -7,8 +7,6 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -21,15 +19,6 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
 {
     /// <summary>The rows a list shows when no height is asked for.</summary>
     private const int DefaultRows = 8;
-
-    /// <summary>Signals each choice the user makes.</summary>
-    private readonly Signal<int> _selectionChanged = new();
-
-    /// <summary>Signals each row the user opens with Enter.</summary>
-    private readonly Signal<int> _activated = new();
-
-    /// <summary>Signals the checked rows each time the user changes them.</summary>
-    private readonly Signal<IReadOnlyList<int>> _checkedChanged = new();
 
     /// <summary>The items.</summary>
     private IReadOnlyList<string> _items = [];
@@ -177,13 +166,13 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     public EndWatch EndWatch { get; } = new();
 
     /// <summary>Gets the choices the user makes, with the chosen row.</summary>
-    public IObservable<int> SelectedIndexChanged => _selectionChanged;
+    public partial IObservable<int> SelectedIndexChanged { get; }
 
     /// <summary>Gets the checked rows each time the user checks or clears one.</summary>
-    public IObservable<IReadOnlyList<int>> CheckedIndicesChanged => _checkedChanged;
+    public partial IObservable<IReadOnlyList<int>> CheckedIndicesChanged { get; }
 
     /// <summary>Gets the rows the user opens with Enter.</summary>
-    public IObservable<int> Activated => _activated;
+    public partial IObservable<int> Activated { get; }
 
     /// <summary>Gets how far the rows are scrolled up, in device pixels.</summary>
     public double Scroll
@@ -210,7 +199,7 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
             return;
         }
 
-        _selectionChanged.OnNext(index);
+        _selectedIndexChanged.OnNext(index);
     }
 
     /// <summary>Turns a row's check over as the user would, and signals the checked rows.</summary>
@@ -225,7 +214,7 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
         _ = CheckedRows.Remove(row) || CheckedRows.Add(row);
         Invalidate(false);
         ElementState.RaisePropertyChanged(this, nameof(CheckedIndices));
-        _checkedChanged.OnNext(CheckedIndices);
+        _checkedIndicesChanged.OnNext(CheckedIndices);
     }
 
     /// <summary>Opens the chosen row as the user would with Enter.</summary>
@@ -287,11 +276,6 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        EndWatch.Dispose();
-        _selectionChanged.CompleteAndDispose();
-        _activated.CompleteAndDispose();
-        _checkedChanged.CompleteAndDispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => EndWatch.Dispose();
 }

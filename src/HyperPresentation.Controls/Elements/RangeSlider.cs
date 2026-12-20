@@ -4,8 +4,6 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -21,12 +19,6 @@ public sealed partial class RangeSlider : IKeyboardElement, IGenerated
 
     /// <summary>The most value when none is set.</summary>
     private const double DefaultMaximum = 100;
-
-    /// <summary>Signals each change the user makes to the lower end.</summary>
-    private readonly Signal<double> _lowerChanged = new();
-
-    /// <summary>Signals each change the user makes to the upper end.</summary>
-    private readonly Signal<double> _upperChanged = new();
 
     /// <summary>The lower end.</summary>
     private double _lower;
@@ -96,10 +88,10 @@ public sealed partial class RangeSlider : IKeyboardElement, IGenerated
     }
 
     /// <summary>Gets the changes the user makes to the lower end.</summary>
-    public IObservable<double> LowerChanged => _lowerChanged;
+    public partial IObservable<double> LowerChanged { get; }
 
     /// <summary>Gets the changes the user makes to the upper end.</summary>
-    public IObservable<double> UpperChanged => _upperChanged;
+    public partial IObservable<double> UpperChanged { get; }
 
     /// <summary>Gets the lower end as a share of the range, from 0 to 1.</summary>
     public double LowerFraction => FractionOf(_lower);
@@ -144,13 +136,6 @@ public sealed partial class RangeSlider : IKeyboardElement, IGenerated
         {
             _lowerChanged.OnNext(_lower);
         }
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _lowerChanged.CompleteAndDispose();
-        _upperChanged.CompleteAndDispose();
     }
 
     /// <summary>Keeps both ends within a changed range, the lower first so it never passes the upper.</summary>

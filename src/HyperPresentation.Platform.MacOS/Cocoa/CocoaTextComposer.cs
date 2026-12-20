@@ -9,7 +9,6 @@ using System.Runtime.Versioning;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Metal.ObjectiveC;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
@@ -21,11 +20,8 @@ namespace HyperPresentation.Platform.MacOS.Cocoa;
 /// </remarks>
 [DebuggerDisplay("CocoaTextComposer: {MarkedLength}")]
 [SupportedOSPlatform("macos26.0")]
-public sealed class CocoaTextComposer(IObserver<TypedCharacter> typed, IObserver<SurroundingSelection> selected) : IDisposable
+public sealed partial class CocoaTextComposer(IObserver<TypedCharacter> typed, IObserver<SurroundingSelection> selected) : IDisposable
 {
-    /// <summary>Carries the marked text.</summary>
-    private readonly Signal<TextComposition> _compositions = new();
-
     /// <summary>The part of the marked text the input method has selected.</summary>
     private MarkedSelection _markedSelection;
 
@@ -33,7 +29,7 @@ public sealed class CocoaTextComposer(IObserver<TypedCharacter> typed, IObserver
     private ExceptionDispatchInfo? _failure;
 
     /// <summary>Gets the text being built. A composition with empty text means it ended.</summary>
-    public IObservable<TextComposition> Compositions => _compositions;
+    public partial IObservable<TextComposition> Compositions { get; }
 
     /// <summary>Gets the length of the marked text in UTF-16 code units, 0 when none is marked.</summary>
     public int MarkedLength { get; private set; }
@@ -165,7 +161,7 @@ public sealed class CocoaTextComposer(IObserver<TypedCharacter> typed, IObserver
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose() => _compositions.Dispose();
+    public void Dispose() => CompleteObservables();
 
     /// <summary>Selects the range of the control's text the input method is about to replace.</summary>
     /// <param name="range">The range; one outside the text, or given while text is marked, is left alone.</param>

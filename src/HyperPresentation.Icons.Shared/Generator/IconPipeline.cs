@@ -55,8 +55,8 @@ public static class IconPipeline
     public static void Register(IncrementalGeneratorInitializationContext context, BakeTarget target)
     {
         var screens = Inputs(in context)
-            .Where(static input => Bakes(input.Right, input.Left.Icons.Path).Count <= 1)
-            .Select((input, _) => IconPlanner.Plan(input.Left, Find(input.Right, input.Left.Icons.Path, target), target))
+            .Where(static input => Bakes(input.Manifests).Count <= 1)
+            .Select((input, _) => IconPlanner.Plan(input.Layout, Find(input.Manifests, target), target))
             .WithTrackingName(ScreensStep);
         Output(in context, screens);
     }
@@ -69,17 +69,16 @@ public static class IconPipeline
     public static void RegisterShared(IncrementalGeneratorInitializationContext context)
     {
         var screens = Inputs(in context)
-            .Select(static (input, _) => new KeyValuePair<LayoutScan, List<KeyValuePair<BakeTarget, BakeManifest>>>(input.Left, Bakes(input.Right, input.Left.Icons.Path)))
-            .Where(static input => input.Value.Count > 1)
-            .Select(static (input, _) => IconPlanner.PlanShared(input.Key, input.Value))
+            .Where(static input => Bakes(input.Manifests).Count > 1)
+            .Select(static (input, _) => IconPlanner.PlanShared(input.Layout, Bakes(input.Manifests)))
             .WithTrackingName(ScreensStep);
         Output(in context, screens);
     }
 
-    /// <summary>Reads the layouts and, when the project bakes, pairs each with the manifests.</summary>
+    /// <summary>Reads the layouts and, when the project bakes, gives each the manifests baked for it.</summary>
     /// <param name="context">The generator's context.</param>
-    /// <returns>Each layout with every manifest.</returns>
-    private static IncrementalValuesProvider<(LayoutScan Left, ImmutableArray<BakeManifest> Right)> Inputs(in IncrementalGeneratorInitializationContext context)
+    /// <returns>Each layout with its manifests.</returns>
+    private static IncrementalValuesProvider<LayoutManifests> Inputs(in IncrementalGeneratorInitializationContext context)
     {
         var baking = context.AnalyzerConfigOptionsProvider
             .Select(static (options, _) => !options.GlobalOptions.TryGetValue(OptOutProperty, out var value) || !string.Equals(value.Trim(), OptOutValue, StringComparison.OrdinalIgnoreCase))
@@ -94,6 +93,7 @@ public static class IconPipeline
             .WithTrackingName(ManifestsStep);
         return layouts
             .Combine(manifests.Collect())
+            .Select(static (input, _) => new LayoutManifests(input.Left, ManifestsOf(input.Left.Icons.Path, input.Right)))
             .Combine(baking)
             .Where(static input => input.Right)
             .Select(static (input, _) => input.Left);
@@ -110,16 +110,33 @@ public static class IconPipeline
         context.RegisterSourceOutput(all, static (output, plans) => ReportConflicts(in output, plans));
     }
 
-    /// <summary>Finds the formats a layout was baked in.</summary>
-    /// <param name="manifests">The manifests.</param>
+    /// <summary>Finds the manifests baked for a layout.</summary>
     /// <param name="layout">The layout file's path.</param>
-    /// <returns>Each end point that has a manifest for the layout, with it, in one order whatever the manifests'.</returns>
-    private static List<KeyValuePair<BakeTarget, BakeManifest>> Bakes(ImmutableArray<BakeManifest> manifests, string layout)
+    /// <param name="manifests">The manifests of every layout in the project.</param>
+    /// <returns>The layout's manifests.</returns>
+    private static EquatableArray<BakeManifest> ManifestsOf(string layout, ImmutableArray<BakeManifest> manifests)
+    {
+        var own = new List<BakeManifest>();
+        foreach (var manifest in manifests)
+        {
+            if (string.Equals(manifest.Layout, layout, StringComparison.OrdinalIgnoreCase))
+            {
+                own.Add(manifest);
+            }
+        }
+
+        return new([.. own]);
+    }
+
+    /// <summary>Finds the formats a layout was baked in.</summary>
+    /// <param name="manifests">The layout's manifests.</param>
+    /// <returns>Each end point that has a manifest, with it, in one order whatever the manifests'.</returns>
+    private static List<KeyValuePair<BakeTarget, BakeManifest>> Bakes(EquatableArray<BakeManifest> manifests)
     {
         var bakes = new List<KeyValuePair<BakeTarget, BakeManifest>>();
         foreach (var target in Formats)
         {
-            if (Find(manifests, layout, target) is { } manifest)
+            if (Find(manifests, target) is { } manifest)
             {
                 bakes.Add(new(target, manifest));
             }
@@ -136,16 +153,15 @@ public static class IconPipeline
         where T : class => value is null ? [] : [value];
 
     /// <summary>Finds the manifest the bake made for a layout for one end point; a project can bake for several, and each generator takes its own.</summary>
-    /// <param name="manifests">The manifests.</param>
-    /// <param name="layout">The layout file's path.</param>
+    /// <param name="manifests">The layout's manifests.</param>
     /// <param name="target">The end point the generator is for.</param>
     /// <returns>The manifest, or <see langword="null"/>.</returns>
-    private static BakeManifest? Find(ImmutableArray<BakeManifest> manifests, string layout, BakeTarget target)
+    private static BakeManifest? Find(EquatableArray<BakeManifest> manifests, BakeTarget target)
     {
         var endPoint = EndPoints.NameOf(target);
         foreach (var manifest in manifests)
         {
-            if (string.Equals(manifest.Layout, layout, StringComparison.OrdinalIgnoreCase) && string.Equals(manifest.EndPoint, endPoint, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(manifest.EndPoint, endPoint, StringComparison.OrdinalIgnoreCase))
             {
                 return manifest;
             }

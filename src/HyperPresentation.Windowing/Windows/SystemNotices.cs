@@ -4,7 +4,6 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -12,20 +11,8 @@ namespace HyperPresentation.Windowing.Windows;
 
 /// <summary>Holds the preferences last read and signals what the system says, for an <see cref="ISystemMonitor"/> to build on.</summary>
 [DebuggerDisplay("SystemNotices: {Preferences}")]
-public sealed class SystemNotices : ISystemMonitor
+public sealed partial class SystemNotices : ISystemMonitor
 {
-    /// <summary>Signals changed preferences.</summary>
-    private readonly Signal<SystemPreferences> _preferencesChanged = new();
-
-    /// <summary>Signals that the computer is about to sleep.</summary>
-    private readonly Signal<SystemNotice> _suspending = new();
-
-    /// <summary>Signals that the computer woke.</summary>
-    private readonly Signal<RxVoid> _resumed = new();
-
-    /// <summary>Signals that the system wants the app to end.</summary>
-    private readonly Signal<SystemNotice> _sessionEnding = new();
-
     /// <summary>Guards the preferences, which are read and written on different threads.</summary>
     private readonly Lock _gate = new();
 
@@ -56,16 +43,16 @@ public sealed class SystemNotices : ISystemMonitor
     }
 
     /// <inheritdoc/>
-    public IObservable<SystemPreferences> PreferencesChanged => _preferencesChanged;
+    public partial IObservable<SystemPreferences> PreferencesChanged { get; }
 
     /// <inheritdoc/>
-    public IObservable<SystemNotice> Suspending => _suspending;
+    public partial IObservable<SystemNotice> Suspending { get; }
 
     /// <inheritdoc/>
-    public IObservable<RxVoid> Resumed => _resumed;
+    public partial IObservable<RxVoid> Resumed { get; }
 
     /// <inheritdoc/>
-    public IObservable<SystemNotice> SessionEnding => _sessionEnding;
+    public partial IObservable<SystemNotice> SessionEnding { get; }
 
     /// <summary>Takes newly read preferences, and signals them when they differ.</summary>
     /// <param name="preferences">The preferences.</param>
@@ -122,10 +109,7 @@ public sealed class SystemNotices : ISystemMonitor
             _disposed = true;
         }
 
-        _preferencesChanged.CompleteAndDispose();
-        _suspending.CompleteAndDispose();
-        _resumed.CompleteAndDispose();
-        _sessionEnding.CompleteAndDispose();
+        CompleteObservables();
     }
 
     /// <summary>Raises a signal, unless the monitor is closed.</summary>

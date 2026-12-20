@@ -34,7 +34,7 @@ internal static class SampleValues
         [typeof(TimeOnly)] = [new TimeOnly(1, 30), new TimeOnly(2, 30)],
         [typeof(KeyChord)] = [new KeyChord(Key.S, KeyModifiers.Control)],
         [typeof(ImagePixels)] = [new ImagePixels(1, 1, new byte[4])],
-        [typeof(PropertyItem)] = [SampleProperties.Make("General", "Title", SampleProperties.Text, "Guide", [], false)],
+        [typeof(IPropertyItem)] = [SampleProperties.Make("General", "Title", SampleProperties.Text, "Guide", [], false)],
         [typeof(TextEditHandler)] = [(TextEditHandler)(static (in _) => TextEditVerdict.Accept)],
     };
 

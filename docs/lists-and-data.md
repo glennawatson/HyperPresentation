@@ -202,7 +202,7 @@ The items under an item become rows when the person opens it. `children` is read
 | `IObservable<IReadOnlyList<T>>`, or a property with change reports | Each new collection replaces the one before. |
 | `IAsyncEnumerable<T>` | A page is read at a time, the next as the person nears the end. |
 | `IObservable<T>` of single items | Each item is added as it arrives, from any thread. |
-| `LazyItems<T>`, `ArrivingItems<T>` or `VirtualItems<T>` | As [below](#long-slow-and-endless-lists), with members to bind for progress and failures. |
+| `LazyItems<T>` or `VirtualItems<T>` | As [below](#long-slow-and-endless-lists), with members to bind for progress and failures. |
 
 An `IAsyncEnumerable<T>` or `IObservable<T>` can itself come from a property or an observable. A new one, such as the next search, replaces the one before and ends it.
 
@@ -242,7 +242,7 @@ public sealed class HistoryModel
 }
 ```
 
-A failure goes to the view's `onError`. To show progress or a button to try again, make the `LazyItems<T>` yourself. It also takes a method that reads a page, as a web service needs. An empty page is the end.
+A failure goes to the view's `onError`. To show progress or a button to try again, make the `LazyItems<T>` yourself. It also takes an `IObservable<T>`, or a method that reads a page, as a web service needs. An empty page is the end.
 
 ```json
 {

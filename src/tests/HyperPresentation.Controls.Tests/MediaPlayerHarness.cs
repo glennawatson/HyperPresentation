@@ -39,7 +39,7 @@ internal sealed class MediaPlayerHarness : IAsyncDisposable
         Window = new(Width, Height);
         Context = new(Window);
         Player = player;
-        player.Marshal = Context;
+        player.Sequencer = Context.Sequencer;
         Driver = new(Player, Width, Height);
         Driver.Host.Platform = Window;
         Driver.Host.Media = platform;

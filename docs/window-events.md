@@ -63,6 +63,25 @@ using var closing = ui.CloseRequested.SubscribeSafe(request => request.Cancel = 
 
 For keys in a window with controls, use [key bindings](key-bindings.md).
 
+## Values from another thread
+
+Controls may only change on the window's thread. `ui.Context.Sequencer` is that thread. Give it to `ObserveOn`, and values from a download or a timer arrive there:
+
+```csharp
+using ReactiveUI.Primitives.Advanced;
+using ReactiveUI.Primitives.Concurrency;
+
+using var clock = new EverySignal(TimeSpan.FromSeconds(1), ThreadPoolSequencer.Instance)
+    .ObserveOn(ui.Context.Sequencer)
+    .SubscribeSafe(seconds => ui.Title = $"Open for {seconds} seconds");
+```
+
+`ObserveOn`, `Debounce` and the other operators that deal with time or threads all take a sequencer.
+
+## Events of your own
+
+Your classes can have streams like these. Declare one, and the build writes the rest. See [observables in any class](source-generator.md#observables-in-any-class).
+
 ## Controls in a window of your own
 
 `UiWindow` gives its controls their input. If you put an `ElementHost` in an `IPlatformWindow` yourself, pass each stream to the method of the same name on `ElementInput`:

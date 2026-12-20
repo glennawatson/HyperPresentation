@@ -148,7 +148,7 @@ public sealed class NullableBindingTests
     /// <returns>A task representing the check.</returns>
     private static async Task Check(string hub)
     {
-        var outcome = await GeneratorRun.RunFiles(
+        var outcome = GeneratorRun.RunFiles(
             [
                 new LayoutText("/project/Views/Hub.ui.json", hub),
                 new LayoutText("/project/Views/Entry.ui.json", EntryLayout),

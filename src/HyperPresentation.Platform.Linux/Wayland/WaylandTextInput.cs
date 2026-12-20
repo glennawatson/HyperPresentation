@@ -7,7 +7,6 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.Linux.Wayland;
 
@@ -26,7 +25,7 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// string is inserted, then the new preedit is shown. This window sends no surrounding text, so delete_surrounding_text has nothing to delete.
 /// </remarks>
 [DebuggerDisplay("WaylandTextInput: enabled {_enabled}")]
-public sealed class WaylandTextInput(WaylandConnection connection, IObserver<TypedCharacter> typed, IObserver<SurroundingDeletion> deleted) : IDisposable
+public sealed partial class WaylandTextInput(WaylandConnection connection, IObserver<TypedCharacter> typed, IObserver<SurroundingDeletion> deleted) : IDisposable
 {
     /// <summary>The highest version of the interface this window speaks.</summary>
     public static readonly uint Version = 2;
@@ -95,9 +94,6 @@ public sealed class WaylandTextInput(WaylandConnection connection, IObserver<Typ
     /// <summary>The first version that leaves the on-screen keyboard to the client to ask for, and applies the rectangle with the surface.</summary>
     private const uint PanelVersion = 2;
 
-    /// <summary>Carries the text the input method is building.</summary>
-    private readonly Signal<TextComposition> _compositions = new();
-
     /// <summary>The zwp_text_input_v3 object, or 0 before there is a seat and a manager.</summary>
     private uint _textInput;
 
@@ -153,7 +149,7 @@ public sealed class WaylandTextInput(WaylandConnection connection, IObserver<Typ
     private uint _pendingAfter;
 
     /// <summary>Gets the text the input method is building. A composition with empty text means it ended.</summary>
-    public IObservable<TextComposition> Compositions => _compositions;
+    public partial IObservable<TextComposition> Compositions { get; }
 
     /// <summary>Gets the number of commit requests sent so far.</summary>
     public uint CommitCount => _commits;
@@ -163,7 +159,7 @@ public sealed class WaylandTextInput(WaylandConnection connection, IObserver<Typ
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose() => _compositions.Dispose();
+    public void Dispose() => CompleteObservables();
 
     /// <summary>Makes the text input for a seat.</summary>
     /// <param name="manager">The bound zwp_text_input_manager_v3.</param>

@@ -676,32 +676,6 @@ internal static partial class NativeMethods
     [LibraryImport(Library, EntryPoint = "XFindOnExtensionList")]
     internal static partial nint XFindOnExtensionList(nint head, int number);
 
-    /// <summary>Native <c>XSaveContext</c>.</summary>
-    /// <param name="display">The display, which the library only locks.</param>
-    /// <param name="resource">The id the data is kept under.</param>
-    /// <param name="context">The context the data is kept under.</param>
-    /// <param name="data">The data, which replaces any kept under the same id and context.</param>
-    /// <returns>0 on success.</returns>
-    [LibraryImport(Library, EntryPoint = "XSaveContext")]
-    internal static partial int XSaveContext(nint display, nuint resource, int context, nint data);
-
-    /// <summary>Native <c>XFindContext</c>.</summary>
-    /// <param name="display">The display, which the library only locks.</param>
-    /// <param name="resource">The id the data is kept under.</param>
-    /// <param name="context">The context the data is kept under.</param>
-    /// <param name="data">Receives the data.</param>
-    /// <returns>0 when the library has data under the id and context.</returns>
-    [LibraryImport(Library, EntryPoint = "XFindContext")]
-    internal static partial int XFindContext(nint display, nuint resource, int context, out nint data);
-
-    /// <summary>Native <c>XDeleteContext</c>.</summary>
-    /// <param name="display">The display, which the library only locks.</param>
-    /// <param name="resource">The id the data is kept under.</param>
-    /// <param name="context">The context the data is kept under.</param>
-    /// <returns>0 on success.</returns>
-    [LibraryImport(Library, EntryPoint = "XDeleteContext")]
-    internal static partial int XDeleteContext(nint display, nuint resource, int context);
-
     /// <summary>Native <c>XFlush</c>.</summary>
     /// <param name="display">The display.</param>
     /// <returns>The status.</returns>

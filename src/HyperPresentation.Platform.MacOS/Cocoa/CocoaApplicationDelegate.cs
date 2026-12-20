@@ -24,6 +24,9 @@ namespace HyperPresentation.Platform.MacOS.Cocoa;
 [SupportedOSPlatform("macos26.0")]
 internal sealed class CocoaApplicationDelegate
 {
+    /// <summary>Keeps and publishes what the system asks the app to open.</summary>
+    private readonly ISignal<string[]> _opened;
+
     /// <summary>Decides and sends the answer to a request to quit.</summary>
     private readonly CocoaTermination _termination;
 
@@ -42,7 +45,7 @@ internal sealed class CocoaApplicationDelegate
     /// <exception cref="InvalidOperationException">The runtime made no object.</exception>
     private CocoaApplicationDelegate(ObjectiveCObject application, ISignal<string[]> opened)
     {
-        Opened = opened;
+        _opened = opened;
         _termination = new(reply => ObjectiveCMessages.SendVoid(application, CocoaSelectors.ReplyToApplicationShouldTerminate, reply));
         var made = ObjectiveCMessages.Send(ObjectiveCMessages.Send(ApplicationDelegateClass.ClassOf().Class.AsObject, CocoaSelectors.Alloc), CocoaSelectors.Init);
         _object = ObjectiveCReference.Adopt(new ObjectiveCRuntimeHolds(), made.ToPointer()) ?? throw new InvalidOperationException("The application delegate class made no object.");
@@ -52,7 +55,7 @@ internal sealed class CocoaApplicationDelegate
     /// Gets the files and links the system asked the app to open, each batch as the paths of files and the text of links. They can arrive
     /// before the app listens, so a subscriber is given those that came earlier.
     /// </summary>
-    public ISignal<string[]> Opened { get; }
+    public IObservable<string[]> Opened => _opened;
 
     /// <summary>Gets the name of the delegate class.</summary>
     internal static ReadOnlySpan<byte> ClassName => "HyperPresentationApplicationDelegate"u8;
@@ -151,7 +154,7 @@ internal sealed class CocoaApplicationDelegate
 
         if (items.Length > 0)
         {
-            Opened.OnNext(items);
+            _opened.OnNext(items);
         }
     }
 }

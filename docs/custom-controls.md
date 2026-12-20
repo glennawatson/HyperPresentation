@@ -86,21 +86,23 @@ A control is a `sealed partial` class in a namespace, with a public constructor 
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using HyperPresentation.Controls.Elements;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives;
 
 namespace Acme.Controls;
 
 public sealed partial class LevelPicker : IGenerated, IHorizontal, IComposedControl
 {
-    private readonly Signal<int> _levelChanged = new();
     private readonly Label _caption = new();
-    private readonly Meter _meter = new() { Maximum = 10, Grow = 1 };
+    private readonly Slider _slider = new() { Maximum = 10, Grow = 1 };
 
     public LevelPicker()
     {
         Add(_caption);
-        Add(_meter);
+        Add(_slider);
+        _ = _slider.ValueChanged.SubscribeSafe(Choose);
     }
+
+    public partial IObservable<int> LevelChanged { get; }
 
     [Required]
     [Localizable(true)]
@@ -124,18 +126,22 @@ public sealed partial class LevelPicker : IGenerated, IHorizontal, IComposedCont
         {
             if (SetPaint(ref field, value))
             {
-                _meter.Value = value;
+                _slider.Value = value;
             }
         }
     }
 
-    public IObservable<int> LevelChanged => _levelChanged;
-
-    private void Release() => _levelChanged.Dispose();
+    private void Choose(double value)
+    {
+        Level = (int)value;
+        _levelChanged.OnNext(Level);
+    }
 }
 ```
 
-`Release`, when you declare it, runs once when the control is disposed. The parts are disposed for you.
+Declare each signal as a `partial` property with only a getter, such as `LevelChanged`. The build writes `_levelChanged` behind it, and ends it when the control is disposed. [Your other classes can do this too](source-generator.md#observables-in-any-class).
+
+The parts are disposed for you. If you hold something else, such as a timer, declare `private void Release()` and let it go there. It runs once, when the control is disposed.
 
 The project that declares controls needs the HyperPresentation.Controls package, which brings the build step.
 

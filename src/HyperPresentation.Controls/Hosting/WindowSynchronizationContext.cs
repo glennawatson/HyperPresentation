@@ -35,6 +35,9 @@ public sealed class WindowSynchronizationContext : SynchronizationContext
         Thread = Environment.CurrentManagedThreadId;
     }
 
+    /// <summary>Gets the sequencer that runs work on the thread, for <c>ObserveOn</c> and the other operators that take one.</summary>
+    public ContextSequencer Sequencer => field ??= new(this);
+
     /// <summary>Gets the managed id of the thread that pumps the window.</summary>
     public int Thread { get; }
 

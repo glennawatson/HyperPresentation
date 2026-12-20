@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\HyperPresentation.Controls.Generator.Shared\LayoutReading.props" />
+
+  <PropertyGroup>
+    <Description>Checks HyperPresentation JSON layouts, app.ui.json and the C# that uses the controls, and reports each problem at its place. The generator reports nothing itself.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Controls.Analyzers.Tests" />
+  </ItemGroup>
+</Project>

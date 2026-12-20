@@ -7,7 +7,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.Linux.X11;
 
@@ -23,7 +22,7 @@ namespace HyperPresentation.Platform.Linux.X11;
 /// </para>
 /// </remarks>
 [DebuggerDisplay("X11Preedit: {_text.Count} characters")]
-internal sealed class X11Preedit : IDisposable
+internal sealed partial class X11Preedit : IDisposable
 {
     /// <summary>The offset of the caret in XIMPreeditDrawCallbackStruct.</summary>
     private const int DrawCaretOffset = 0;
@@ -64,9 +63,6 @@ internal sealed class X11Preedit : IDisposable
     /// <summary>The most characters kept.</summary>
     private const int MostCharacters = 4096;
 
-    /// <summary>Carries the text being composed.</summary>
-    private readonly Signal<TextComposition> _compositions = new();
-
     /// <summary>The characters being composed.</summary>
     private readonly List<Rune> _text = [];
 
@@ -83,11 +79,11 @@ internal sealed class X11Preedit : IDisposable
     internal bool HasChanged => _changed;
 
     /// <summary>Gets the text being composed. A composition with empty text means it ended.</summary>
-    internal IObservable<TextComposition> Compositions => _compositions;
+    internal partial IObservable<TextComposition> Compositions { get; }
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose() => _compositions.Dispose();
+    public void Dispose() => CompleteObservables();
 
     /// <summary>Starts a composition, or ends one: either way nothing is composed yet.</summary>
     internal void Reset()

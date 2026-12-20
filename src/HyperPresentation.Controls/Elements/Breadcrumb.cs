@@ -3,9 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -20,9 +17,6 @@ public sealed partial class Breadcrumb : IKeyboardElement, IGenerated
     /// <summary>How far back from the end the last link is: the last place is where the user is, so it is no link.</summary>
     /// <remarks>Internal: a public constant is copied into callers.</remarks>
     internal const int LastLinkBack = 2;
-
-    /// <summary>Signals each place the user goes back to.</summary>
-    private readonly Signal<int> _activated = new();
 
     /// <summary>Gets or sets the places, outermost first; the last is where the user is.</summary>
     [System.ComponentModel.Localizable(true)]
@@ -39,7 +33,7 @@ public sealed partial class Breadcrumb : IKeyboardElement, IGenerated
     } = [];
 
     /// <summary>Gets the places the user goes back to, by their place in <see cref="Items"/>.</summary>
-    public IObservable<int> Activated => _activated;
+    public partial IObservable<int> Activated { get; }
 
     /// <summary>Gets the place under the pointer, or -1.</summary>
     public int HoverCrumb { get; internal set; } = -1;
@@ -58,8 +52,4 @@ public sealed partial class Breadcrumb : IKeyboardElement, IGenerated
 
         _activated.OnNext(index);
     }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _activated.CompleteAndDispose();
 }

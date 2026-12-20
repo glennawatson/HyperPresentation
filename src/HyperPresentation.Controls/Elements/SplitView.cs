@@ -4,8 +4,6 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -18,12 +16,6 @@ public sealed partial class SplitView : IKeyboardElement, IGenerated, IHorizonta
 {
     /// <summary>Where the divider starts: halfway.</summary>
     private const double Halfway = 0.5;
-
-    /// <summary>Signals each move the user makes.</summary>
-    private readonly Signal<double> _positionChanged = new();
-
-    /// <summary>Signals each size the user gives the fixed pane.</summary>
-    private readonly Signal<double> _fixedPaneSizeChanged = new();
 
     /// <summary>Where the divider is, from 0 to 1.</summary>
     private double _position = Halfway;
@@ -88,10 +80,10 @@ public sealed partial class SplitView : IKeyboardElement, IGenerated, IHorizonta
     }
 
     /// <summary>Gets the moves the user makes, with the new position.</summary>
-    public IObservable<double> PositionChanged => _positionChanged;
+    public partial IObservable<double> PositionChanged { get; }
 
     /// <summary>Gets the sizes the user gives the fixed pane by moving the divider.</summary>
-    public IObservable<double> FixedPaneSizeChanged => _fixedPaneSizeChanged;
+    public partial IObservable<double> FixedPaneSizeChanged { get; }
 
     /// <summary>Gets or sets the divider's grab area, placed by layout.</summary>
     [System.ComponentModel.Browsable(false)]
@@ -135,11 +127,4 @@ public sealed partial class SplitView : IKeyboardElement, IGenerated, IHorizonta
     /// <summary>Takes the position a fixed pane's size gives, while the view is laid out.</summary>
     /// <param name="position">The position.</param>
     internal void Follow(double position) => _position = position;
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _positionChanged.CompleteAndDispose();
-        _fixedPaneSizeChanged.CompleteAndDispose();
-    }
 }

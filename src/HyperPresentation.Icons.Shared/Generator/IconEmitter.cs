@@ -18,7 +18,7 @@ public static class IconEmitter
     /// <summary>The line that opens a list or an initializer in the registration.</summary>
     private const string OpenBrace = "        {";
 
-    /// <summary>Writes the registration of a screen: the partial method the layout's class declares, naming the icons the screen needs and the resources that hold their pixels.</summary>
+    /// <summary>Writes the registration of a screen: the method the layout's class calls, naming the icons the screen needs and the resources that hold their pixels.</summary>
     /// <param name="screen">The screen's class with its namespace.</param>
     /// <param name="target">The end point.</param>
     /// <param name="needs">The icons the screen needs.</param>
@@ -47,7 +47,7 @@ public static class IconEmitter
 
         // The screen's class has hand-written parts, so the marks go on the generated method and never on the class.
         _ = code.Append(GeneratedMarks.MemberLines($"{indent}    "));
-        _ = code.Append(indent).AppendLine("    private static partial global::HyperPresentation.Controls.Icons.BakedScreen BakedIcons() =>")
+        _ = code.Append(indent).AppendLine("    private static global::HyperPresentation.Controls.Icons.BakedScreen BakedIcons() =>")
             .Append(indent).Append("        ");
         Bake(code, indent, screen, type, formats[0], Others(formats));
         _ = code.AppendLine(";").Append(indent).AppendLine("}");

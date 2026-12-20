@@ -5,11 +5,6 @@
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
   </PropertyGroup>
 
-  <!-- Helpers compiled into each project that uses them, so none needs to see another's internals. -->
-  <ItemGroup>
-    <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
-  </ItemGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\HyperPresentation.Platform.Media\HyperPresentation.Platform.Media.csproj" />
     <ProjectReference Include="..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
@@ -17,12 +12,16 @@
     <ProjectReference Include="..\HyperPresentation.Rendering.Direct3D\HyperPresentation.Rendering.Direct3D.csproj" />
     <ProjectReference Include="..\HyperPresentation.Rendering.Direct3D12\HyperPresentation.Rendering.Direct3D12.csproj" />
     <ProjectReference Include="..\HyperPresentation.Rendering.Vulkan\HyperPresentation.Rendering.Vulkan.csproj" />
+    <!-- Writes the observables its classes declare. -->
+    <ProjectReference Include="..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="..\HyperPresentation.Controls.Analyzers\HyperPresentation.Controls.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 
   <!-- The end point's icon generator ships in this package, and the package needs the bake that feeds it. -->
   <ItemGroup>
     <ProjectReference Include="..\HyperPresentation.Platform.Windows.Generator\HyperPresentation.Platform.Windows.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
-    <ProjectReference Include="..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
+    <!-- The controls' generator, analyzers and build files pass on to what references this package. -->
+    <ProjectReference Include="..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" PrivateAssets="contentfiles" />
     <!-- Only the build task's targets reach what references this project: its assembly is a build tool and must not be linked into an app. -->
     <ProjectReference Include="..\HyperPresentation.Icons.Baking\HyperPresentation.Icons.Baking.csproj" ExcludeAssets="compile;runtime;native" PrivateAssets="contentfiles" />
     <None Include="..\HyperPresentation.Platform.Windows.Generator\bin\$(Configuration)\netstandard2.0\HyperPresentation.Platform.Windows.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />

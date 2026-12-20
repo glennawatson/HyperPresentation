@@ -4,8 +4,7 @@
 
 using System.Diagnostics;
 using System.Globalization;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
+using System.Runtime.CompilerServices;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -19,12 +18,6 @@ public sealed partial class DatePicker : IKeyboardElement, IGenerated
     /// <summary>The text between the two ends of a run in <see cref="Shown"/>.</summary>
     /// <remarks>Internal: a public constant is copied into callers, so the wording could never change.</remarks>
     internal const string RangeSeparator = " to ";
-
-    /// <summary>Signals each date the user chooses.</summary>
-    private readonly Signal<DateOnly> _dateChanged = new();
-
-    /// <summary>Signals each run of days the user chooses.</summary>
-    private readonly Signal<DateSpan> _rangeChanged = new();
 
     /// <summary>Initializes a new instance of the <see cref="DatePicker"/> class in the current culture.</summary>
     public DatePicker()
@@ -100,10 +93,10 @@ public sealed partial class DatePicker : IKeyboardElement, IGenerated
     } = string.Empty;
 
     /// <summary>Gets the dates the user chooses.</summary>
-    public IObservable<DateOnly> DateChanged => _dateChanged;
+    public partial IObservable<DateOnly> DateChanged { get; }
 
     /// <summary>Gets each run of days the user chooses, earlier day first.</summary>
-    public IObservable<DateSpan> RangeChanged => _rangeChanged;
+    public partial IObservable<DateSpan> RangeChanged { get; }
 
     /// <summary>Gets the calendar that opens under the picker.</summary>
     public CalendarView Picker { get; }
@@ -151,12 +144,8 @@ public sealed partial class DatePicker : IKeyboardElement, IGenerated
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        Picker.Dispose();
-        _dateChanged.CompleteAndDispose();
-        _rangeChanged.CompleteAndDispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => Picker.Dispose();
 
     /// <summary>Makes the shown text and the calendar follow the date, the end and the mode.</summary>
     private void Sync()

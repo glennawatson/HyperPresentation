@@ -5,9 +5,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -20,12 +18,6 @@ public sealed partial class TextField : IGenerated
 
     /// <summary>The lines a multi-line field shows when none are asked for.</summary>
     private const int DefaultRows = 4;
-
-    /// <summary>Signals each edit the user makes.</summary>
-    private readonly Signal<string> _textChanged = new();
-
-    /// <summary>The signal of text finished with Enter.</summary>
-    private readonly Signal<string> _submitted = new();
 
     /// <summary>The text.</summary>
     private string _text = string.Empty;
@@ -287,13 +279,13 @@ public sealed partial class TextField : IGenerated
     public string EnteredText => MaskSlots.Length == 0 ? _text : TextMasks.Entered(MaskSlots, _text);
 
     /// <summary>Gets the edits the user makes, with the new text. Text set from code is not signalled, so a binding never echoes.</summary>
-    public IObservable<string> TextChanged => _textChanged;
+    public partial IObservable<string> TextChanged { get; }
 
     /// <summary>
     /// Gets the text each time the user presses Enter in a field of one line, as a search box or a page number box needs. Enter does
     /// not press the window's default button while something follows this.
     /// </summary>
-    public IObservable<string> Submitted => _submitted;
+    public partial IObservable<string> Submitted { get; }
 
     /// <summary>Gets the text as drawn and measured: dots for a password, kept until the text changes so frames make no strings.</summary>
     public string Shown
@@ -460,12 +452,5 @@ public sealed partial class TextField : IGenerated
         _caret = Math.Min(_caret, text.Length);
         _anchor = Math.Min(_anchor, text.Length);
         _ = SetValue(ref _text, text, nameof(Text));
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _textChanged.CompleteAndDispose();
-        _submitted.CompleteAndDispose();
     }
 }

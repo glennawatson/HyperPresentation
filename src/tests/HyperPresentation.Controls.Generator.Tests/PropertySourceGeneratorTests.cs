@@ -241,10 +241,10 @@ public sealed class PropertySourceGeneratorTests
         var mode = type == "Settings" ? "oneTime" : "oneWay";
         var model = $$"""namespace Sample; public sealed class Model { public {{type}} Chosen { get; } = null!; }""";
 
-        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(layout.Replace("MODE", mode, StringComparison.Ordinal)), model, Settings);
+        var outcome = GeneratorRun.Run(GeneratorRun.Layout(layout.Replace("MODE", mode, StringComparison.Ordinal)), model, Settings);
 
         await Assert.That(string.Join('\n', outcome.Errors)).IsEqualTo(string.Empty);
-        await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.GeneratorProblems).IsEmpty();
         await Assert.That(outcome.Generated).Contains(RegistersSettings);
     }
 

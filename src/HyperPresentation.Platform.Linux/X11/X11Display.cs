@@ -83,7 +83,7 @@ public static class X11Display
     internal static nint Open(Func<nint> connect, Action<nint> abandon, TimeSpan patience)
     {
         var opening = new X11Opening(connect, abandon);
-        var thread = new Thread(opening.Run) { IsBackground = true, Name = "X11 connect" };
+        var thread = new Thread(opening.Run) { IsBackground = true, Name = X11IOErrors.OpeningThreadName };
         thread.Start();
         _ = thread.Join(patience);
         return opening.Take();

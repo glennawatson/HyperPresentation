@@ -6,8 +6,6 @@ using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -36,9 +34,6 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
 
     /// <summary>How a value is written with each count of digits after the decimal point, up to <see cref="MostDecimals"/>.</summary>
     private static readonly string[] Formats = ["F0", "F1", "F2", "F3", "F4", "F5", "F6"];
-
-    /// <summary>Signals each change the user makes.</summary>
-    private readonly Signal<double> _valueChanged = new();
 
     /// <summary>The value.</summary>
     private double _value;
@@ -119,7 +114,7 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
     }
 
     /// <summary>Gets the changes the user makes, with the new value.</summary>
-    public IObservable<double> ValueChanged => _valueChanged;
+    public partial IObservable<double> ValueChanged { get; }
 
     /// <summary>Gets the field the number is typed in; it is not in the tree.</summary>
     public TextField Editor { get; }
@@ -174,11 +169,8 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        Editor.Dispose();
-        _valueChanged.CompleteAndDispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => Editor.Dispose();
 
     /// <summary>Keeps a value within the range.</summary>
     /// <param name="value">The value.</param>

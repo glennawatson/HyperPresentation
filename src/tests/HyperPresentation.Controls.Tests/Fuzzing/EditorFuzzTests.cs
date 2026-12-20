@@ -36,7 +36,7 @@ public sealed class EditorFuzzTests
     private static readonly string[] Words = ["apple", "banana", "Berry", "cherry", string.Empty, "1", "true", "True"];
 
     /// <summary>Gets one property.</summary>
-    private static Gen<PropertyItem> Properties { get; } = Gen.Select(
+    private static Gen<IPropertyItem> Properties { get; } = Gen.Select(
         Gen.Int[-1, 1 + 1],
         Gen.Int[0, Words.Length - 1],
         Gen.Int[0, SampleProperties.Kinds - 1],
@@ -77,7 +77,7 @@ public sealed class EditorFuzzTests
     /// <param name="steps">The steps.</param>
     /// <param name="setup">Chooses the settings.</param>
     /// <returns><see langword="true"/> when the spinner stayed among its items.</returns>
-    private static bool Run(PropertyItem[] properties, Step[] steps, int setup)
+    private static bool Run(IPropertyItem[] properties, Step[] steps, int setup)
     {
         using var window = new FakeWindow(Side, Side);
         using var column = new Column();

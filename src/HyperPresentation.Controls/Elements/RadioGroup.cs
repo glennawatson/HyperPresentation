@@ -4,9 +4,6 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -17,9 +14,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("RadioGroup {Name}: {SelectedIndex}")]
 public sealed partial class RadioGroup : IGenerated, IPanel
 {
-    /// <summary>Signals each choice the user makes.</summary>
-    private readonly Signal<int> _selectionChanged = new();
-
     /// <summary>Gets or sets the place of the chosen radio button among the group's radio buttons, or -1. Setting it from code signals nothing.</summary>
     [Range(-1, int.MaxValue)]
     public int SelectedIndex
@@ -37,7 +31,7 @@ public sealed partial class RadioGroup : IGenerated, IPanel
     }
 
     /// <summary>Gets the choices the user makes.</summary>
-    public IObservable<int> SelectedIndexChanged => _selectionChanged;
+    public partial IObservable<int> SelectedIndexChanged { get; }
 
     /// <summary>Signals that the user chose one of the group's buttons.</summary>
     /// <param name="radio">The button, one of the group's.</param>
@@ -52,12 +46,8 @@ public sealed partial class RadioGroup : IGenerated, IPanel
         }
 
         ElementState.RaisePropertyChanged(this, nameof(SelectedIndex));
-        _selectionChanged.OnNext(place);
+        _selectedIndexChanged.OnNext(place);
     }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _selectionChanged.CompleteAndDispose();
 
     /// <summary>Checks the radio button at a place, and clears the others.</summary>
     /// <param name="checkedPlace">The place, or -1 to clear them all.</param>

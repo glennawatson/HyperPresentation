@@ -12,10 +12,10 @@ using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Shared;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Concurrency;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.Primitives.Signals;
 
@@ -28,7 +28,7 @@ namespace HyperPresentation.Controls.Hosting;
 /// beyond <see cref="IPlatformWindow"/>, so the same window runs on Wayland, X11, Win32 and Cocoa.
 /// </summary>
 [DebuggerDisplay("UiWindow: {Options.Title}, open {IsOpen}")]
-public sealed class UiWindow : IDisposable
+public sealed partial class UiWindow : IDisposable
 {
     /// <summary>How long one pump of the event loop waits for events, in milliseconds, so a resting pointer's tool tip can show.</summary>
     private const int PumpMilliseconds = 100;
@@ -54,35 +54,8 @@ public sealed class UiWindow : IDisposable
     /// <summary>Measures how long the pointer has rested.</summary>
     private readonly Stopwatch _rest = new();
 
-    /// <summary>Signals each request to close the window.</summary>
-    private readonly Signal<QuitRequest> _closeRequested = new();
-
-    /// <summary>Signals the window gaining and losing the keyboard.</summary>
-    private readonly Signal<bool> _activeChanged = new();
-
-    /// <summary>Signals the window's scale changing.</summary>
-    private readonly Signal<double> _scaleChanged = new();
-
     /// <summary>The published tree, or <see langword="null"/> when the window has no accessibility bridge.</summary>
     private readonly ElementAccessibility? _readers;
-
-    /// <summary>Signals that the computer is about to sleep, on the window thread.</summary>
-    private readonly Signal<SystemNotice> _suspending = new();
-
-    /// <summary>Signals that the computer woke, on the window thread.</summary>
-    private readonly Signal<RxVoid> _resumed = new();
-
-    /// <summary>Signals that the system wants the app to end, on the window thread.</summary>
-    private readonly Signal<SystemNotice> _sessionEnding = new();
-
-    /// <summary>Signals the system preferences when they change.</summary>
-    private readonly Signal<SystemPreferences> _preferencesChanged = new();
-
-    /// <summary>Signals when the window stops or starts being seen.</summary>
-    private readonly Signal<bool> _hiddenChanged = new();
-
-    /// <summary>Signals when a display is added, removed or rearranged.</summary>
-    private readonly Signal<RxVoid> _displaysChanged = new();
 
     /// <summary>The icons of the screens open in this window, which belong to the window alone.</summary>
     private readonly IconSet _icons;
@@ -163,8 +136,8 @@ public sealed class UiWindow : IDisposable
         }
 
         _readers = ElementAccessibility.Attach(Host);
-        _readers.Context = context;
-        bridge.Attach(new WindowAccessibleTree(_readers, context));
+        _readers.Sequencer = context.Sequencer;
+        bridge.Attach(new WindowAccessibleTree(_readers, context.Sequencer));
     }
 
     /// <summary>Gets how the window looks.</summary>
@@ -181,7 +154,8 @@ public sealed class UiWindow : IDisposable
 
     /// <summary>
     /// Gets the context that runs posted work on the thread that pumps the window. <see cref="Run"/> makes it the thread's current
-    /// context, so awaits and schedulers built on it come back to the elements' thread; <see cref="Pump"/> runs what is waiting.
+    /// context, so awaits come back to the elements' thread, and its <see cref="WindowSynchronizationContext.Sequencer"/> does the same
+    /// for observables; <see cref="Pump"/> runs what is waiting.
     /// </summary>
     public WindowSynchronizationContext Context { get; }
 
@@ -189,34 +163,34 @@ public sealed class UiWindow : IDisposable
     /// Gets each request a person makes to close the window, before it closes. Set <see cref="QuitRequest.Cancel"/> to keep it open.
     /// <see cref="Close"/> and disposing close without asking.
     /// </summary>
-    public IObservable<QuitRequest> CloseRequested => _closeRequested;
+    public partial IObservable<QuitRequest> CloseRequested { get; }
 
     /// <summary>Gets whether the window has the keyboard, each time that changes.</summary>
-    public IObservable<bool> ActiveChanged => _activeChanged;
+    public partial IObservable<bool> ActiveChanged { get; }
 
     /// <summary>Gets the window's scale each time it changes, as when it moves to a display of another scale.</summary>
-    public IObservable<double> ScaleChanged => _scaleChanged;
+    public partial IObservable<double> ScaleChanged { get; }
 
     /// <summary>Gets a signal of the window becoming hidden, as when it is minimised, and being seen again.</summary>
-    public IObservable<bool> HiddenChanged => _hiddenChanged;
+    public partial IObservable<bool> HiddenChanged { get; }
 
     /// <summary>Gets a signal of a display being added, removed or rearranged.</summary>
-    public IObservable<RxVoid> DisplaysChanged => _displaysChanged;
+    public partial IObservable<RxVoid> DisplaysChanged { get; }
 
     /// <summary>Gets the system preferences as last read: the theme, contrast, motion, text size, language and power saving.</summary>
     public SystemPreferences Preferences => _window.SystemMonitor?.Preferences ?? SystemPreferences.Unknown;
 
     /// <summary>Gets a signal of the system preferences changing, on the window thread.</summary>
-    public IObservable<SystemPreferences> PreferencesChanged => _preferencesChanged;
+    public partial IObservable<SystemPreferences> PreferencesChanged { get; }
 
     /// <summary>Gets a signal that the computer is about to sleep or hibernate, on the window thread.</summary>
-    public IObservable<SystemNotice> Suspending => _suspending;
+    public partial IObservable<SystemNotice> Suspending { get; }
 
     /// <summary>Gets a signal that the computer woke, on the window thread.</summary>
-    public IObservable<RxVoid> Resumed => _resumed;
+    public partial IObservable<RxVoid> Resumed { get; }
 
     /// <summary>Gets a signal of a log out, shut down or quit event, on the window thread. Set <see cref="SystemNotice.Cancel"/> to ask the session not to end.</summary>
-    public IObservable<SystemNotice> SessionEnding => _sessionEnding;
+    public partial IObservable<SystemNotice> SessionEnding { get; }
 
     /// <summary>Gets or sets the window's title; the host's <see cref="ElementHost.Title"/>, which a layout's <c>title</c> binding sets, is the same.</summary>
     public string Title
@@ -474,15 +448,7 @@ public sealed class UiWindow : IDisposable
 
         Close();
         _subscriptions.Dispose();
-        _closeRequested.CompleteAndDispose();
-        _activeChanged.CompleteAndDispose();
-        _scaleChanged.CompleteAndDispose();
-        _suspending.CompleteAndDispose();
-        _resumed.CompleteAndDispose();
-        _sessionEnding.CompleteAndDispose();
-        _preferencesChanged.CompleteAndDispose();
-        _hiddenChanged.CompleteAndDispose();
-        _displaysChanged.CompleteAndDispose();
+        CompleteObservables();
         Context.Leave(_window);
 
         // The window unpublishes the tree through its bridge as it closes, so it goes before the tree and the surfaces it drew.
@@ -636,29 +602,22 @@ public sealed class UiWindow : IDisposable
         },
         onError));
 
-    /// <summary>Takes what the system said to the window thread.</summary>
+    /// <summary>Takes what the system said to the window thread. A notice the system waits on is answered even when the window closes first.</summary>
     /// <typeparam name="T">The type of value it gives.</typeparam>
     /// <param name="signal">The signal to raise.</param>
     /// <param name="value">What it said.</param>
     /// <param name="waiting">The notice the system waits on, or <see langword="null"/>.</param>
     private void Hear<T>(Signal<T> signal, T value, SystemNotice? waiting)
     {
-        if (Environment.CurrentManagedThreadId == Context.Thread)
+        var sequencer = Context.Sequencer;
+        if (sequencer.CheckAccess())
         {
             Deliver(signal, value, waiting);
             return;
         }
 
-        PostDelivery(signal, value, waiting);
+        _ = sequencer.Schedule(new HeardNotice<T>(this, signal, value, waiting), static heard => heard.Window.Deliver(heard.Signal, heard.Value, heard.Waiting));
     }
-
-    /// <summary>Delivers what the system said once the window thread runs its posted work.</summary>
-    /// <typeparam name="T">The type of value it gives.</typeparam>
-    /// <param name="signal">The signal to raise.</param>
-    /// <param name="value">What it said.</param>
-    /// <param name="waiting">The notice the system waits on, or <see langword="null"/>.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void PostDelivery<T>(Signal<T> signal, T value, SystemNotice? waiting) => Context.Post(_ => Deliver(signal, value, waiting), null);
 
     /// <summary>Raises what the system said, then answers it so the system need not wait longer.</summary>
     /// <typeparam name="T">The type of value it gives.</typeparam>
@@ -829,4 +788,12 @@ public sealed class UiWindow : IDisposable
             Icons = _icons,
         };
     }
+
+    /// <summary>What the system said on another thread, waiting for the window thread.</summary>
+    /// <typeparam name="T">The type of value it gives.</typeparam>
+    /// <param name="Window">The window told.</param>
+    /// <param name="Signal">The signal to raise.</param>
+    /// <param name="Value">What it said.</param>
+    /// <param name="Waiting">The notice the system waits on, or <see langword="null"/>.</param>
+    private sealed record HeardNotice<T>(UiWindow Window, Signal<T> Signal, T Value, SystemNotice? Waiting);
 }

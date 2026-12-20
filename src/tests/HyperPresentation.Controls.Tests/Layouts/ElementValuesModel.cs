@@ -4,10 +4,12 @@
 
 using HyperPresentation.Controls.Blocks;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Controls.KeyBindings;
 using HyperPresentation.Controls.PropertyEditing;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Accessibility;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace HyperPresentation.Controls.Tests.Layouts;
 
@@ -51,7 +53,7 @@ public sealed class ElementValuesModel : IDisposable
     public TimeProvider Time { get; } = new HandClock();
 
     /// <summary>Gets the media player's thread.</summary>
-    public SynchronizationContext Marshal { get; } = new();
+    public ISequencer Sequencer { get; } = new ContextSequencer(new());
 
     /// <summary>Gets the text field's edit handler.</summary>
     public TextEditHandler EditHandler { get; } = static (in _) => TextEditVerdict.Accept;

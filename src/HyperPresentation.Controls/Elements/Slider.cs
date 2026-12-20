@@ -4,8 +4,6 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -18,9 +16,6 @@ public sealed partial class Slider : IGenerated
 
     /// <summary>The most value when none is set.</summary>
     private const double DefaultMaximum = 100;
-
-    /// <summary>Signals each change the user makes.</summary>
-    private readonly Signal<double> _valueChanged = new();
 
     /// <summary>The value.</summary>
     private double _value;
@@ -83,7 +78,7 @@ public sealed partial class Slider : IGenerated
     public double Fraction => Maximum > Minimum ? (Value - Minimum) / (Maximum - Minimum) : 0;
 
     /// <summary>Gets the changes the user makes, with the new value.</summary>
-    public IObservable<double> ValueChanged => _valueChanged;
+    public partial IObservable<double> ValueChanged { get; }
 
     /// <summary>Gets the steps along the range, or 0 when it has no step.</summary>
     public int Steps => Step > 0 && Maximum > Minimum ? (int)Math.Round((Maximum - Minimum) / Step) : 0;
@@ -106,10 +101,6 @@ public sealed partial class Slider : IGenerated
             _valueChanged.OnNext(_value);
         }
     }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _valueChanged.CompleteAndDispose();
 
     /// <summary>Keeps a value within the range.</summary>
     /// <param name="value">The value.</param>

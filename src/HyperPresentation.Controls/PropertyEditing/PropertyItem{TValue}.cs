@@ -14,7 +14,7 @@ namespace HyperPresentation.Controls.PropertyEditing;
 /// <summary>One property a <see cref="PropertyGrid"/> shows, read and written as its own type.</summary>
 /// <typeparam name="TValue">The type of the property's value.</typeparam>
 [DebuggerDisplay("PropertyItem: {Name} = {Value}")]
-public sealed class PropertyItem<TValue> : PropertyItem
+public sealed class PropertyItem<TValue> : IPropertyItem
 {
     /// <summary>Reads the value.</summary>
     private readonly Func<TValue> _read;
@@ -28,15 +28,41 @@ public sealed class PropertyItem<TValue> : PropertyItem
     /// <param name="write">Writes the value the user gives, or <see langword="null"/> for a property they cannot change.</param>
     /// <param name="editor">Makes the editor, such as one of <see cref="PropertyEditors"/>.</param>
     public PropertyItem([StringLength(int.MaxValue, MinimumLength = 1)] string name, Func<TValue> read, Action<TValue>? write, IPropertyEditor<TValue> editor)
-        : base(name)
     {
+        ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(read);
         ArgumentNullException.ThrowIfNull(editor);
+        Name = name;
+        DisplayName = name;
         _read = read;
         _write = write;
         Editor = editor;
         Values = new CurrentValueSignal<TValue>(read, static _ => EmptyDisposable.Instance);
     }
+
+    /// <inheritdoc/>
+    public string Name { get; }
+
+    /// <inheritdoc/>
+    public string DisplayName { get; init; }
+
+    /// <inheritdoc/>
+    public string Category { get; init; } = string.Empty;
+
+    /// <inheritdoc/>
+    public string Description { get; init; } = string.Empty;
+
+    /// <inheritdoc/>
+    public double Minimum { get; init; } = double.NegativeInfinity;
+
+    /// <inheritdoc/>
+    public double Maximum { get; init; } = double.PositiveInfinity;
+
+    /// <inheritdoc/>
+    public int MaxLength { get; init; }
+
+    /// <inheritdoc/>
+    public bool IsReadOnly => _write is null;
 
     /// <summary>Gets the value the property has now.</summary>
     public TValue Value => _read();
@@ -47,16 +73,13 @@ public sealed class PropertyItem<TValue> : PropertyItem
     /// <summary>Gets what makes the property's editor when the grid has none of the app's own for it.</summary>
     public IPropertyEditor<TValue> Editor { get; }
 
-    /// <inheritdoc/>
-    public override bool IsReadOnly => _write is null;
-
     /// <summary>Writes a value the user gave. A property they cannot change keeps its own.</summary>
     /// <param name="value">The value.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Write(TValue value) => _write?.Invoke(value);
 
     /// <inheritdoc/>
-    public override IElement CreateEditor(PropertyEditorSet editors, IObserver<PropertyItem> edited, MultipleDisposable links)
+    public IElement CreateEditor(PropertyEditorSet editors, IObserver<IPropertyItem> edited, MultipleDisposable links)
     {
         ArgumentNullException.ThrowIfNull(editors);
         return (editors.Find(this) ?? Editor).Create(new(this, edited, links));

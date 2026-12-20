@@ -8,8 +8,6 @@ using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Rendering;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -27,15 +25,6 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
 
     /// <summary>The picture size when none is asked for.</summary>
     private const int DefaultSize = 96;
-
-    /// <summary>Signals each tile the user makes current.</summary>
-    private readonly Signal<int> _selectionChanged = new();
-
-    /// <summary>Signals each tile the user opens with Enter.</summary>
-    private readonly Signal<int> _activated = new();
-
-    /// <summary>Signals the checked tiles each time the user changes them.</summary>
-    private readonly Signal<IReadOnlyList<int>> _checkedChanged = new();
 
     /// <summary>The current tile.</summary>
     private int _selectedIndex = -1;
@@ -149,13 +138,13 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
     public EndWatch EndWatch { get; } = new();
 
     /// <summary>Gets the tiles the user makes current.</summary>
-    public IObservable<int> SelectedIndexChanged => _selectionChanged;
+    public partial IObservable<int> SelectedIndexChanged { get; }
 
     /// <summary>Gets the tiles the user opens with Enter.</summary>
-    public IObservable<int> Activated => _activated;
+    public partial IObservable<int> Activated { get; }
 
     /// <summary>Gets the checked tiles each time the user checks or clears some.</summary>
-    public IObservable<IReadOnlyList<int>> CheckedIndicesChanged => _checkedChanged;
+    public partial IObservable<IReadOnlyList<int>> CheckedIndicesChanged { get; }
 
     /// <summary>Gets the tile the user last turned the check of, which a range of checks starts from, or -1.</summary>
     public int CheckAnchor { get; private set; } = -1;
@@ -204,7 +193,7 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
             return;
         }
 
-        _selectionChanged.OnNext(index);
+        _selectedIndexChanged.OnNext(index);
     }
 
     /// <summary>Gets whether a tile is checked.</summary>
@@ -226,7 +215,7 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
         CheckAnchor = index;
         Invalidate(false);
         ElementState.RaisePropertyChanged(this, nameof(CheckedIndices));
-        _checkedChanged.OnNext(CheckedIndices);
+        _checkedIndicesChanged.OnNext(CheckedIndices);
     }
 
     /// <summary>Turns the current tile's check over as the user would with Space.</summary>
@@ -262,7 +251,7 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
 
         Invalidate(false);
         ElementState.RaisePropertyChanged(this, nameof(CheckedIndices));
-        _checkedChanged.OnNext(CheckedIndices);
+        _checkedIndicesChanged.OnNext(CheckedIndices);
     }
 
     /// <summary>Opens the current tile as the user would with Enter, and signals.</summary>
@@ -342,14 +331,11 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
     private void Release()
     {
         EndWatch.Dispose();
-        _checkedChanged.CompleteAndDispose();
         foreach (var surface in Surfaces.Values)
         {
             surface.Dispose();
         }
 
         Surfaces.Clear();
-        _selectionChanged.CompleteAndDispose();
-        _activated.CompleteAndDispose();
     }
 }

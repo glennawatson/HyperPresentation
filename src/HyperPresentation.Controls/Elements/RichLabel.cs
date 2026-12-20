@@ -4,11 +4,8 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Blocks;
-using HyperPresentation.Shared;
 using HyperPresentation.Text;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -22,9 +19,6 @@ public sealed partial class RichLabel : IGenerated
 {
     /// <summary>The line spacing of a label that asks for none: each line takes the height of its text.</summary>
     private const double SingleSpacing = 1;
-
-    /// <summary>Signals the target of each link the user opens.</summary>
-    private readonly Signal<string> _linkActivated = new();
 
     /// <summary>How the text is set; by default the window's own text with each line as tall as its text.</summary>
     private TextTypography _typography = TextTypography.Default with { LineSpacing = SingleSpacing, ParagraphSpacing = 0 };
@@ -112,7 +106,7 @@ public sealed partial class RichLabel : IGenerated
     public int LinkCount { get; private set; }
 
     /// <summary>Gets the targets of the links the user opens.</summary>
-    public IObservable<string> LinkActivated => _linkActivated;
+    public partial IObservable<string> LinkActivated { get; }
 
     /// <summary>Gets the text's runs, each shown one way.</summary>
     public RichRun[] Runs { get; private set; } = [];
@@ -172,8 +166,4 @@ public sealed partial class RichLabel : IGenerated
         HoverLink = -1;
         FocusLink = -1;
     }
-
-    /// <summary>Completes the element's signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _linkActivated.CompleteAndDispose();
 }

@@ -219,7 +219,7 @@ public static class BlockListScroll
             content.Reported = content.Anchor;
             if (!content.Programmatic)
             {
-                content.FirstVisibleChanged.OnNext(content.Anchor);
+                content.TellFirstVisible(content.Anchor);
             }
         }
 

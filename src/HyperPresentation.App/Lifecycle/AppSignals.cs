@@ -3,10 +3,10 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.App.Lifecycle;
 
@@ -15,43 +15,25 @@ namespace HyperPresentation.App.Lifecycle;
 /// holds one and watches the window it opens. Everything signals on the window thread.
 /// </summary>
 [DebuggerDisplay("AppSignals: {Preferences}")]
-public sealed class AppSignals : IDisposable
+public sealed partial class AppSignals : IDisposable
 {
-    /// <summary>Signals a window becoming hidden or being seen again.</summary>
-    private readonly Signal<bool> _hiddenChanged = new();
-
-    /// <summary>Signals a display being added, removed or rearranged.</summary>
-    private readonly Signal<RxVoid> _displaysChanged = new();
-
-    /// <summary>Signals changed preferences.</summary>
-    private readonly Signal<SystemPreferences> _preferencesChanged = new();
-
-    /// <summary>Signals that the computer is about to sleep.</summary>
-    private readonly Signal<SystemNotice> _suspending = new();
-
-    /// <summary>Signals that the computer woke.</summary>
-    private readonly Signal<RxVoid> _resumed = new();
-
-    /// <summary>Signals that the session wants the app to end.</summary>
-    private readonly Signal<SystemNotice> _sessionEnding = new();
-
     /// <summary>Gets a signal of the window becoming hidden, as when it is minimized, and being seen again.</summary>
-    public IObservable<bool> HiddenChanged => _hiddenChanged;
+    public partial IObservable<bool> HiddenChanged { get; }
 
     /// <summary>Gets a signal of a display being added, removed or rearranged.</summary>
-    public IObservable<RxVoid> DisplaysChanged => _displaysChanged;
+    public partial IObservable<RxVoid> DisplaysChanged { get; }
 
     /// <summary>Gets a signal of the system preferences changing: theme, contrast, motion, text size, language or power saving.</summary>
-    public IObservable<SystemPreferences> PreferencesChanged => _preferencesChanged;
+    public partial IObservable<SystemPreferences> PreferencesChanged { get; }
 
     /// <summary>Gets a signal that the computer is about to sleep or hibernate.</summary>
-    public IObservable<SystemNotice> Suspending => _suspending;
+    public partial IObservable<SystemNotice> Suspending { get; }
 
     /// <summary>Gets a signal that the computer woke.</summary>
-    public IObservable<RxVoid> Resumed => _resumed;
+    public partial IObservable<RxVoid> Resumed { get; }
 
     /// <summary>Gets a signal of a log out, shut down or quit event. Set <see cref="SystemNotice.Cancel"/> to ask the session not to end.</summary>
-    public IObservable<SystemNotice> SessionEnding => _sessionEnding;
+    public partial IObservable<SystemNotice> SessionEnding { get; }
 
     /// <summary>Gets the system preferences as last heard.</summary>
     public SystemPreferences Preferences { get; private set; } = SystemPreferences.Unknown;
@@ -73,15 +55,8 @@ public sealed class AppSignals : IDisposable
     }
 
     /// <inheritdoc/>
-    public void Dispose()
-    {
-        _hiddenChanged.Dispose();
-        _displaysChanged.Dispose();
-        _preferencesChanged.Dispose();
-        _suspending.Dispose();
-        _resumed.Dispose();
-        _sessionEnding.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => CompleteObservables();
 
     /// <summary>Keeps changed preferences and passes them on.</summary>
     /// <param name="preferences">The preferences.</param>

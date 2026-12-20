@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -30,7 +31,7 @@ public static class VideoPlayback
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var streams = MediaStreams.Open(path, settings, presentation, new(settings.Time));
-        var mailbox = new MediaMailbox(null, static _ => { });
+        var mailbox = new MediaMailbox(ImmediateSequencer.Instance, static _ => { });
         _ = await MediaSegments.RunAsync(streams, new(0, true, false), new(), mailbox, cancellationToken).ConfigureAwait(false);
     }
 }

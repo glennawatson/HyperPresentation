@@ -6,16 +6,14 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Layout;
-using HyperPresentation.Shared;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Blocks;
 
 /// <summary>What a block list keeps between frames: its blocks, where they stand, which is current, and the scroll anchor. The helpers beside it do the work.</summary>
 [DebuggerDisplay("BlockListContent: {Store.Count} blocks, current {Current}")]
-public sealed class BlockListContent : ICanvasContent, IDisposable
+public sealed partial class BlockListContent : ICanvasContent, IDisposable
 {
     /// <summary>Initializes a new instance of the <see cref="BlockListContent"/> class.</summary>
     /// <param name="pane">The canvas that shows the blocks and scrolls them.</param>
@@ -38,14 +36,14 @@ public sealed class BlockListContent : ICanvasContent, IDisposable
     /// <summary>Gets what screen readers read.</summary>
     public BlockListTree Tree => field ??= new(this);
 
-    /// <summary>Gets the signal of the current block the user moves.</summary>
-    public Signal<int> CurrentChanged { get; } = new();
+    /// <summary>Gets each block the user makes current.</summary>
+    public partial IObservable<int> CurrentChanged { get; }
 
-    /// <summary>Gets the signal of the first visible block when the user scrolls.</summary>
-    public Signal<int> FirstVisibleChanged { get; } = new();
+    /// <summary>Gets the first visible block each time the user scrolls to another.</summary>
+    public partial IObservable<int> FirstVisibleChanged { get; }
 
-    /// <summary>Gets the signal of a block the user chooses.</summary>
-    public Signal<int> Chosen { get; } = new();
+    /// <summary>Gets each block the user chooses.</summary>
+    public partial IObservable<int> Chosen { get; }
 
     /// <summary>Gets the groups taken in this frame, kept to avoid a list each frame.</summary>
     public List<int> Arrived { get; } = [];
@@ -169,14 +167,28 @@ public sealed class BlockListContent : ICanvasContent, IDisposable
     {
         Store.Dispose();
         Tree.Dispose();
-        CurrentChanged.CompleteAndDispose();
-        FirstVisibleChanged.CompleteAndDispose();
-        Chosen.CompleteAndDispose();
+        CompleteObservables();
     }
 
     /// <summary>Sets the highlights from the ones the app gave.</summary>
     /// <param name="highlights">The highlights.</param>
     public void SetHighlights(IReadOnlyList<TextHighlight>? highlights) => Highlights = BlockHighlights.Sorted(highlights);
+
+    /// <summary>Tells <see cref="CurrentChanged"/> of a block.</summary>
+    /// <param name="index">The block.</param>
+    /// <remarks>Internal, as are the two below: only the helpers that handle the user's input publish.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void TellCurrent(int index) => _currentChanged.OnNext(index);
+
+    /// <summary>Tells <see cref="FirstVisibleChanged"/> of a block.</summary>
+    /// <param name="index">The block.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void TellFirstVisible(int index) => _firstVisibleChanged.OnNext(index);
+
+    /// <summary>Tells <see cref="Chosen"/> of a block.</summary>
+    /// <param name="index">The block.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void TellChosen(int index) => _chosen.OnNext(index);
 
     /// <summary>Reports a change of the block list the canvas is in.</summary>
     /// <param name="propertyName">The name of the property of <see cref="BlockList"/> that changed.</param>

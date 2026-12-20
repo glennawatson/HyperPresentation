@@ -4,9 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -18,9 +16,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("Dialog {Name}: {Title}")]
 public sealed partial class Dialog : IGenerated, IPanel
 {
-    /// <summary>Signals that the dialog closed.</summary>
-    private readonly Signal<RxVoid> _closed = new();
-
     /// <summary>Gets or sets the heading.</summary>
     [System.ComponentModel.Localizable(true)]
     public string Title
@@ -30,7 +25,7 @@ public sealed partial class Dialog : IGenerated, IPanel
     } = string.Empty;
 
     /// <summary>Gets the signal that the dialog closed, by Escape, a button that closes it, or code.</summary>
-    public IObservable<RxVoid> Closed => _closed;
+    public partial IObservable<RxVoid> Closed { get; }
 
     /// <summary>Gets a value indicating whether the dialog last closed by being accepted, as by a button whose <see cref="Button.DialogAction"/> accepts.</summary>
     public bool IsAccepted { get; private set; }
@@ -72,8 +67,4 @@ public sealed partial class Dialog : IGenerated, IPanel
     /// <summary>Closes the dialog if it is shown, keeping how it closed.</summary>
     /// <param name="accepted">Whether it was accepted.</param>
     private void Finish(bool accepted) => _ = ElementState.Host?.CloseDialog(this, accepted);
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _closed.CompleteAndDispose();
 }

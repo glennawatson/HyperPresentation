@@ -96,7 +96,7 @@ public static class BlockListInput
         content.Current = index;
         content.Version++;
         content.Pane.Redraw();
-        content.CurrentChanged.OnNext(index);
+        content.TellCurrent(index);
     }
 
     /// <summary>Signals a block as chosen.</summary>
@@ -107,7 +107,7 @@ public static class BlockListInput
         ArgumentNullException.ThrowIfNull(content);
         if (index >= 0 && index < content.Store.Count)
         {
-            content.Chosen.OnNext(index);
+            content.TellChosen(index);
         }
     }
 

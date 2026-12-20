@@ -595,7 +595,6 @@ public sealed class Direct3D12Device : IDisposable
                 CreateSwapChain(window);
             }
 
-            Direct3D12KeptDevices.Keep(software, _device!.ToPointer());
             return true;
         }
         catch (InvalidOperationException ex)
@@ -629,7 +628,6 @@ public sealed class Direct3D12Device : IDisposable
         }
 
         using var adapterOwner = new Direct3DObjectHandle(adapterPointer, ownsHandle: true);
-        Direct3D12KeptDevices.DropRemoved(software);
         var deviceId = Guids.Device;
         HResult.Check(NativeMethods.CreateDevice(adapterOwner.ToPointer(), _featureLevel, in deviceId, out var device), "make the device");
         _device = new(new(device, ownsHandle: true));

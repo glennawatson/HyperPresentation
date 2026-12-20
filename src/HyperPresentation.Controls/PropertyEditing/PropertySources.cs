@@ -15,12 +15,12 @@ namespace HyperPresentation.Controls.PropertyEditing;
 public static class PropertySources
 {
     /// <summary>Makes the properties of an object, by its type.</summary>
-    private static readonly ConcurrentDictionary<Type, Func<object, IReadOnlyList<PropertyItem>>> Known = new();
+    private static readonly ConcurrentDictionary<Type, Func<object, IReadOnlyList<IPropertyItem>>> Known = new();
 
     /// <summary>Registers what makes the properties of a type of object. The last one registered for a type is used.</summary>
     /// <typeparam name="TTarget">The type of object; it also serves types derived from it that have none of their own.</typeparam>
     /// <param name="describe">Makes the properties of one object, in the order they are shown.</param>
-    public static void Register<TTarget>(Func<TTarget, IReadOnlyList<PropertyItem>> describe)
+    public static void Register<TTarget>(Func<TTarget, IReadOnlyList<IPropertyItem>> describe)
         where TTarget : class
     {
         ArgumentNullException.ThrowIfNull(describe);
@@ -30,7 +30,7 @@ public static class PropertySources
     /// <summary>Makes the properties of an object.</summary>
     /// <param name="target">The object.</param>
     /// <returns>The properties, or <see langword="null"/> when nothing is registered for the object's type or a type it derives from.</returns>
-    public static IReadOnlyList<PropertyItem>? Of(object target)
+    public static IReadOnlyList<IPropertyItem>? Of(object target)
     {
         ArgumentNullException.ThrowIfNull(target);
         for (var type = target.GetType(); type is not null; type = type.BaseType)

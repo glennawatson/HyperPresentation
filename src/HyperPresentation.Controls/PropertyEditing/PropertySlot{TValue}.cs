@@ -15,7 +15,7 @@ namespace HyperPresentation.Controls.PropertyEditing;
 public sealed class PropertySlot<TValue>
 {
     /// <summary>Told of the property after each edit.</summary>
-    private readonly IObserver<PropertyItem> _edited;
+    private readonly IObserver<IPropertyItem> _edited;
 
     /// <summary>What keeps the editor and the property in step, ended with the editor.</summary>
     private readonly MultipleDisposable _links;
@@ -27,7 +27,7 @@ public sealed class PropertySlot<TValue>
     /// <param name="property">The property.</param>
     /// <param name="edited">Told of the property after each edit.</param>
     /// <param name="links">Takes what keeps the editor and the property in step.</param>
-    public PropertySlot(PropertyItem<TValue> property, IObserver<PropertyItem> edited, MultipleDisposable links)
+    public PropertySlot(PropertyItem<TValue> property, IObserver<IPropertyItem> edited, MultipleDisposable links)
     {
         ArgumentNullException.ThrowIfNull(property);
         ArgumentNullException.ThrowIfNull(edited);

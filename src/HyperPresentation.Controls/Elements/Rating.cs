@@ -4,9 +4,6 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -23,9 +20,6 @@ public sealed partial class Rating : IGenerated
 
     /// <summary>The stars a rating shows unless told otherwise.</summary>
     private const int DefaultStars = 5;
-
-    /// <summary>Signals each score the user chooses.</summary>
-    private readonly Signal<int> _valueChanged = new();
 
     /// <summary>The score, from 0 to <see cref="Maximum"/>.</summary>
     private int _value;
@@ -68,7 +62,7 @@ public sealed partial class Rating : IGenerated
     }
 
     /// <summary>Gets the scores the user chooses.</summary>
-    public IObservable<int> ValueChanged => _valueChanged;
+    public partial IObservable<int> ValueChanged { get; }
 
     /// <summary>Gets or sets the star under the pointer, from 1, or 0 for none.</summary>
     [System.ComponentModel.Browsable(false)]
@@ -98,8 +92,4 @@ public sealed partial class Rating : IGenerated
 
         _valueChanged.OnNext(_value);
     }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _valueChanged.CompleteAndDispose();
 }

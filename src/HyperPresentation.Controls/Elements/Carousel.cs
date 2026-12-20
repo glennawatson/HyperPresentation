@@ -5,8 +5,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -20,9 +18,6 @@ public sealed partial class Carousel : IKeyboardElement, IGenerated, IHorizontal
 {
     /// <summary>The numbers the position shows: the place the child is and the number of children.</summary>
     private const int PositionNumbers = 2;
-
-    /// <summary>Signals each child the user moves to.</summary>
-    private readonly Signal<int> _selectionChanged = new();
 
     /// <summary>Gets or sets the child shown, from 0 and kept within the children there are. Setting it from code signals nothing.</summary>
     [Range(-1, int.MaxValue)]
@@ -40,7 +35,7 @@ public sealed partial class Carousel : IKeyboardElement, IGenerated, IHorizontal
     }
 
     /// <summary>Gets the children the user moves to.</summary>
-    public IObservable<int> SelectedIndexChanged => _selectionChanged;
+    public partial IObservable<int> SelectedIndexChanged { get; }
 
     /// <summary>Gets the child shown, or <see langword="null"/> when there is none at <see cref="SelectedIndex"/>.</summary>
     public IElement? SelectedItem => SelectedIndex < Children.Count ? Children[SelectedIndex] : null;
@@ -68,7 +63,7 @@ public sealed partial class Carousel : IKeyboardElement, IGenerated, IHorizontal
         }
 
         SelectedIndex = to;
-        _selectionChanged.OnNext(to);
+        _selectedIndexChanged.OnNext(to);
     }
 
     /// <summary>Moves to the next child as the user would.</summary>
@@ -83,8 +78,4 @@ public sealed partial class Carousel : IKeyboardElement, IGenerated, IHorizontal
     /// <param name="child">The child.</param>
     /// <returns><see langword="true"/> when it shows.</returns>
     public bool Shows(IElement child) => child == SelectedItem;
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _selectionChanged.CompleteAndDispose();
 }

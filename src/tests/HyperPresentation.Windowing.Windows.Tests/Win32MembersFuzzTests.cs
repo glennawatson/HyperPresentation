@@ -75,14 +75,8 @@ public sealed class Win32MembersFuzzTests
                     var elements = new UiaElements(tree, logger);
                     var action = asked.Pick < node.Actions.Length ? node.Actions[asked.Pick] : asked.Action;
                     var rect = new UiaRect(asked.Number, asked.Number + 1, asked.Pick, asked.Pick + 1);
-                    using var subscription = new MemoryStream();
-                    using var flush = new MemoryStream();
-                    UiaEvents.Gather(null);
-                    UiaEvents.Stop(subscription, flush);
-                    UiaEvents.Stop(null, null);
                     return elements.Tree == tree && elements.Logger == logger && UiaPatterns.IndexOf(node, action) == Array.IndexOf(node.Actions, action)
-                        && Same(rect.Left, asked.Number) && Same(rect.Top, asked.Number + 1) && Same(rect.Width, asked.Pick) && Same(rect.Height, asked.Pick + 1)
-                        && !subscription.CanRead && !flush.CanRead;
+                        && Same(rect.Left, asked.Number) && Same(rect.Top, asked.Number + 1) && Same(rect.Width, asked.Pick) && Same(rect.Height, asked.Pick + 1);
                 },
                 iter: FuzzCounts.Iterations);
     }

@@ -4,9 +4,8 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Shared;
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -18,9 +17,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("NavigationView {Name}: page {SelectedIndex}")]
 public sealed partial class NavigationView : IGenerated, IHorizontal
 {
-    /// <summary>Signals each page the user chooses.</summary>
-    private readonly Signal<int> _selectionChanged = new();
-
     /// <summary>Follows the pages the user chooses in the list.</summary>
     private readonly IDisposable _paneChoices;
 
@@ -63,7 +59,7 @@ public sealed partial class NavigationView : IGenerated, IHorizontal
     }
 
     /// <summary>Gets the pages the user chooses.</summary>
-    public IObservable<int> SelectedIndexChanged => _selectionChanged;
+    public partial IObservable<int> SelectedIndexChanged { get; }
 
     /// <summary>Gets the page shown, or <see langword="null"/> when there is none at <see cref="SelectedIndex"/>.</summary>
     public IElement? SelectedPage => PageAt(SelectedIndex);
@@ -118,13 +114,10 @@ public sealed partial class NavigationView : IGenerated, IHorizontal
     private void Choose(int index)
     {
         SelectedIndex = index;
-        _selectionChanged.OnNext(index);
+        _selectedIndexChanged.OnNext(index);
     }
 
     /// <summary>Stops following the list and completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _paneChoices.Dispose();
-        _selectionChanged.CompleteAndDispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _paneChoices.Dispose();
 }

@@ -6,12 +6,10 @@ using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Rendering;
-using HyperPresentation.Shared;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Concurrency;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Sheets;
 
@@ -21,13 +19,10 @@ namespace HyperPresentation.Controls.Sheets;
 /// its window's surfaces, hands it to each sheet view, and disposes it after them.
 /// </summary>
 [DebuggerDisplay("SheetRenderer: {Cache.Count} tiles")]
-public sealed class SheetRenderer : IDisposable
+public sealed partial class SheetRenderer : IDisposable
 {
     /// <summary>The memory the cache keeps by default: 384 MiB.</summary>
     private const long DefaultBudget = 384L << 20;
-
-    /// <summary>Tells the views what was forgotten.</summary>
-    private readonly Signal<ForgottenSheets> _forgotten = new();
 
     /// <summary>Lets preparation stand aside while something on screen is drawn.</summary>
     private readonly IDisposable _preempt;
@@ -78,7 +73,7 @@ public sealed class SheetRenderer : IDisposable
     public NeighbourPagePreparer Neighbours { get; }
 
     /// <summary>Gets what was forgotten, each time something is, on the thread that asked. Sheet views follow it, so they draw a changed sheet again.</summary>
-    public IObservable<ForgottenSheets> Forgotten => _forgotten;
+    public partial IObservable<ForgottenSheets> Forgotten { get; }
 
     /// <summary>Moves the tiles the render threads have finished into the cache. Runs on the UI thread at the start of a frame.</summary>
     /// <returns><see langword="true"/> when any arrived.</returns>
@@ -124,7 +119,7 @@ public sealed class SheetRenderer : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        _forgotten.CompleteAndDispose();
+        CompleteObservables();
         _preempt.Dispose();
         Neighbours.Dispose();
         Scheduler.Dispose();

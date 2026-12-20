@@ -5,9 +5,7 @@
 using System.Diagnostics;
 using HyperCodecs.Imaging;
 using HyperPresentation.Core.Accessibility;
-using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -38,9 +36,6 @@ public sealed partial class ColorEditor : IGenerated, IComposedControl
 
     /// <summary>The bits to move alpha up to its place in a colour.</summary>
     private const int AlphaShift = 24;
-
-    /// <summary>Signals each colour the user chooses.</summary>
-    private readonly Signal<uint> _colorChanged = new();
 
     /// <summary>What the square draws and takes input for; it owns the square's surface.</summary>
     private readonly ColorEditorContent _squareContent;
@@ -145,7 +140,7 @@ public sealed partial class ColorEditor : IGenerated, IComposedControl
     }
 
     /// <summary>Gets the colours the user chooses.</summary>
-    public IObservable<uint> ColorChanged => _colorChanged;
+    public partial IObservable<uint> ColorChanged { get; }
 
     /// <summary>Gets the canvas of the main area: the square or the wheel.</summary>
     public Canvas Square { get; }
@@ -287,7 +282,5 @@ public sealed partial class ColorEditor : IGenerated, IComposedControl
         _barContent.Dispose();
         _alphaContent.Dispose();
         _previewContent.Dispose();
-
-        _colorChanged.CompleteAndDispose();
     }
 }

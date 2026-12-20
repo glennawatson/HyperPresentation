@@ -252,9 +252,9 @@ public class ContainerControlsBenchmarks
 
     /// <summary>Builds the properties of the grid: text, numbers, toggles and choices.</summary>
     /// <returns>The properties.</returns>
-    private static PropertyItem[] PropertyItems()
+    private static IPropertyItem[] PropertyItems()
     {
-        var items = new PropertyItem[Properties];
+        var items = new IPropertyItem[Properties];
         for (var i = 0; i < Properties; i++)
         {
             var name = $"Setting {i}";

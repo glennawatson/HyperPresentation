@@ -34,7 +34,7 @@ public sealed class NumberConversionTests
             }
             """;
 
-        var outcome = await GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "NumberBox", "value": { "bind": "Value", "mode": "twoWay" } }"""), source);
+        var outcome = GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "NumberBox", "value": { "bind": "Value", "mode": "twoWay" } }"""), source);
 
         await Assert.That(outcome.Errors).IsEmpty();
         await Assert.That(outcome.Generated).Contains(written);

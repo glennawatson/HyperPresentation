@@ -6,7 +6,6 @@ using System.Collections.Immutable;
 using CsCheck;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace HyperPresentation.Controls.Generator.Tests;
 
@@ -237,61 +236,6 @@ public sealed class FluentGeneratorTests
         var output = Run([new LayoutText("/project/View.ui.json", layout)]);
 
         await Assert.That(output.SyntaxTrees.Any(static tree => tree.FilePath.Contains(FluentFiles, StringComparison.Ordinal))).IsFalse();
-    }
-
-    /// <summary>Verifies a constant given to a method is checked against its property's limits.</summary>
-    /// <param name="call">The call on a knob.</param>
-    /// <param name="expected">The problem, or empty for none.</param>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Arguments("Level(11)", "HUI101")]
-    [Arguments("Level(10)", "")]
-    [Arguments("Label(\"far too long\")", "HUI101")]
-    public async Task ConstantOutsideTheLimits_IsReported(string call, string expected)
-    {
-        var code = $$"""using Acme; public static class Call { public static void Run() => new Knob().{{call}}; }""";
-
-        var output = Run([], Elements, code);
-        var reported = await output.WithAnalyzers([new ApiUsageAnalyzer()]).GetAnalyzerDiagnosticsAsync();
-
-        await Assert.That(string.Join(',', reported.Select(static problem => problem.Id))).IsEqualTo(expected);
-    }
-
-    /// <summary>Verifies an element added twice by the method that adds children is reported.</summary>
-    /// <param name="body">The statements, with a panel and two elements to hand.</param>
-    /// <param name="expected">The number of places reported.</param>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Arguments("panel.Children(first, second);", 0)]
-    [Arguments("panel.Children(first, first);", 1)]
-    [Arguments("panel.Children(panel);", 1)]
-    [Arguments("panel.Children(first); panel.Children(first);", 1)]
-    [Arguments("panel.Children(first); panel.Children(second, second);", 1)]
-    [Arguments("panel.Children(new Frame(), new Frame());", 0)]
-    [Arguments("var all = new[] { first, first }; panel.Children(all);", 0)]
-    [Arguments("panel.Children(new[] { first, first });", 1)]
-    [Arguments("panel.Children(new Knob[2]);", 0)]
-    [Arguments("FrameList.Children(first, first);", 0)]
-    public async Task ChildAddedTwice_IsReported(string body, int expected)
-    {
-        var code = $$"""
-            using Acme;
-            using HyperPresentation.Controls.Elements;
-
-            public static class FrameList
-            {
-                public static void Children(params Knob[] items) { }
-
-                public static void Run(Frame panel, Knob first, Knob second)
-                {
-                    {{body}}
-                }
-            }
-            """;
-
-        var reported = await Run([], Elements, code).WithAnalyzers([new ApiUsageAnalyzer()]).GetAnalyzerDiagnosticsAsync();
-
-        await Assert.That(reported.Length).IsEqualTo(expected);
     }
 
     /// <summary>Verifies elements with any mix of properties get methods that compile.</summary>

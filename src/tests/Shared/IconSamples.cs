@@ -27,14 +27,12 @@ internal static class IconSamples
     /// <summary>The sides the sample pictures are baked at, so tests stay fast.</summary>
     internal const string Sizes = "[16, 24]";
 
-    /// <summary>The C# of the sample screen's class: the part the layout generator writes, and a way to reach what the end point generator gives it.</summary>
+    /// <summary>The C# of the sample screen's class: a way to reach what the end point generator gives it.</summary>
     internal const string ScreenSource = """
         namespace Sample;
 
         public sealed partial class HubView
         {
-            private static partial global::HyperPresentation.Controls.Icons.BakedScreen BakedIcons();
-
             public static global::HyperPresentation.Controls.Icons.BakedScreen Screen() => BakedIcons();
         }
         """;

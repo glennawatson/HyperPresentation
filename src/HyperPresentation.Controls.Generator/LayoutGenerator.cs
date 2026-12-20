@@ -10,9 +10,9 @@ namespace HyperPresentation.Controls.Generator;
 
 /// <summary>
 /// Turns every <c>*.ui.json</c> additional file into a partial class that builds its element tree and binds it to a view model.
-/// The generated code uses no reflection and is trim and Native AOT safe. <see cref="LayoutAnalyzer"/> reads the same layouts and
-/// reports each problem at its place, and the generator writes no class for a layout with an error. Where the missing class would
-/// make other code fail to compile, which hides what analyzers report, the generator reports the layout's problems too.
+/// The generated code uses no reflection and is trim and Native AOT safe. The generator reports nothing: <c>LayoutAnalyzer</c>, in
+/// an assembly of its own, reads the same layouts and reports each problem at its place. A layout with an error gets its class
+/// declared and no more, since code that cannot be declared stops the compiler before it shows what analyzers report.
 /// </summary>
 /// <remarks>
 /// Every value that moves between pipeline steps is plain and compared by value: the files, the catalogue of layout heads, and
@@ -22,9 +22,6 @@ namespace HyperPresentation.Controls.Generator;
 [Generator(LanguageNames.CSharp)]
 public sealed class LayoutGenerator : IIncrementalGenerator
 {
-    /// <summary>The ending of a layout file's name.</summary>
-    internal const string LayoutSuffix = ".ui.json";
-
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -54,7 +51,7 @@ public sealed class LayoutGenerator : IIncrementalGenerator
         var compilation = context.CompilationProvider
             .Combine(controls)
             .Select(static (input, token) => ControlCompilation.With(input.Left, input.Right, token));
-        context.RegisterSourceOutput(controls.Combine(context.CompilationProvider), static (output, input) => LayoutSources.Declare(in output, input.Left, input.Right));
+        context.RegisterSourceOutput(controls.Combine(context.CompilationProvider), static (output, input) => LayoutOutput.Declare(in output, input.Left, input.Right));
         var results = files
             .Combine(catalog)
             .Combine(translate)
@@ -63,10 +60,10 @@ public sealed class LayoutGenerator : IIncrementalGenerator
             {
                 token.ThrowIfCancellationRequested();
                 var layout = input.Left.Left;
-                return HiddenProblems.Read(layout.Left, KnownSymbols.From(input.Right), layout.Right, input.Left.Right, token);
+                return LayoutReader.Read(layout.Left, KnownSymbols.From(input.Right), layout.Right, input.Left.Right, token);
             })
             .WithTrackingName("LayoutSpecs");
 
-        context.RegisterSourceOutput(results, static (output, result) => LayoutSources.Emit(in output, result));
+        context.RegisterSourceOutput(results, static (output, result) => LayoutOutput.Emit(in output, result));
     }
 }

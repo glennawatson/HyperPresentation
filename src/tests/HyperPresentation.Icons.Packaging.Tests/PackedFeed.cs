@@ -14,11 +14,11 @@ namespace HyperPresentation.Icons.Tests;
 [DebuggerDisplay("PackedFeed: {Version}")]
 public sealed class PackedFeed : IAsyncInitializer, IAsyncDisposable
 {
-    /// <summary>The projects whose packages the Linux end point needs, the end point first.</summary>
+    /// <summary>The projects whose packages the Linux end point needs, the end point first, and the app library beside them.</summary>
     private static readonly string[] Projects =
     [
         "Platform.Linux", "Icons.Baking", "Icons", "Controls", "Windowing", "Core", "Text", "Rendering.Cpu", "Rendering.Vulkan",
-        "Platform.Media",
+        "Platform.Media", "App",
     ];
 
     /// <summary>The names of folders, at any depth, that are not copied: build output, tests and what a pack does not read.</summary>

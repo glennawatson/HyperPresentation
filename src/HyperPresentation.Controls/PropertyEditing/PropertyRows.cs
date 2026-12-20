@@ -17,7 +17,7 @@ public static class PropertyRows
     /// <param name="grid">The grid.</param>
     /// <param name="edited">Told of each property the user edits.</param>
     /// <param name="links">Takes what keeps the editors and the properties in step.</param>
-    public static void Build(PropertyGrid grid, IObserver<PropertyItem> edited, MultipleDisposable links)
+    public static void Build(PropertyGrid grid, IObserver<IPropertyItem> edited, MultipleDisposable links)
     {
         ArgumentNullException.ThrowIfNull(grid);
         var children = grid.Children;
@@ -57,7 +57,7 @@ public static class PropertyRows
     /// <param name="category">The category.</param>
     /// <param name="edited">Told of each property the user edits.</param>
     /// <param name="links">Takes what keeps the editors and the properties in step.</param>
-    private static void AddCategory(PropertyGrid grid, Grid rows, string category, IObserver<PropertyItem> edited, MultipleDisposable links)
+    private static void AddCategory(PropertyGrid grid, Grid rows, string category, IObserver<IPropertyItem> edited, MultipleDisposable links)
     {
         var properties = grid.Properties;
         for (var i = 0; i < properties.Count; i++)

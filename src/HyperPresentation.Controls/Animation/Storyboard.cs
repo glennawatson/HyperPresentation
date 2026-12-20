@@ -4,9 +4,7 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Animation;
 
@@ -19,16 +17,13 @@ namespace HyperPresentation.Controls.Animation;
 /// storyboard ends quietly, with no <see cref="Finished"/>, when its first element leaves the window.
 /// </remarks>
 [DebuggerDisplay("Storyboard: {Tracks.Length} tracks, running={IsRunning}")]
-public sealed class Storyboard : IDisposable
+public sealed partial class Storyboard : IDisposable
 {
     /// <summary>The tracks.</summary>
     private readonly AnimationTrack[] _tracks;
 
     /// <summary>The value each track started from in this run.</summary>
     private readonly double[] _starts;
-
-    /// <summary>Tells of each run that reached its end.</summary>
-    private readonly Signal<RxVoid> _finished = new();
 
     /// <summary>Set to 1 once disposed.</summary>
     private int _disposed;
@@ -62,7 +57,7 @@ public sealed class Storyboard : IDisposable
     public bool IsRunning => Run.IsRunning;
 
     /// <summary>Gets the runs that reached their end.</summary>
-    public IObservable<RxVoid> Finished => _finished;
+    public partial IObservable<RxVoid> Finished { get; }
 
     /// <summary>Gets the time one way through takes, in seconds.</summary>
     internal double Length { get; }
@@ -100,7 +95,7 @@ public sealed class Storyboard : IDisposable
         }
 
         Run = default;
-        _finished.CompleteAndDispose();
+        CompleteObservables();
     }
 
     /// <summary>Tells that a run reached its end, unless it was stopped on the way.</summary>

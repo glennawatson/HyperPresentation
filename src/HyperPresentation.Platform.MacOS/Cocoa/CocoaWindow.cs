@@ -11,13 +11,11 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Rendering.Metal;
 using HyperPresentation.Rendering.Metal.ObjectiveC;
-using HyperPresentation.Shared;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Advanced;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
@@ -34,7 +32,7 @@ namespace HyperPresentation.Platform.MacOS.Cocoa;
 /// </remarks>
 [DebuggerDisplay("CocoaWindow: {ClientSize}")]
 [SupportedOSPlatform("macos26.0")]
-public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosable
+public sealed partial class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosable
 {
     /// <summary>The NSWindowOcclusionStateVisible flag.</summary>
     private const nuint OcclusionVisible = 1 << 1;
@@ -77,57 +75,6 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
 
     /// <summary>The Core Graphics bitmap layout of premultiplied BGRA: alpha first in a little endian 32 bit pixel.</summary>
     private const uint PremultipliedBgra = AlphaPremultipliedFirst | ByteOrder32Little;
-
-    /// <summary>Signals that part of the window needs drawing again.</summary>
-    private readonly Signal<RxVoid> _exposed = new();
-
-    /// <summary>Signals the drawing area's new size.</summary>
-    private readonly Signal<SurfaceSize> _resized = new();
-
-    /// <summary>Signals that the user asked to close the window.</summary>
-    private readonly Signal<RxVoid> _closeRequested = new();
-
-    /// <summary>Signals the window's new states.</summary>
-    private readonly Signal<WindowStates> _stateChanged = new();
-
-    /// <summary>Signals that the window was rebuilt, with its size.</summary>
-    private readonly Signal<SurfaceSize> _reconnected = new();
-
-    /// <summary>Signals that a display was added, removed or rearranged.</summary>
-    private readonly Signal<RxVoid> _displaysChanged = new();
-
-    /// <summary>Signals each key going down.</summary>
-    private readonly Signal<KeyInput> _keyDown = new();
-
-    /// <summary>Signals each key coming up.</summary>
-    private readonly Signal<KeyInput> _keyUp = new();
-
-    /// <summary>Signals each character typed.</summary>
-    private readonly Signal<TypedCharacter> _textInput = new();
-
-    /// <summary>Signals each pointer button going down.</summary>
-    private readonly Signal<PointerInput> _pointerDown = new();
-
-    /// <summary>Signals each pointer button coming up.</summary>
-    private readonly Signal<PointerInput> _pointerUp = new();
-
-    /// <summary>Signals each move of the pointer.</summary>
-    private readonly Signal<PointerInput> _pointerMoved = new();
-
-    /// <summary>Signals each press that ended without its button coming up.</summary>
-    private readonly Signal<PointerInput> _pointerCancelled = new();
-
-    /// <summary>Signals the pointer leaving the drawing area.</summary>
-    private readonly Signal<RxVoid> _pointerLeft = new();
-
-    /// <summary>Signals each turn of the wheel.</summary>
-    private readonly Signal<ScrollInput> _scrolled = new();
-
-    /// <summary>Signals the text an input method takes away beside the cursor.</summary>
-    private readonly Signal<SurroundingDeletion> _surroundingDeleted = new();
-
-    /// <summary>Signals the text an input method selects.</summary>
-    private readonly Signal<SurroundingSelection> _surroundingSelected = new();
 
     /// <summary>Makes the backend that replaces a lost one.</summary>
     private readonly BackendRecovery _recovery = new();
@@ -318,55 +265,55 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
         new CocoaSystemMonitor(_application, () => _displaysChanged.OnNext(default)).Watch(_holds);
 
     /// <inheritdoc/>
-    public IObservable<RxVoid> Exposed => _exposed;
+    public partial IObservable<RxVoid> Exposed { get; }
 
     /// <inheritdoc/>
-    public IObservable<SurfaceSize> Resized => _resized;
+    public partial IObservable<SurfaceSize> Resized { get; }
 
     /// <inheritdoc/>
-    public IObservable<RxVoid> CloseRequested => _closeRequested;
+    public partial IObservable<RxVoid> CloseRequested { get; }
 
     /// <inheritdoc/>
-    public IObservable<WindowStates> StateChanged => _stateChanged;
+    public partial IObservable<WindowStates> StateChanged { get; }
 
     /// <inheritdoc/>
-    public IObservable<SurfaceSize> Reconnected => _reconnected;
+    public partial IObservable<SurfaceSize> Reconnected { get; }
 
     /// <inheritdoc/>
-    public IObservable<RxVoid> DisplaysChanged => _displaysChanged;
+    public partial IObservable<RxVoid> DisplaysChanged { get; }
 
     /// <inheritdoc/>
-    public IObservable<KeyInput> KeyDown => _keyDown;
+    public partial IObservable<KeyInput> KeyDown { get; }
 
     /// <inheritdoc/>
-    public IObservable<KeyInput> KeyUp => _keyUp;
+    public partial IObservable<KeyInput> KeyUp { get; }
 
     /// <inheritdoc/>
-    public IObservable<TypedCharacter> TextInput => _textInput;
+    public partial IObservable<TypedCharacter> TextInput { get; }
 
     /// <inheritdoc/>
-    public IObservable<PointerInput> PointerDown => _pointerDown;
+    public partial IObservable<PointerInput> PointerDown { get; }
 
     /// <inheritdoc/>
-    public IObservable<PointerInput> PointerUp => _pointerUp;
+    public partial IObservable<PointerInput> PointerUp { get; }
 
     /// <inheritdoc/>
-    public IObservable<PointerInput> PointerMoved => _pointerMoved;
+    public partial IObservable<PointerInput> PointerMoved { get; }
 
     /// <inheritdoc/>
-    public IObservable<PointerInput> PointerCancelled => _pointerCancelled;
+    public partial IObservable<PointerInput> PointerCancelled { get; }
 
     /// <inheritdoc/>
-    public IObservable<RxVoid> PointerLeft => _pointerLeft;
+    public partial IObservable<RxVoid> PointerLeft { get; }
 
     /// <inheritdoc/>
-    public IObservable<ScrollInput> Scrolled => _scrolled;
+    public partial IObservable<ScrollInput> Scrolled { get; }
 
     /// <inheritdoc/>
-    public IObservable<SurroundingDeletion> SurroundingDeleted => _surroundingDeleted;
+    public partial IObservable<SurroundingDeletion> SurroundingDeleted { get; }
 
     /// <inheritdoc/>
-    public IObservable<SurroundingSelection> SurroundingSelected => _surroundingSelected;
+    public partial IObservable<SurroundingSelection> SurroundingSelected { get; }
 
     /// <inheritdoc/>
     public IObservable<TextComposition> Compositions => _composer.Compositions;
@@ -674,7 +621,7 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
         _composer.Dispose();
         _fileDrag.Dispose();
         _systemMonitor?.Dispose();
-        EndSignals();
+        CompleteObservables();
         ObjectiveCMessages.SendVoid(_window.Object, CocoaSelectors.Close);
         _trackingArea.Dispose();
         _layer?.Dispose();
@@ -1050,27 +997,5 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
     {
         var location = CocoaMessages.SendPoint(next, CocoaSelectors.LocationInWindow);
         return new((int)Math.Round(location.X * Scale), (int)Math.Round((_heightInPoints - location.Y) * Scale), buttons, held);
-    }
-
-    /// <summary>Tells everything that follows the window that it has ended.</summary>
-    private void EndSignals()
-    {
-        _exposed.CompleteAndDispose();
-        _resized.CompleteAndDispose();
-        _closeRequested.CompleteAndDispose();
-        _stateChanged.CompleteAndDispose();
-        _reconnected.CompleteAndDispose();
-        _displaysChanged.CompleteAndDispose();
-        _keyDown.CompleteAndDispose();
-        _keyUp.CompleteAndDispose();
-        _textInput.CompleteAndDispose();
-        _pointerDown.CompleteAndDispose();
-        _pointerUp.CompleteAndDispose();
-        _pointerMoved.CompleteAndDispose();
-        _pointerCancelled.CompleteAndDispose();
-        _pointerLeft.CompleteAndDispose();
-        _scrolled.CompleteAndDispose();
-        _surroundingDeleted.CompleteAndDispose();
-        _surroundingSelected.CompleteAndDispose();
     }
 }

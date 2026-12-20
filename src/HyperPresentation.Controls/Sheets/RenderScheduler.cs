@@ -9,7 +9,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Rendering;
-using HyperPresentation.Shared;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
@@ -25,7 +24,7 @@ namespace HyperPresentation.Controls.Sheets;
 /// drain them on its own thread.
 /// </summary>
 [DebuggerDisplay("RenderScheduler: Queue {QueueLength}")]
-public sealed class RenderScheduler : IDisposable
+public sealed partial class RenderScheduler : IDisposable
 {
     /// <summary>The bit position of the priority within the queue ordering key.</summary>
     private const int PriorityShift = 48;
@@ -53,12 +52,6 @@ public sealed class RenderScheduler : IDisposable
 
     /// <summary>Completed renders waiting for the UI.</summary>
     private readonly ConcurrentQueue<FinishedTile> _finished = new();
-
-    /// <summary>Emits on the render thread when finished tiles are waiting.</summary>
-    private readonly Signal<RxVoid> _completed = new();
-
-    /// <summary>Emits when something on screen is requested, so background preparation can stand aside.</summary>
-    private readonly Signal<RxVoid> _visibleRequested = new();
 
     /// <summary>Wakes the render thread.</summary>
     private readonly SemaphoreSlim _signal = new(0);
@@ -108,8 +101,6 @@ public sealed class RenderScheduler : IDisposable
         ArgumentNullException.ThrowIfNull(surfaceFactory);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(workers);
         _surfaceFactory = surfaceFactory;
-        Completed = new(_completed);
-        VisibleWorkRequested = new(_visibleRequested);
 
         // The dispose holds the shared resources as well as each thread, so whichever lets go last releases them, once.
         _workers = workers;
@@ -139,13 +130,13 @@ public sealed class RenderScheduler : IDisposable
     /// <see cref="TryTakeCompleted"/>. Bursts are coalesced: one notification covers every tile finished before the next
     /// drain starts.
     /// </summary>
-    public AsObservableSignal<RxVoid> Completed { get; }
+    public partial IObservable<RxVoid> Completed { get; }
 
     /// <summary>
     /// Gets notifications, raised on the requesting thread, each time a visible tile or visible preview is requested, even when
     /// it merges with work already queued. Background preparation cancels what it is doing when one arrives.
     /// </summary>
-    public AsObservableSignal<RxVoid> VisibleWorkRequested { get; }
+    public partial IObservable<RxVoid> VisibleWorkRequested { get; }
 
     /// <summary>Gets the token that cancels when this scheduler stops.</summary>
     public CancellationToken ShutdownToken => _shutdown.Token;
@@ -406,7 +397,7 @@ public sealed class RenderScheduler : IDisposable
 
     /// <summary>Tells background preparation that something on screen needs drawing.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void SignalVisibleWork() => Raise(_visibleRequested, this);
+    private void SignalVisibleWork() => Raise(_visibleWorkRequested, this);
 
     /// <summary>Queues an active request, preserving latest-client coalescing.</summary>
     /// <param name="request">The active request.</param>
@@ -565,8 +556,7 @@ public sealed class RenderScheduler : IDisposable
             finished.Tile.Surface.Dispose();
         }
 
-        _completed.CompleteAndDispose();
-        _visibleRequested.CompleteAndDispose();
+        CompleteObservables();
         _signal.Dispose();
         _shutdown.Dispose();
     }

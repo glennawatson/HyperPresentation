@@ -11,8 +11,9 @@
     <Compile Include="$(MSBuildThisFileDirectory)*.cs" Link="%(Filename)%(Extension)" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)*.ui.json" Link="%(Filename)%(Extension)" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\HyperPresentation.App\HyperPresentation.App.csproj" />
-    <!-- A package reference to HyperPresentation.Controls brings the generator and its props; in this repository they are referenced directly. -->
+    <!-- A package reference to HyperPresentation.Controls brings the generator, the analyzers and their props; in this repository they are referenced directly. -->
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\HyperPresentation.Controls.Analyzers\HyperPresentation.Controls.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <Import Project="$(MSBuildThisFileDirectory)..\..\HyperPresentation.Controls\buildTransitive\HyperPresentation.Controls.props" />

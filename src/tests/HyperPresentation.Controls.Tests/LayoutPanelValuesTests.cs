@@ -109,7 +109,7 @@ public sealed class LayoutPanelValuesTests
         await Assert.That(SetValues.Line(player.Source, player.AutoPlay, player.Loop, player.Volume, player.Muted, player.Acceleration)).IsEqualTo("missing.mp4 True True 0.5 True Cpu");
         await Assert.That(SetValues.Line(player.Description, player.PlayingText, player.PausedText, player.BufferingText, player.EndedText)).IsEqualTo("a b c d e");
         await Assert.That(player.Time).IsSameReferenceAs(model.Time);
-        await Assert.That(player.Marshal).IsSameReferenceAs(model.Marshal);
+        await Assert.That(player.Sequencer).IsSameReferenceAs(model.Sequencer);
     }
 
     /// <summary>Verifies the properties of the block list.</summary>

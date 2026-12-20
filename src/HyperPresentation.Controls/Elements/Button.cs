@@ -3,10 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -14,9 +11,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("Button {Name}: {Text}")]
 public sealed partial class Button : IGenerated
 {
-    /// <summary>Signals each press.</summary>
-    private readonly Signal<RxVoid> _clicked = new();
-
     /// <summary>Gets or sets the label.</summary>
     [System.ComponentModel.Localizable(true)]
     public string Text
@@ -53,7 +47,7 @@ public sealed partial class Button : IGenerated
     }
 
     /// <summary>Gets the presses, by pointer, Space or Enter.</summary>
-    public IObservable<RxVoid> Clicked => _clicked;
+    public partial IObservable<RxVoid> Clicked { get; }
 
     /// <summary>Gets or sets what a click does to the dialog the button is in, after the click is signalled.</summary>
     public DialogAction DialogAction
@@ -73,8 +67,4 @@ public sealed partial class Button : IGenerated
         _clicked.OnNext(RxVoid.Default);
         DialogActions.Apply(this, DialogAction);
     }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _clicked.CompleteAndDispose();
 }

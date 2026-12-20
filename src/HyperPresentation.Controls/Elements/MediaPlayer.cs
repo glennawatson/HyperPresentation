@@ -5,12 +5,12 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Accessibility;
-using HyperPresentation.Shared;
 using HyperPresentation.Windowing.Rendering;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Concurrency;
 using ReactiveUI.Primitives.Disposables;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -29,21 +29,6 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
 
     /// <summary>The latest place a step goes to, about thirty years in, so a step by any number of seconds stays within a time span.</summary>
     private const double LongestPlaceSeconds = 1_000_000_000;
-
-    /// <summary>Signals each change of play and pause the user asks for.</summary>
-    private readonly Signal<bool> _playToggled = new();
-
-    /// <summary>Signals each seek the user makes.</summary>
-    private readonly Signal<TimeSpan> _positionChanged = new();
-
-    /// <summary>Signals each time the media plays to its end.</summary>
-    private readonly Signal<RxVoid> _ended = new();
-
-    /// <summary>Signals each time the media cannot be opened or played, with why.</summary>
-    private readonly Signal<string> _failed = new();
-
-    /// <summary>Signals each change of <see cref="ActiveAcceleration"/>.</summary>
-    private readonly Signal<Acceleration> _accelerationChanged = new();
 
     /// <summary>The picture area, which takes the keyboard.</summary>
     private readonly Canvas _picture = new() { Role = AccessibleRole.Image, IsFocusable = true, Grow = 1 };
@@ -220,19 +205,19 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
     } = string.Empty;
 
     /// <summary>Gets the changes of play and pause the user asks for, with whether to play.</summary>
-    public IObservable<bool> IsPlayingChanged => _playToggled;
+    public partial IObservable<bool> IsPlayingChanged { get; }
 
     /// <summary>Gets the seeks the user makes, with the new position.</summary>
-    public IObservable<TimeSpan> PositionChanged => _positionChanged;
+    public partial IObservable<TimeSpan> PositionChanged { get; }
 
     /// <summary>Gets the times the media plays to its end.</summary>
-    public IObservable<RxVoid> Ended => _ended;
+    public partial IObservable<RxVoid> Ended { get; }
 
     /// <summary>Gets the times the media cannot be opened or played, with why.</summary>
-    public IObservable<string> Failed => _failed;
+    public partial IObservable<string> Failed { get; }
 
     /// <summary>Gets the changes of <see cref="ActiveAcceleration"/>.</summary>
-    public IObservable<Acceleration> AccelerationChanged => _accelerationChanged;
+    public partial IObservable<Acceleration> AccelerationChanged { get; }
 
     /// <summary>Gets or sets what screen readers call the video.</summary>
     [System.ComponentModel.Localizable(true)]
@@ -326,9 +311,9 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         set => field = value ?? TimeProvider.System;
     } = TimeProvider.System;
 
-    /// <summary>Gets or sets the context the worker's news is posted to, or <see langword="null"/> for the context of the thread that opens the media.</summary>
+    /// <summary>Gets or sets the sequencer the worker's news is told on, or <see langword="null"/> for that of the thread that opens the media.</summary>
     [System.ComponentModel.Browsable(false)]
-    public SynchronizationContext? Marshal { get; set; }
+    public ISequencer? Sequencer { get; set; }
 
     /// <summary>Opens media from a stream, in place of <see cref="Source"/>. The player owns the stream and closes it when the media is closed.</summary>
     /// <param name="stream">The media, which can seek.</param>
@@ -413,11 +398,6 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         _watches.Dispose();
         _bar.Dispose();
         _picture.Dispose();
-        _playToggled.CompleteAndDispose();
-        _positionChanged.CompleteAndDispose();
-        _ended.CompleteAndDispose();
-        _failed.CompleteAndDispose();
-        _accelerationChanged.CompleteAndDispose();
     }
 
     /// <summary>Keeps a way to open the media and opens it now when the player is already in a window.</summary>
@@ -445,7 +425,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
         var play = _playing || (AutoPlay && !host.Look.ReduceMotion);
         Playing(play, false);
         var clock = new MediaClock(Time);
-        var mailbox = new MediaMailbox(Marshal ?? SynchronizationContext.Current, Apply);
+        var mailbox = new MediaMailbox(Sequencer ?? ContextSequencer.Current ?? (ISequencer)ImmediateSequencer.Instance, Apply);
         _mailbox = mailbox;
         mailbox.Waiting(true);
         IsBuffering = true;
@@ -514,7 +494,7 @@ public sealed partial class MediaPlayer : IGenerated, IComposedControl
 
         if (user)
         {
-            _playToggled.OnNext(play);
+            _isPlayingChanged.OnNext(play);
         }
     }
 

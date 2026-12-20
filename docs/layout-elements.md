@@ -1653,7 +1653,7 @@ Lists the properties of an object under their category headings with an editor b
 | `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
-| `edited` | signal of PropertyItem | Each property the user edits, once its new value is written. |
+| `edited` | signal of IPropertyItem | Each property the user edits, once its new value is written. |
 | `editors` | binding to PropertyEditorSet | The app's own editors, which come before those the grid comes with. Add them to the set before giving it to the grid. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
@@ -1664,7 +1664,7 @@ Lists the properties of an object under their category headings with an editor b
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
-| `properties` | binding to IReadOnlyList<PropertyItem> | The properties shown; setting a new list makes the editors again. Target sets it from an object. |
+| `properties` | binding to IReadOnlyList<IPropertyItem> | The properties shown; setting a new list makes the editors again. Target sets it from an object. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `target` | binding to object | The object whose properties are shown, or null for none. Setting it sets Properties. Register the properties of a type the build did not see with PropertySources. |

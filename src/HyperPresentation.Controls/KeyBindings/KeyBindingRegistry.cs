@@ -6,8 +6,6 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Elements;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.KeyBindings;
 
@@ -18,7 +16,7 @@ namespace HyperPresentation.Controls.KeyBindings;
 /// member is safe to call from any thread.
 /// </summary>
 [DebuggerDisplay("KeyBindingRegistry: version {Snapshot.Version}")]
-public sealed class KeyBindingRegistry : IDisposable
+public sealed partial class KeyBindingRegistry : IDisposable
 {
     /// <summary>The most changes kept for undo.</summary>
     private const int HistoryLimit = 64;
@@ -28,15 +26,6 @@ public sealed class KeyBindingRegistry : IDisposable
 
     /// <summary>The snapshots before each change, the newest last.</summary>
     private readonly List<KeyBindingSnapshot> _history = [];
-
-    /// <summary>Signals the actions being defined or loaded.</summary>
-    private readonly Signal<KeyBindingSnapshot> _actionsChanged = new();
-
-    /// <summary>Signals each change.</summary>
-    private readonly Signal<KeyBindingSnapshot> _changed = new();
-
-    /// <summary>Signals each time an action is invoked by its keys.</summary>
-    private readonly Signal<KeyBinding> _invoked = new();
 
     /// <summary>The current snapshot; read with <see cref="Volatile.Read{T}(ref readonly T)"/> and replaced only under the lock.</summary>
     private KeyBindingSnapshot _snapshot;
@@ -57,13 +46,13 @@ public sealed class KeyBindingRegistry : IDisposable
     public KeyBindingSnapshot Snapshot => Volatile.Read(in _snapshot);
 
     /// <summary>Gets the bindings after the host defines actions or a file is loaded, which can add actions and change what they are called. It speaks before <see cref="Changed"/>.</summary>
-    public IObservable<KeyBindingSnapshot> ActionsChanged => _actionsChanged;
+    public partial IObservable<KeyBindingSnapshot> ActionsChanged { get; }
 
     /// <summary>Gets the bindings after every change: keys set or reset, an undo, actions defined and files loaded.</summary>
-    public IObservable<KeyBindingSnapshot> Changed => _changed;
+    public partial IObservable<KeyBindingSnapshot> Changed { get; }
 
     /// <summary>Gets the bindings of the actions invoked by pressing their keys.</summary>
-    public IObservable<KeyBinding> Invoked => _invoked;
+    public partial IObservable<KeyBinding> Invoked { get; }
 
     /// <summary>Gets a value indicating whether there is a change to undo.</summary>
     public bool CanUndo
@@ -270,12 +259,8 @@ public sealed class KeyBindingRegistry : IDisposable
     }
 
     /// <summary>Completes the signals.</summary>
-    public void Dispose()
-    {
-        _actionsChanged.CompleteAndDispose();
-        _changed.CompleteAndDispose();
-        _invoked.CompleteAndDispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => CompleteObservables();
 
     /// <summary>Changes a draft of the bindings and, when it changed, swaps in the snapshot built from it and tells observers.</summary>
     /// <typeparam name="TState">The type of what the change needs.</typeparam>

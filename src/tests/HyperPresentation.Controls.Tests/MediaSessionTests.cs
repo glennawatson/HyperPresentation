@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -142,7 +143,7 @@ public sealed class MediaSessionTests
     public async Task Open_Fails_IsReported()
     {
         var told = new List<MediaEvents>();
-        var mailbox = new MediaMailbox(null, told.Add);
+        var mailbox = new MediaMailbox(ImmediateSequencer.Instance, told.Add);
         using var session = new MediaSession(static () => throw new InvalidDataException("No good."), new(0, true, false), new(TimeProvider.System), new(), mailbox);
 
         await session.Completion;

@@ -10,6 +10,7 @@
     <Project Path="HyperPresentation.Windowing/HyperPresentation.Windowing.csproj" />
     <Project Path="HyperPresentation.Text/HyperPresentation.Text.csproj" />
     <Project Path="HyperPresentation.Controls/HyperPresentation.Controls.csproj" />
+    <Project Path="HyperPresentation.Controls.Analyzers/HyperPresentation.Controls.Analyzers.csproj" />
     <Project Path="HyperPresentation.Controls.Generator/HyperPresentation.Controls.Generator.csproj" />
     <Project Path="HyperPresentation.Icons.Baking.Generator/HyperPresentation.Icons.Baking.Generator.csproj" />
     <Project Path="HyperPresentation.Icons.Baking/HyperPresentation.Icons.Baking.csproj" />
@@ -43,6 +44,7 @@
     <Project Path="tests/HyperPresentation.Text.Linux.Tests/HyperPresentation.Text.Linux.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Controls.Tests/HyperPresentation.Controls.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Controls.Linux.Tests/HyperPresentation.Controls.Linux.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Controls.Analyzers.Tests/HyperPresentation.Controls.Analyzers.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Controls.Generator.Tests/HyperPresentation.Controls.Generator.Tests.csproj" />
     <Project Path="tests/HyperPresentation.SampleControls/HyperPresentation.SampleControls.csproj" />
     <Project Path="tests/HyperPresentation.Icons.Tests/HyperPresentation.Icons.Tests.csproj" />

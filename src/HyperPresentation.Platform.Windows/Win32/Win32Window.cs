@@ -11,21 +11,19 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Windows.Accessibility;
 using HyperPresentation.Platform.Windows.Shell;
 using HyperPresentation.Rendering.Cpu;
-using HyperPresentation.Shared;
 using HyperPresentation.Windowing;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Advanced;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>A native Win32 window that draws the app's canvas through a render backend and reports its input as observables.</summary>
 [SupportedOSPlatform("windows")]
 [DebuggerDisplay("Win32Window: {ClientSize}")]
-public sealed class Win32Window : IPlatformWindow
+public sealed partial class Win32Window : IPlatformWindow
 {
     /// <summary>The window class name.</summary>
     internal const string ClassName = "HyperPresentationWindow";
@@ -114,57 +112,6 @@ public sealed class Win32Window : IPlatformWindow
     /// <summary>The numbers in a rectangle.</summary>
     private const int RectangleValues = 4;
 
-    /// <summary>Signals that part of the window needs drawing again.</summary>
-    private readonly Signal<RxVoid> _exposed = new();
-
-    /// <summary>Signals the drawing area's new size.</summary>
-    private readonly Signal<SurfaceSize> _resized = new();
-
-    /// <summary>Signals that the user asked to close the window.</summary>
-    private readonly Signal<RxVoid> _closeRequested = new();
-
-    /// <summary>Signals the window's new states.</summary>
-    private readonly Signal<WindowStates> _stateChanged = new();
-
-    /// <summary>Signals that the window was rebuilt, with its size.</summary>
-    private readonly Signal<SurfaceSize> _reconnected = new();
-
-    /// <summary>Signals that a display was added, removed or rearranged.</summary>
-    private readonly Signal<RxVoid> _displaysChanged = new();
-
-    /// <summary>Signals each key going down.</summary>
-    private readonly Signal<KeyInput> _keyDown = new();
-
-    /// <summary>Signals each key coming up.</summary>
-    private readonly Signal<KeyInput> _keyUp = new();
-
-    /// <summary>Signals each character typed.</summary>
-    private readonly Signal<TypedCharacter> _textInput = new();
-
-    /// <summary>Signals each pointer button going down.</summary>
-    private readonly Signal<PointerInput> _pointerDown = new();
-
-    /// <summary>Signals each pointer button coming up.</summary>
-    private readonly Signal<PointerInput> _pointerUp = new();
-
-    /// <summary>Signals each move of the pointer.</summary>
-    private readonly Signal<PointerInput> _pointerMoved = new();
-
-    /// <summary>Signals each press that ended without its button coming up.</summary>
-    private readonly Signal<PointerInput> _pointerCancelled = new();
-
-    /// <summary>Signals the pointer leaving the drawing area.</summary>
-    private readonly Signal<RxVoid> _pointerLeft = new();
-
-    /// <summary>Signals each turn of the wheel.</summary>
-    private readonly Signal<ScrollInput> _scrolled = new();
-
-    /// <summary>Signals the text an input method takes away beside the cursor.</summary>
-    private readonly Signal<SurroundingDeletion> _surroundingDeleted = new();
-
-    /// <summary>Signals the text an input method selects.</summary>
-    private readonly Signal<SurroundingSelection> _surroundingSelected = new();
-
     /// <summary>What the settings ask the window to draw with.</summary>
     private readonly RenderBackendPreference _preference;
 
@@ -173,12 +120,6 @@ public sealed class Win32Window : IPlatformWindow
 
     /// <summary>The window handle.</summary>
     private readonly long _window;
-
-    /// <summary>Carries the files dropped on the window, on the thread that pumps it.</summary>
-    private readonly Signal<string[]> _drops = new();
-
-    /// <summary>Carries the files dropped on the window with the place they were dropped, on the thread that pumps it.</summary>
-    private readonly Signal<DroppedFiles> _droppedFiles = new();
 
     /// <summary>Follows the input method's messages.</summary>
     private readonly Win32InputMethod _inputMethod;
@@ -320,61 +261,61 @@ public sealed class Win32Window : IPlatformWindow
     public IAccessibilityBridge Accessibility { get; }
 
     /// <inheritdoc/>
-    public IObservable<RxVoid> Exposed => _exposed;
+    public partial IObservable<RxVoid> Exposed { get; }
 
     /// <inheritdoc/>
-    public IObservable<SurfaceSize> Resized => _resized;
+    public partial IObservable<SurfaceSize> Resized { get; }
 
     /// <inheritdoc/>
-    public IObservable<RxVoid> CloseRequested => _closeRequested;
+    public partial IObservable<RxVoid> CloseRequested { get; }
 
     /// <inheritdoc/>
-    public IObservable<WindowStates> StateChanged => _stateChanged;
+    public partial IObservable<WindowStates> StateChanged { get; }
 
     /// <inheritdoc/>
-    public IObservable<SurfaceSize> Reconnected => _reconnected;
+    public partial IObservable<SurfaceSize> Reconnected { get; }
 
     /// <inheritdoc/>
-    public IObservable<RxVoid> DisplaysChanged => _displaysChanged;
+    public partial IObservable<RxVoid> DisplaysChanged { get; }
 
     /// <inheritdoc/>
-    public IObservable<KeyInput> KeyDown => _keyDown;
+    public partial IObservable<KeyInput> KeyDown { get; }
 
     /// <inheritdoc/>
-    public IObservable<KeyInput> KeyUp => _keyUp;
+    public partial IObservable<KeyInput> KeyUp { get; }
 
     /// <inheritdoc/>
-    public IObservable<TypedCharacter> TextInput => _textInput;
+    public partial IObservable<TypedCharacter> TextInput { get; }
 
     /// <inheritdoc/>
-    public IObservable<PointerInput> PointerDown => _pointerDown;
+    public partial IObservable<PointerInput> PointerDown { get; }
 
     /// <inheritdoc/>
-    public IObservable<PointerInput> PointerUp => _pointerUp;
+    public partial IObservable<PointerInput> PointerUp { get; }
 
     /// <inheritdoc/>
-    public IObservable<PointerInput> PointerMoved => _pointerMoved;
+    public partial IObservable<PointerInput> PointerMoved { get; }
 
     /// <inheritdoc/>
-    public IObservable<PointerInput> PointerCancelled => _pointerCancelled;
+    public partial IObservable<PointerInput> PointerCancelled { get; }
 
     /// <inheritdoc/>
-    public IObservable<RxVoid> PointerLeft => _pointerLeft;
+    public partial IObservable<RxVoid> PointerLeft { get; }
 
     /// <inheritdoc/>
-    public IObservable<ScrollInput> Scrolled => _scrolled;
+    public partial IObservable<ScrollInput> Scrolled { get; }
 
     /// <inheritdoc/>
-    public IObservable<SurroundingDeletion> SurroundingDeleted => _surroundingDeleted;
+    public partial IObservable<SurroundingDeletion> SurroundingDeleted { get; }
 
     /// <inheritdoc/>
-    public IObservable<SurroundingSelection> SurroundingSelected => _surroundingSelected;
+    public partial IObservable<SurroundingSelection> SurroundingSelected { get; }
 
     /// <inheritdoc/>
-    public IObservable<string[]> FileDrops => _drops;
+    public partial IObservable<string[]> FileDrops { get; }
 
     /// <inheritdoc/>
-    public IObservable<DroppedFiles> Drops => _droppedFiles;
+    public partial IObservable<DroppedFiles> Drops { get; }
 
     /// <inheritdoc/>
     public IObservable<TextComposition> Compositions => _inputMethod.Compositions;
@@ -640,9 +581,7 @@ public sealed class Win32Window : IPlatformWindow
         Release(_backend);
         Accessibility.Dispose();
         _system?.Dispose();
-        EndSignals();
-        _drops.Dispose();
-        _droppedFiles.Dispose();
+        CompleteObservables();
         _inputMethod.Dispose();
         _ = NativeMethods.SetWindowLongPtr((nint)_window, UserDataSlot, 0);
         Win32WindowEnd.End((nint)_window);
@@ -944,8 +883,8 @@ public sealed class Win32Window : IPlatformWindow
 
         var position = Win32Drops.ReadPosition(drop);
         var paths = Win32Drops.Read(drop);
-        _drops.OnNext(paths);
-        _droppedFiles.OnNext(new(paths, position));
+        _fileDrops.OnNext(paths);
+        _drops.OnNext(new(paths, position));
     }
 
     /// <summary>Lets the input method and the accessibility bridge answer the messages that are theirs.</summary>
@@ -1089,27 +1028,5 @@ public sealed class Win32Window : IPlatformWindow
         Span<int> rect = stackalloc int[4];
         _ = NativeMethods.GetClientRect((nint)_window, rect);
         return new(rect[2] - rect[0], rect[3] - rect[1]);
-    }
-
-    /// <summary>Tells everything that follows the window that it has ended.</summary>
-    private void EndSignals()
-    {
-        _exposed.CompleteAndDispose();
-        _resized.CompleteAndDispose();
-        _closeRequested.CompleteAndDispose();
-        _stateChanged.CompleteAndDispose();
-        _reconnected.CompleteAndDispose();
-        _displaysChanged.CompleteAndDispose();
-        _keyDown.CompleteAndDispose();
-        _keyUp.CompleteAndDispose();
-        _textInput.CompleteAndDispose();
-        _pointerDown.CompleteAndDispose();
-        _pointerUp.CompleteAndDispose();
-        _pointerMoved.CompleteAndDispose();
-        _pointerCancelled.CompleteAndDispose();
-        _pointerLeft.CompleteAndDispose();
-        _scrolled.CompleteAndDispose();
-        _surroundingDeleted.CompleteAndDispose();
-        _surroundingSelected.CompleteAndDispose();
     }
 }

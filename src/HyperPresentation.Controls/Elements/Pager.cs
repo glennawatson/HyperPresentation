@@ -4,9 +4,6 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -17,9 +14,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("Pager {Name}: page {Page} of {PageCount}")]
 public sealed partial class Pager : IGenerated
 {
-    /// <summary>Signals each page the user goes to.</summary>
-    private readonly Signal<int> _pageChanged = new();
-
     /// <summary>The current page, from 1.</summary>
     private int _page = 1;
 
@@ -54,7 +48,7 @@ public sealed partial class Pager : IGenerated
     } = string.Empty;
 
     /// <summary>Gets the pages the user goes to.</summary>
-    public IObservable<int> PageChanged => _pageChanged;
+    public partial IObservable<int> PageChanged { get; }
 
     /// <summary>Gets the text of the page numbers shown, kept so frames make no strings.</summary>
     public Painting.NumberTexts PageTexts { get; } = new(PagerSlots.Most);
@@ -74,8 +68,4 @@ public sealed partial class Pager : IGenerated
 
         _pageChanged.OnNext(_page);
     }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _pageChanged.CompleteAndDispose();
 }

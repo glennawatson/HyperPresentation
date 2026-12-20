@@ -3,9 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -13,9 +10,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("RadioButton {Name}: {Text} {IsChecked}")]
 public sealed partial class RadioButton : IGenerated
 {
-    /// <summary>Signals each change the user makes.</summary>
-    private readonly Signal<bool> _checkedChanged = new();
-
     /// <summary>Gets or sets the label.</summary>
     [System.ComponentModel.Localizable(true)]
     public string Text
@@ -39,7 +33,7 @@ public sealed partial class RadioButton : IGenerated
     }
 
     /// <summary>Gets the changes the user makes, with the new value; an option the user's choice turns off signals false.</summary>
-    public IObservable<bool> IsCheckedChanged => _checkedChanged;
+    public partial IObservable<bool> IsCheckedChanged { get; }
 
     /// <summary>Chooses the option, as the user would, turning the others of its set off and signalling every change.</summary>
     public void Choose()
@@ -55,13 +49,9 @@ public sealed partial class RadioButton : IGenerated
         }
 
         IsChecked = true;
-        _checkedChanged.OnNext(true);
+        _isCheckedChanged.OnNext(true);
         (Parent as RadioGroup)?.Chosen(this);
     }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _checkedChanged.CompleteAndDispose();
 
     /// <summary>Turns off the other chosen options of the same set.</summary>
     /// <param name="panel">The panel that holds the set.</param>
@@ -76,7 +66,7 @@ public sealed partial class RadioButton : IGenerated
             }
 
             other.IsChecked = false;
-            other._checkedChanged.OnNext(false);
+            other._isCheckedChanged.OnNext(false);
         }
     }
 }

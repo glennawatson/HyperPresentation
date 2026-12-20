@@ -4,9 +4,6 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -22,9 +19,6 @@ public sealed partial class ScrollBar : IGenerated
 
     /// <summary>The whole the bar covers unless told otherwise.</summary>
     private const double DefaultMaximum = 100;
-
-    /// <summary>Signals each move the user makes.</summary>
-    private readonly Signal<double> _valueChanged = new();
 
     /// <summary>Where the view starts.</summary>
     private double _value;
@@ -81,7 +75,7 @@ public sealed partial class ScrollBar : IGenerated
     }
 
     /// <summary>Gets the moves the user makes, with where the view now starts.</summary>
-    public IObservable<double> ValueChanged => _valueChanged;
+    public partial IObservable<double> ValueChanged { get; }
 
     /// <summary>Gets the furthest the view can start.</summary>
     public double Most => Math.Max(0, Maximum - ViewportSize);
@@ -110,10 +104,6 @@ public sealed partial class ScrollBar : IGenerated
 
         _valueChanged.OnNext(_value);
     }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _valueChanged.CompleteAndDispose();
 
     /// <summary>Keeps a start within the bar.</summary>
     /// <param name="value">The start.</param>

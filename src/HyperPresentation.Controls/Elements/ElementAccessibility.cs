@@ -7,8 +7,7 @@ using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Layout;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -19,7 +18,7 @@ namespace HyperPresentation.Controls.Elements;
 /// nothing changed costs a few comparisons and allocates nothing. Make one with <see cref="Attach"/>.
 /// </summary>
 [DebuggerDisplay("ElementAccessibility: {_ids.Count} elements")]
-public sealed class ElementAccessibility : IAccessibleTree, IDisposable
+public sealed partial class ElementAccessibility : IAccessibleTree, IDisposable
 {
     /// <summary>The ids given to elements so far.</summary>
     private readonly Dictionary<IElement, int> _ids = [];
@@ -35,9 +34,6 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
     /// <summary>The identifiers of the parts of elements that expose them, made when a reader asks for the tree.</summary>
     private readonly AccessibleParts _parts = new();
-
-    /// <summary>Signals what changed.</summary>
-    private readonly Signal<AccessibleChange> _changes = new();
 
     /// <summary>The host.</summary>
     private readonly ElementHost _host;
@@ -103,10 +99,10 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     public int FocusedId => FocusElement is { } focused ? FocusId(focused) : -1;
 
     /// <inheritdoc/>
-    public IObservable<AccessibleChange> Changes => _changes;
+    public partial IObservable<AccessibleChange> Changes { get; }
 
-    /// <summary>Gets or sets the context of the thread the app runs on, or <see langword="null"/> when whoever reads the tree is on it.</summary>
-    internal WindowSynchronizationContext? Context { get; set; }
+    /// <summary>Gets or sets the sequencer of the thread the app runs on, or <see langword="null"/> when whoever reads the tree is on it.</summary>
+    internal ContextSequencer? Sequencer { get; set; }
 
     /// <summary>Gets the menu item, tab header, or control that currently owns focus.</summary>
     private IElement? FocusElement => _host.MenuFocus ?? (_host.Focused is TabView { SelectedPage: { } page } ? page : _host.Focused);
@@ -312,7 +308,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         }
 
         _told = null;
-        _changes.CompleteAndDispose();
+        CompleteObservables();
     }
 
     /// <summary>Registers any accessible canvas trees below a branch just added to the host.</summary>
@@ -998,9 +994,9 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             return;
         }
 
-        if (Context is { } context && context.Thread != Environment.CurrentManagedThreadId)
+        if (Sequencer is { } sequencer && !sequencer.CheckAccess())
         {
-            context.Post(ReadPosted, view);
+            _ = sequencer.Schedule(view, ReadAndTell);
             return;
         }
 
@@ -1008,10 +1004,9 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     }
 
     /// <summary>Reads a sheet a reader asked about from another thread, and tells it what the sheet says.</summary>
-    /// <param name="state">The sheet view.</param>
-    private void ReadPosted(object? state)
+    /// <param name="view">The sheet view.</param>
+    private void ReadAndTell(SheetView view)
     {
-        var view = (SheetView)state!;
         SheetReadings.Read(view);
         TouchKnown(view);
         Sync();

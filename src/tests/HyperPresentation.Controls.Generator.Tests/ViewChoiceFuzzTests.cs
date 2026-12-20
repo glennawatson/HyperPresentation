@@ -70,7 +70,7 @@ public sealed class ViewChoiceFuzzTests
                     files.Add(new LayoutText($"/project/Views/View{i}.ui.json", view));
                 }
 
-                var outcome = await GeneratorRun.RunFiles(files.ToImmutable(), Models);
+                var outcome = GeneratorRun.RunFiles(files.ToImmutable(), Models);
                 return outcome.GeneratorProblems.IsEmpty;
             },
             iter: FuzzCounts.CostlyIterations);

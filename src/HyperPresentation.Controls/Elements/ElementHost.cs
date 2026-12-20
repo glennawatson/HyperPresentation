@@ -10,11 +10,9 @@ using HyperPresentation.Controls.KeyBindings;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
-using HyperPresentation.Shared;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -24,22 +22,10 @@ namespace HyperPresentation.Controls.Elements;
 /// is drawn, so the app can wake its render loop without polling.
 /// </summary>
 [DebuggerDisplay("ElementHost: {Viewport}")]
-public sealed class ElementHost : IDisposable
+public sealed partial class ElementHost : IDisposable
 {
     /// <summary>The least a toast with an action stays, in milliseconds.</summary>
     private const int ActionToastShortest = 8000;
-
-    /// <summary>Signals that the tree needs a new frame.</summary>
-    private readonly Signal<RxVoid> _invalidated = new();
-
-    /// <summary>Signals each new title.</summary>
-    private readonly Signal<string> _titleChanged = new();
-
-    /// <summary>Signals each new full screen state.</summary>
-    private readonly Signal<bool> _fullScreenChanged = new();
-
-    /// <summary>Signals each new theme.</summary>
-    private readonly Signal<Theming.ThemeKind> _themeChanged = new();
 
     /// <summary>What the tree is drawn with.</summary>
     private ControlLook _look;
@@ -170,7 +156,7 @@ public sealed class ElementHost : IDisposable
     } = string.Empty;
 
     /// <summary>Gets the signal of each new <see cref="Title"/>, which the window shows.</summary>
-    public IObservable<string> TitleChanged => _titleChanged;
+    public partial IObservable<string> TitleChanged { get; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the window the tree runs in covers its screen, such as a layout's <c>fullScreen</c>
@@ -192,7 +178,7 @@ public sealed class ElementHost : IDisposable
     }
 
     /// <summary>Gets the signal of each new <see cref="IsFullScreen"/>, which the window follows.</summary>
-    public IObservable<bool> FullScreenChanged => _fullScreenChanged;
+    public partial IObservable<bool> FullScreenChanged { get; }
 
     /// <summary>
     /// Gets or sets the theme the tree asks the window to be drawn in, such as a layout's <c>theme</c> asks for, or <see langword="null"/>
@@ -217,7 +203,7 @@ public sealed class ElementHost : IDisposable
     }
 
     /// <summary>Gets the signal of each new <see cref="Theme"/>, which the window restyles itself with.</summary>
-    public IObservable<Theming.ThemeKind> ThemeChanged => _themeChanged;
+    public partial IObservable<Theming.ThemeKind> ThemeChanged { get; }
 
     /// <summary>Gets the dialog shown over the window, or <see langword="null"/>.</summary>
     public Dialog? Dialog { get; private set; }
@@ -276,7 +262,7 @@ public sealed class ElementHost : IDisposable
     public int ListHighlight { get; internal set; } = -1;
 
     /// <summary>Gets the signal that the tree needs a new frame. It fires once until the frame is drawn.</summary>
-    public IObservable<RxVoid> Invalidated => _invalidated;
+    public partial IObservable<RxVoid> Invalidated { get; }
 
     /// <summary>Gets or sets the platform habits the controls follow: the word modifier, Command with the arrows, dialog button order and shortcut labels.</summary>
     public InputConventions Conventions { get; set; } = InputConventions.Gnome;
@@ -519,10 +505,7 @@ public sealed class ElementHost : IDisposable
         Content.ElementState.Host = null;
         ScreenIcons.Release(Content);
         _menuBack?.Dispose();
-        _invalidated.CompleteAndDispose();
-        _titleChanged.CompleteAndDispose();
-        _fullScreenChanged.CompleteAndDispose();
-        _themeChanged.CompleteAndDispose();
+        CompleteObservables();
     }
 
     /// <summary>Shows a short notice over the bottom of the window for as long as it takes to read, and has screen readers speak it. A toast already shown is replaced.</summary>

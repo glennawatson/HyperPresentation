@@ -6,6 +6,9 @@ using System.Diagnostics;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace HyperPresentation.Platform.Linux.X11;
 
@@ -82,7 +85,7 @@ internal sealed class X11Watch : IDisposable
     private readonly TimeSpan _interval;
 
     /// <summary>The clock.</summary>
-    private Timer? _clock;
+    private IDisposable? _clock;
 
     /// <summary>Counts up as questions are asked and answered, so it is odd while one waits.</summary>
     private int _questions;
@@ -166,7 +169,7 @@ internal sealed class X11Watch : IDisposable
     internal void Start()
     {
         _thread.Start();
-        _clock = new(static state => ((X11Watch)state!).Tick(), this, _interval, _interval);
+        _clock = new EverySignal(_interval, ThreadPoolSequencer.Instance).Subscribe(_ => Tick());
     }
 
     /// <summary>Looks at what is waiting once, and acts on what has waited too long.</summary>

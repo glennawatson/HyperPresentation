@@ -70,7 +70,7 @@ public sealed class ElementGeneratorTests
     [Test]
     public async Task EveryShape_Compiles()
     {
-        var outcome = await GeneratorRun.RunFiles([], Panel, Rows, Global);
+        var outcome = GeneratorRun.RunFiles([], Panel, Rows, Global);
         var elements = outcome.Elements;
 
         await Assert.That(outcome.Errors).IsEmpty();
@@ -139,7 +139,7 @@ public sealed class ElementGeneratorTests
             }
             """;
 
-        var outcome = await GeneratorRun.RunFiles([], Gauge);
+        var outcome = GeneratorRun.RunFiles([], Gauge);
 
         await Assert.That(outcome.Errors).IsEmpty();
         foreach (var name in new[] { "Inner", "Stored", "Kept", "Fixed", "Shared" })
@@ -166,7 +166,7 @@ public sealed class ElementGeneratorTests
             public sealed partial class Bare : System.IDisposable { }
             """;
 
-        var outcome = await GeneratorRun.RunFiles([], Shaped);
+        var outcome = GeneratorRun.RunFiles([], Shaped);
 
         await Assert.That(outcome.Elements).Contains("public partial class Odd : IElement");
         await Assert.That(outcome.Elements).DoesNotContain("class Bare");

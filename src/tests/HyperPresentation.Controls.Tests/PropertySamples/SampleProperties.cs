@@ -35,7 +35,7 @@ internal static class SampleProperties
     /// <param name="choices">The other choices.</param>
     /// <param name="isReadOnly">Whether the user cannot change it.</param>
     /// <returns>The property.</returns>
-    internal static PropertyItem Make(string? category, string name, int kind, string value, string[] choices, bool isReadOnly) => kind switch
+    internal static IPropertyItem Make(string? category, string name, int kind, string value, string[] choices, bool isReadOnly) => kind switch
     {
         Text => Item(category, name, value, isReadOnly, PropertyEditors.Text),
         Number => Item(category, name, value.Length * Half, isReadOnly, new NumberPropertyEditor<double>()),

@@ -4,9 +4,6 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -19,9 +16,6 @@ public sealed partial class ItemSpinner : IGenerated
 {
     /// <summary>The characters a spinner is wide unless told otherwise.</summary>
     private const int DefaultColumns = 12;
-
-    /// <summary>Signals each choice the user makes.</summary>
-    private readonly Signal<int> _selectionChanged = new();
 
     /// <summary>The chosen item, or -1 for none.</summary>
     private int _selectedIndex = -1;
@@ -75,7 +69,7 @@ public sealed partial class ItemSpinner : IGenerated
     public string SelectedItem => _selectedIndex >= 0 ? Items[_selectedIndex] : string.Empty;
 
     /// <summary>Gets the choices the user makes.</summary>
-    public IObservable<int> SelectedIndexChanged => _selectionChanged;
+    public partial IObservable<int> SelectedIndexChanged { get; }
 
     /// <summary>Steps through the choices as the user would, and signals when the choice changed.</summary>
     /// <param name="steps">How many choices to move: positive goes down the list.</param>
@@ -100,10 +94,6 @@ public sealed partial class ItemSpinner : IGenerated
             return;
         }
 
-        _selectionChanged.OnNext(_selectedIndex);
+        _selectedIndexChanged.OnNext(_selectedIndex);
     }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _selectionChanged.CompleteAndDispose();
 }

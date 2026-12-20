@@ -34,6 +34,7 @@ Each guide does one job, with layouts and C# you can copy. The build checks ever
 | Show a list, a table or a tree | [Lists, tables and trees](docs/lists-and-data.md) |
 | Give the app its own colours, or style one control | [Change how an app looks](docs/theming.md) |
 | Make my own control | [Your own controls](docs/custom-controls.md) |
+| Use the source generator in my own classes | [Let the build write your code](docs/source-generator.md) |
 | Build in C# instead of JSON | [Build controls in code](docs/fluent-builders.md) |
 | Show pages, slides or large pictures | [Pages, slides and large pictures](docs/sheets.md) |
 | Fade or slide something | [Animation](docs/animation.md) |
@@ -85,6 +86,8 @@ flowchart TB
 ## Packages
 
 An application normally installs `HyperPresentation.App` (or `HyperPresentation.Controls`) together with the platform packages for the operating systems it ships on. Each platform package brings in its render backends automatically.
+
+The source generator and its analyzers are inside `HyperPresentation.Controls`. Every project that uses one of these packages gets them, and so does every project that uses that project. To keep them to one project, add `PrivateAssets="all"` to its reference: see [who gets the generator](docs/source-generator.md#who-gets-the-generator).
 
 | Package | Purpose |
 | --- | --- |
@@ -503,7 +506,7 @@ The generator reads each element's properties, signals and children from the con
 
 ### Build-time layout diagnostics
 
-Layout mistakes fail the build with the exact line and column in the `.ui.json` file. `LayoutAnalyzer` reports them, so they also show in the editor as you type; the source generator writes no class for a layout with an error, and reports the error itself only where a hand-written hook or baked icons would otherwise hide it. See [layouts](docs/layouts.md) for the complete specification.
+Layout mistakes fail the build with the exact line and column in the `.ui.json` file. `LayoutAnalyzer` reports them, so they also show in the editor as you type. The source generator reports nothing itself: for a layout with an error it only declares the class. See [layouts](docs/layouts.md) for the complete specification.
 
 | Rules | What is checked |
 | --- | --- |
@@ -514,6 +517,7 @@ Layout mistakes fail the build with the exact line and column in the `.ui.json` 
 | `HUI008` - `HUI012`, `HUI014` | Resolvable `viewModel` type and member, compatible binding types, valid `twoWay` targets, and valid signal methods. |
 | `HUI015`, `HUI021`, `HUI100` | Warnings for non-observable one-way bindings, unknown top-level keys, and undisposed `Bind(...)` return values. |
 | `HUI029` - `HUI031` | Values inside their declared limits, members written once, and values that do not contradict each other. |
+| `HUI034`, `HUI035`, `HUI107`, `HUI108` | A ReactiveUI command given a value of another type, or none when it needs one. |
 | `HUI101`, `HUI102` | C# constants inside declared limits, and no element added to a second place in a tree. |
 | `HUI033`, `HUI103` | A value that could not be checked against its `RegularExpression` pattern, and why. |
 | `HUI104` | A `RegularExpression` pattern to be compiled ahead that is not supported. |
@@ -550,6 +554,7 @@ dotnet build HyperPresentation.slnx -v q --nologo
 dotnet test --project "$PWD/tests/HyperPresentation.Core.Tests/HyperPresentation.Core.Tests.csproj" -v q --nologo
 dotnet test --project "$PWD/tests/HyperPresentation.Windowing.Tests/HyperPresentation.Windowing.Tests.csproj" -v q --nologo
 dotnet test --project "$PWD/tests/HyperPresentation.Controls.Tests/HyperPresentation.Controls.Tests.csproj" -v q --nologo
+dotnet test --project "$PWD/tests/HyperPresentation.Controls.Analyzers.Tests/HyperPresentation.Controls.Analyzers.Tests.csproj" -v q --nologo
 dotnet test --project "$PWD/tests/HyperPresentation.Controls.Generator.Tests/HyperPresentation.Controls.Generator.Tests.csproj" -v q --nologo
 dotnet pack HyperPresentation.slnx -c Release -o ../artifacts/packages -v q --nologo
 ```
@@ -561,7 +566,9 @@ Each system's tests and benchmarks have their own projects, named for it (`*.Lin
 | Folder | Contents |
 | --- | --- |
 | `src/HyperPresentation.*` | Shipped runtime libraries (`Core`, `Windowing`, `Text`, `Controls`, `App`, `Platform.*`, `Rendering.*`). |
-| `src/HyperPresentation.Controls.Generator` | Incremental Roslyn source generator and analyzer for `*.ui.json` layouts. |
+| `src/HyperPresentation.Controls.Generator` | Incremental Roslyn source generators for `*.ui.json` layouts, elements and observables. |
+| `src/HyperPresentation.Controls.Analyzers` | Roslyn analyzers that check layouts, `app.ui.json` and the C# that uses the controls. |
+| `src/HyperPresentation.Controls.Generator.Shared` | The layout reading code both are built from. |
 | `src/examples/HyperPresentation.Example*` | The Reading comfort sample app: shared source and one head for each system. |
 | `src/tests` | Headless unit, rendering, accessibility and generator test suites. |
 | `src/benchmarks` | BenchmarkDotNet suites and `allocations-explained.json` baseline. |

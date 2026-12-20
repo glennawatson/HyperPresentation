@@ -3,11 +3,10 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.PropertyEditing;
 using HyperPresentation.Core.Diagnostics;
-using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Disposables;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -20,9 +19,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("PropertyGrid {Name}: {Properties.Count} properties")]
 public sealed partial class PropertyGrid : IGenerated, IComposedControl
 {
-    /// <summary>Signals each edit the user makes.</summary>
-    private readonly Signal<PropertyItem> _edited = new();
-
     /// <summary>What keeps the editors and the properties in step, ended when the editors are made again.</summary>
     private MultipleDisposable _links = new();
 
@@ -54,7 +50,7 @@ public sealed partial class PropertyGrid : IGenerated, IComposedControl
     }
 
     /// <summary>Gets or sets the properties shown; setting a new list makes the editors again. <see cref="Target"/> sets it from an object.</summary>
-    public IReadOnlyList<PropertyItem> Properties
+    public IReadOnlyList<IPropertyItem> Properties
     {
         get;
         set
@@ -90,7 +86,7 @@ public sealed partial class PropertyGrid : IGenerated, IComposedControl
     } = new();
 
     /// <summary>Gets each property the user edits, once its new value is written.</summary>
-    public IObservable<PropertyItem> Edited => _edited;
+    public partial IObservable<IPropertyItem> Edited { get; }
 
     /// <summary>Makes the editors again for the properties shown now.</summary>
     private void Build()
@@ -101,9 +97,6 @@ public sealed partial class PropertyGrid : IGenerated, IComposedControl
     }
 
     /// <summary>Lets go of the properties and completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _links.Dispose();
-        _edited.CompleteAndDispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => _links.Dispose();
 }

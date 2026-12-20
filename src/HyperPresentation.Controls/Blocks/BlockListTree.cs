@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Layout;
-using HyperPresentation.Shared;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Blocks;
@@ -106,8 +105,11 @@ public sealed class BlockListTree : IAccessibleTree, IDisposable
     public bool SetCaret(int id, int offset) => false;
 
     /// <inheritdoc/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose() => _changes.CompleteAndDispose();
+    public void Dispose()
+    {
+        _changes.OnCompleted();
+        _changes.Dispose();
+    }
 
     /// <summary>Rebuilds what a reader sees after a frame, when a reader is listening and something it sees changed.</summary>
     /// <param name="view">The part of the canvas the blocks are shown in.</param>

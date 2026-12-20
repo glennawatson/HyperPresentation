@@ -4,8 +4,7 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Shared;
-using ReactiveUI.Primitives.Signals;
+using System.Runtime.CompilerServices;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -13,9 +12,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("ComboBox {Name}: {SelectedText}")]
 public sealed partial class ComboBox : ITextRows, IGenerated, IEndRows
 {
-    /// <summary>Signals each choice the user makes.</summary>
-    private readonly Signal<int> _selectionChanged = new();
-
     /// <summary>The items.</summary>
     private IReadOnlyList<string> _items = [];
 
@@ -66,7 +62,7 @@ public sealed partial class ComboBox : ITextRows, IGenerated, IEndRows
     public EndWatch EndWatch { get; } = new();
 
     /// <summary>Gets the choices the user makes, with the chosen item.</summary>
-    public IObservable<int> SelectedIndexChanged => _selectionChanged;
+    public partial IObservable<int> SelectedIndexChanged { get; }
 
     /// <summary>Chooses an item as the user would and signals the choice.</summary>
     /// <param name="index">The item.</param>
@@ -77,13 +73,10 @@ public sealed partial class ComboBox : ITextRows, IGenerated, IEndRows
             return;
         }
 
-        _selectionChanged.OnNext(index);
+        _selectedIndexChanged.OnNext(index);
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        EndWatch.Dispose();
-        _selectionChanged.CompleteAndDispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => EndWatch.Dispose();
 }

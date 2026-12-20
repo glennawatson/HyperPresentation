@@ -5,6 +5,7 @@
 using HyperPresentation.Controls.KeyBindings;
 using HyperPresentation.Core.Diagnostics;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -18,8 +19,8 @@ public static class KeyBindingEditorActions
         ArgumentNullException.ThrowIfNull(state);
         var parts = state.Parts;
         var onError = LogMessages.SignalFailures(ElementChanges.LoggerOf(state.Editor));
-        state.Subscriptions.Add(state.Registry.ActionsChanged.SubscribeSafe(_ => Post(state, KeyBindingEditorBuilder.BuildRows), onError));
-        state.Subscriptions.Add(state.Registry.Changed.SubscribeSafe(_ => Post(state, KeyBindingEditorView.Refresh), onError));
+        state.Subscriptions.Add(OnWindowThread(state, state.Registry.ActionsChanged).SubscribeSafe(_ => KeyBindingEditorBuilder.BuildRows(state), onError));
+        state.Subscriptions.Add(OnWindowThread(state, state.Registry.Changed).SubscribeSafe(_ => KeyBindingEditorView.Refresh(state), onError));
         state.Subscriptions.Add(parts.Undo.Clicked.SubscribeSafe(_ => Undo(state), onError));
         state.Subscriptions.Add(parts.ResetAll.Clicked.SubscribeSafe(_ => ResetAll(state), onError));
         state.Subscriptions.Add(parts.ClearSearch.Clicked.SubscribeSafe(_ => ClearSearch(state), onError));
@@ -67,19 +68,12 @@ public static class KeyBindingEditorActions
         ElementChanges.Owner(state.Editor)?.Reader?.Announce(message);
     }
 
-    /// <summary>Brings the editor up to date on the window's thread, posting the work when the registry changed on another.</summary>
+    /// <summary>Brings the registry's changes to the window's thread: one made there is followed at once, one made on another waits its turn.</summary>
     /// <param name="state">The editor's state.</param>
-    /// <param name="update">Brings part of the editor up to date.</param>
-    private static void Post(KeyBindingEditorState state, Action<KeyBindingEditorState> update)
-    {
-        if (state.Context is null || ReferenceEquals(SynchronizationContext.Current, state.Context))
-        {
-            update(state);
-            return;
-        }
-
-        state.Context.Post(static posted => ((PostedUpdate)posted!).Update(((PostedUpdate)posted).State), new PostedUpdate(state, update));
-    }
+    /// <param name="changes">The changes.</param>
+    /// <returns>The changes, on the window's thread.</returns>
+    private static IObservable<KeyBindingSnapshot> OnWindowThread(KeyBindingEditorState state, IObservable<KeyBindingSnapshot> changes) =>
+        state.Sequencer is { } sequencer ? new WitnessOnSignal<KeyBindingSnapshot>(changes, sequencer, sequencer) : changes;
 
     /// <summary>Takes back the last change; the button is only enabled while there is one.</summary>
     /// <param name="state">The editor's state.</param>
@@ -108,9 +102,4 @@ public static class KeyBindingEditorActions
         KeyBindingEditorView.ApplySearch(state);
         Say(state, "Search cleared.");
     }
-
-    /// <summary>An update of the editor waiting for the window's thread.</summary>
-    /// <param name="State">The editor's state.</param>
-    /// <param name="Update">Brings part of the editor up to date.</param>
-    private sealed record PostedUpdate(KeyBindingEditorState State, Action<KeyBindingEditorState> Update);
 }

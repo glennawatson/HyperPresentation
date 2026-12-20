@@ -3,11 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Shapes;
-using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -18,9 +15,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("MenuButton {Name}: {Text}")]
 public sealed partial class MenuButton : IKeyboardElement, IGenerated, IPanel
 {
-    /// <summary>Signals each press of a split button's main part.</summary>
-    private readonly Signal<RxVoid> _clicked = new();
-
     /// <summary>Gets or sets the label.</summary>
     [System.ComponentModel.Localizable(true)]
     public string Text
@@ -51,7 +45,7 @@ public sealed partial class MenuButton : IKeyboardElement, IGenerated, IPanel
     }
 
     /// <summary>Gets the presses of a split button's main part.</summary>
-    public IObservable<RxVoid> Clicked => _clicked;
+    public partial IObservable<RxVoid> Clicked { get; }
 
     /// <summary>Presses a split button's main part as the user would, and signals.</summary>
     public void Click()
@@ -63,8 +57,4 @@ public sealed partial class MenuButton : IKeyboardElement, IGenerated, IPanel
 
         _clicked.OnNext(RxVoid.Default);
     }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _clicked.CompleteAndDispose();
 }

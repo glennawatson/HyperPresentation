@@ -15,17 +15,18 @@ if (instance is null)
 
 await using (instance)
 {
-    using var launches = instance.Launches.SubscribeSafe(arguments =>
-        window.Context.Post(_ => Open(Activation.Parse(arguments, App.LinkSchemes, Environment.CurrentDirectory, true)), null));
+    using var launches = instance.Launches
+        .ObserveOn(window.Context.Sequencer)
+        .SubscribeSafe(arguments => Open(Activation.Parse(arguments, App.LinkSchemes, Environment.CurrentDirectory, true)));
     window.Run();
 }
 ```
 
-The first launch holds a lock file in the app's state folder and listens on a named pipe that only the same person can open. `Launches` signals on a pool thread. The paths of a second launch are read against the running app's working directory, so pass full paths where that matters.
+The first launch holds a lock file in the app's state folder and listens on a named pipe that only the same person can open. `Launches` signals on a pool thread, so `ObserveOn` brings each launch to the window's thread. The paths of a second launch are read against the running app's working directory, so pass full paths where that matters.
 
 Bring the window forward with `window.Platform.Raise(token)`. On Wayland only a launcher's token can do that, so let the second launch hand over its `XDG_ACTIVATION_TOKEN` with its arguments. Elsewhere the token is not needed and may be empty.
 
-On macOS, Finder hands files and links to a running app through Apple events rather than arguments. Those are not read yet.
+On macOS, Finder hands files and links to a running app in another way. `MacOSPlatform.OpenedItems()` gives each batch, on the main thread, in the form `Activation.Parse` reads.
 
 ## Closing, focus and scale
 

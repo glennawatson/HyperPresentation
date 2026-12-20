@@ -3,10 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using HyperPresentation.Shared;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -18,9 +15,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("InfoBar {Name}: {Kind} {Title}")]
 public sealed partial class InfoBar : IGenerated, IHorizontal
 {
-    /// <summary>Signals that the user closed the notice.</summary>
-    private readonly Signal<RxVoid> _closed = new();
-
     /// <summary>Gets or sets the kind of notice.</summary>
     public InfoKind Kind
     {
@@ -52,7 +46,7 @@ public sealed partial class InfoBar : IGenerated, IHorizontal
     } = true;
 
     /// <summary>Gets the signal that the user closed the notice; it hides itself as it closes.</summary>
-    public IObservable<RxVoid> Closed => _closed;
+    public partial IObservable<RxVoid> Closed { get; }
 
     /// <summary>Closes the notice as the user would: hides it and signals.</summary>
     public void Close()
@@ -65,8 +59,4 @@ public sealed partial class InfoBar : IGenerated, IHorizontal
         IsVisible = false;
         _closed.OnNext(RxVoid.Default);
     }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Release() => _closed.CompleteAndDispose();
 }
