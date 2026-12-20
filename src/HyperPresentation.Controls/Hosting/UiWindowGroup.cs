@@ -8,6 +8,7 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Hosting;
 
@@ -81,7 +82,7 @@ public sealed class UiWindowGroup : IWindowOpener, IDisposable
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(owned);
-        return new CreateSignal<bool>(observer => Show(content, owned, observer));
+        return new DeferSignal<bool>(() => Show(content, owned));
     }
 
     /// <summary>Changes how every window looks, such as after the app's colours or text size change; each keeps its own title.</summary>
@@ -154,43 +155,32 @@ public sealed class UiWindowGroup : IWindowOpener, IDisposable
     /// <summary>Opens a tree in a new window for one subscriber.</summary>
     /// <param name="content">The tree.</param>
     /// <param name="owned">What goes with the window.</param>
-    /// <param name="observer">Told when the user closes the window.</param>
-    /// <returns>The subscription; disposing it closes the window.</returns>
-    private IDisposable Show(IElement content, IDisposable owned, IObserver<bool> observer)
+    /// <returns>The signal that the user closed the window; unsubscribing closes it.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the app has not attached a window yet.</exception>
+    private UseSignal<IDisposable, bool> Show(IElement content, IDisposable owned)
     {
         if (Context is not { } context)
         {
-            observer.OnError(new InvalidOperationException("A window group opens windows once the app has attached its first window."));
-            return new MultipleDisposable();
+            throw new InvalidOperationException("A window group opens windows once the app has attached its first window.");
         }
 
-        AccessibleWindow opened;
+        var opened = _open();
         UiWindow ui;
-        try
-        {
-            opened = _open();
-        }
-        catch (Exception failure)
-        {
-            observer.OnError(failure);
-            return new MultipleDisposable();
-        }
-
         try
         {
             ui = UiWindow.Attach(opened.Window, content, Options, opened, context);
         }
-        catch (Exception failure)
+        catch
         {
             opened.Dispose();
-            observer.OnError(failure);
-            return new MultipleDisposable();
+            throw;
         }
 
         ui.Host.Windows = this;
-        var entry = new GroupWindow(this, ui, false, owned, observer);
+        var closed = new Signal<bool>();
+        var entry = new GroupWindow(this, ui, false, owned, closed);
         _windows.Add(entry);
-        return Scope.Create(entry, static window => window.Group.LetGo(window, false));
+        return new(() => Scope.Create(entry, static window => window.Group.LetGo(window, false)), _ => closed);
     }
 
     /// <summary>Lets go of each window the group opened that the user closed, ending the signal that opened it.</summary>
@@ -230,13 +220,13 @@ public sealed class UiWindowGroup : IWindowOpener, IDisposable
 
         window.Window.Dispose();
         window.Owned.Dispose();
-        if (!tell || window.Observer is not { } observer)
+        if (!tell || window.Closed is not { } closed)
         {
             return;
         }
 
-        observer.OnNext(true);
-        observer.OnCompleted();
+        closed.OnNext(true);
+        closed.OnCompleted();
     }
 
     /// <summary>A window in the group.</summary>
@@ -244,6 +234,6 @@ public sealed class UiWindowGroup : IWindowOpener, IDisposable
     /// <param name="Window">The running window.</param>
     /// <param name="Attached">Whether the app attached it, so the app disposes it; otherwise the group opened it.</param>
     /// <param name="Owned">What goes with a window the group opened, disposed when it closes; nothing for an attached window.</param>
-    /// <param name="Observer">The subscriber that opened it, told when the user closes it.</param>
-    private sealed record GroupWindow(UiWindowGroup Group, UiWindow Window, bool Attached, IDisposable Owned, IObserver<bool>? Observer);
+    /// <param name="Closed">Tells that the user closed a window the group opened; <see langword="null"/> for an attached window.</param>
+    private sealed record GroupWindow(UiWindowGroup Group, UiWindow Window, bool Attached, IDisposable Owned, Signal<bool>? Closed);
 }

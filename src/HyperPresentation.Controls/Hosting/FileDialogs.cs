@@ -50,7 +50,7 @@ public static class FileDialogs
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(request);
-        return new CreateSignal<string[], DrawnFile>(new(host, request), static (shown, observer) => shown.Open(observer));
+        return new DeferSignal<string[]>(new DrawnFile(host, request).Open);
     }
 
     /// <summary>The controls and mutable folder listing of one open drawn file chooser.</summary>
@@ -61,7 +61,6 @@ public static class FileDialogs
 
         /// <summary>Initializes a new instance of the <see cref="DrawnState"/> class.</summary>
         /// <param name="request">The selection requested.</param>
-        /// <param name="dialog">The modal dialog that owns the child controls.</param>
         /// <param name="folderLabel">The current folder label.</param>
         /// <param name="upButton">The parent folder button.</param>
         /// <param name="list">The folder and file list.</param>
@@ -69,7 +68,6 @@ public static class FileDialogs
         /// <param name="filterBox">The file filter combo box.</param>
         internal DrawnState(
             FilePickerRequest request,
-            Dialog dialog,
             Label folderLabel,
             Button upButton,
             ListView list,
@@ -77,7 +75,6 @@ public static class FileDialogs
             ComboBox filterBox)
         {
             Request = request;
-            Answer = new(dialog);
             FolderLabel = folderLabel;
             UpButton = upButton;
             List = list;
@@ -91,9 +88,6 @@ public static class FileDialogs
 
         /// <summary>Gets the request.</summary>
         internal FilePickerRequest Request { get; }
-
-        /// <summary>Gets the one-shot dialog answer tracker.</summary>
-        internal DialogAnswer Answer { get; }
 
         /// <summary>Gets the current folder label.</summary>
         internal Label FolderLabel { get; }
@@ -129,10 +123,9 @@ public static class FileDialogs
     /// <param name="Request">The selection requested.</param>
     private sealed record DrawnFile(ElementHost Host, FilePickerRequest Request)
     {
-        /// <summary>Builds, wires and pushes the dialog.</summary>
-        /// <param name="observer">The observer waiting for the chosen paths.</param>
-        /// <returns>What closes the dialog and ends the subscriptions.</returns>
-        internal SingleDisposable Open(IObserver<string[]> observer)
+        /// <summary>Builds and wires the dialog for one subscriber.</summary>
+        /// <returns>The chosen paths, or none for a cancel.</returns>
+        internal IObservable<string[]> Open()
         {
             var dialog = new Dialog { Title = FileDialogPaths.TitleOf(Request) };
             var folderLabel = new Label();
@@ -140,7 +133,7 @@ public static class FileDialogs
             var list = new ListView();
             var entryField = new TextField { Placeholder = Request.Directories ? "Folder path" : "File name or path", Text = Request.SaveName ?? string.Empty };
             var filterBox = new ComboBox();
-            var state = new DrawnState(Request, dialog, folderLabel, upButton, list, entryField, filterBox);
+            var state = new DrawnState(Request, folderLabel, upButton, list, entryField, filterBox);
 
             var nav = new Row();
             nav.Add(upButton);
@@ -159,18 +152,20 @@ public static class FileDialogs
             ShowFolder(state, state.Folder);
 
             var onError = LogMessages.SignalFailures(Host.Logger);
-            var subscriptions = new MultipleDisposable
+            var browsing = new MultipleDisposable
             {
                 upButton.Clicked.SubscribeSafe(_ => GoUp(state), onError),
                 list.SelectedIndexChanged.SubscribeSafe(index => OnRowSelected(state, index), onError),
-                list.Activated.SubscribeSafe(index => OnRowActivated(state, observer, index), onError),
                 filterBox.SelectedIndexChanged.SubscribeSafe(_ => ShowFolder(state, state.Folder), onError),
-                accept.Clicked.SubscribeSafe(_ => Accept(state, observer), onError),
-                cancel.Clicked.SubscribeSafe(_ => Finish(state, observer, []), onError),
-                dialog.Closed.SubscribeSafe(_ => Finish(state, observer, []), onError),
             };
-            Host.PushDialog(dialog);
-            return subscriptions.DisposeWith(state.Answer.TakeDown);
+            var answers = new MergeSignal<string[]>(
+            [
+                new MapKeepNotNullSignal<int, string[]>(list.Activated, index => OnRowActivated(state, index)),
+                new MapKeepNotNullSignal<RxVoid, string[]>(accept.Clicked, _ => Accept(state)),
+                new FusedMapSignal<RxVoid, string[]>(cancel.Clicked, static _ => []),
+                new FusedMapSignal<RxVoid, string[]>(dialog.Closed, static _ => []),
+            ]);
+            return DialogAnswers.Show(Host, dialog, new DrawnDialog(dialog, browsing), answers);
         }
 
         /// <summary>Populates and attaches the filter combo box when filters are active.</summary>
@@ -235,91 +230,70 @@ public static class FileDialogs
 
         /// <summary>Enters a folder row when activated, or accepts a file row.</summary>
         /// <param name="state">The dialog state.</param>
-        /// <param name="observer">The observer.</param>
         /// <param name="index">The activated row.</param>
-        private static void OnRowActivated(DrawnState state, IObserver<string[]> observer, int index)
+        /// <returns>The chosen paths, or <see langword="null"/> while the user is still choosing.</returns>
+        private static string[]? OnRowActivated(DrawnState state, int index)
         {
-            if (state.Entries[index].IsDirectory)
+            if (!state.Entries[index].IsDirectory)
             {
-                ShowFolder(state, state.Entries[index].FullPath);
-                return;
+                return state.List.IsMultiSelect ? ChosenMultiPaths(state, index) : [state.Entries[index].FullPath];
             }
 
-            Finish(state, observer, state.List.IsMultiSelect ? ChosenMultiPaths(state, index) : [state.Entries[index].FullPath]);
+            ShowFolder(state, state.Entries[index].FullPath);
+            return null;
         }
 
         /// <summary>Handles the primary accept button or Enter.</summary>
         /// <param name="state">The dialog state.</param>
-        /// <param name="observer">The observer.</param>
-        private static void Accept(DrawnState state, IObserver<string[]> observer)
+        /// <returns>The chosen paths, or <see langword="null"/> while the user is still choosing.</returns>
+        private static string[]? Accept(DrawnState state)
         {
             if (state.List.SelectedIndex is >= 0 and var row && state.Entries[row].IsDirectory && state.EntryField.Text.Length == 0)
             {
                 ShowFolder(state, state.Entries[row].FullPath);
-                return;
+                return null;
             }
 
             var typed = state.EntryField.Text.Trim();
             if (typed.Length > 0)
             {
-                AcceptTyped(state, observer, typed);
-                return;
+                return AcceptTyped(state, typed);
             }
 
-            if (state.Request.Directories)
-            {
-                Finish(state, observer, [state.Folder]);
-                return;
-            }
-
-            AcceptFromList(state, observer);
+            return state.Request.Directories ? [state.Folder] : AcceptFromList(state);
         }
 
         /// <summary>Resolves a typed name or path: enters an existing directory or answers with a valid target path.</summary>
         /// <param name="state">The dialog state.</param>
-        /// <param name="observer">The observer.</param>
         /// <param name="typed">The trimmed text from the entry field.</param>
-        private static void AcceptTyped(DrawnState state, IObserver<string[]> observer, string typed)
+        /// <returns>The chosen path, or <see langword="null"/> while the user is still choosing.</returns>
+        private static string[]? AcceptTyped(DrawnState state, string typed)
         {
             var rawPath = Path.GetFullPath(typed, state.Folder);
             if (Directory.Exists(rawPath))
             {
                 state.EntryField.Text = string.Empty;
                 ShowFolder(state, rawPath);
-                return;
+                return null;
             }
 
             var saving = state.Request.SaveName is not null;
             var full = saving ? Path.GetFullPath(FileDialogPaths.ApplySaveExtension(typed, state.ActiveFilter), state.Folder) : rawPath;
-            if (!state.Request.Directories && (saving || File.Exists(full)))
-            {
-                Finish(state, observer, [full]);
-            }
+            return !state.Request.Directories && (saving || File.Exists(full)) ? [full] : null;
         }
 
         /// <summary>Accepts the checked or selected files in the list when nothing was typed.</summary>
         /// <param name="state">The dialog state.</param>
-        /// <param name="observer">The observer.</param>
-        private static void AcceptFromList(DrawnState state, IObserver<string[]> observer)
+        /// <returns>The chosen paths, or <see langword="null"/> when no file is chosen.</returns>
+        private static string[]? AcceptFromList(DrawnState state)
         {
             if (state.List.IsMultiSelect)
             {
                 var chosen = ChosenMultiPaths(state, -1);
-                if (chosen.Length == 0)
-                {
-                    return;
-                }
-
-                Finish(state, observer, chosen);
-                return;
+                return chosen.Length == 0 ? null : chosen;
             }
 
-            if (state.List.SelectedIndex is not (>= 0 and var row) || state.Entries[row].IsDirectory)
-            {
-                return;
-            }
-
-            Finish(state, observer, [state.Entries[row].FullPath]);
+            return state.List.SelectedIndex is >= 0 and var row && !state.Entries[row].IsDirectory ? [state.Entries[row].FullPath] : null;
         }
 
         /// <summary>Collects the checked file paths in list order, optionally including an activated row.</summary>
@@ -339,21 +313,6 @@ public static class FileDialogs
             }
 
             return [.. paths];
-        }
-
-        /// <summary>Reports the answer once and closes the dialog.</summary>
-        /// <param name="state">The dialog state.</param>
-        /// <param name="observer">The observer.</param>
-        /// <param name="paths">The chosen paths, or empty on cancellation.</param>
-        private static void Finish(DrawnState state, IObserver<string[]> observer, string[] paths)
-        {
-            if (!state.Answer.TryAnswer())
-            {
-                return;
-            }
-
-            observer.OnNext(paths);
-            observer.OnCompleted();
         }
     }
 }

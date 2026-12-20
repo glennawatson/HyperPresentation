@@ -5,58 +5,48 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Concurrency;
 
 namespace HyperPresentation.Core.Items;
 
 /// <summary>
-/// Brings items as an observable gives them. What arrives between two turns of the thread that asked for the items is added there in one
-/// batch; with no such thread, each item is added as it arrives.
+/// Brings items as an observable gives them. What arrives within a frame is added in one batch on the thread that asked for the items;
+/// with no such thread, each item is added as it arrives.
 /// </summary>
 /// <typeparam name="T">The item type.</typeparam>
 /// <param name="source">The observable.</param>
-[DebuggerDisplay("ObservableLoader: {_waiting.Count} waiting")]
-internal sealed class ObservableLoader<T>(IObservable<T> source) : IItemLoader<T>, IWorkItem
+[DebuggerDisplay("ObservableLoader: Source = {_source}")]
+internal sealed class ObservableLoader<T>(IObservable<T> source) : IItemLoader<T>
 {
+    /// <summary>How long items are gathered before they are added: about one frame.</summary>
+    private const int BatchMilliseconds = 16;
+
     /// <summary>The observable.</summary>
     private readonly IObservable<T> _source = source;
-
-    /// <summary>Guards what arrived but is not added yet.</summary>
-    private readonly Lock _gate = new();
-
-    /// <summary>The list, once items are asked for.</summary>
-    private LazyItems<T>? _items;
-
-    /// <summary>Runs the adding on the thread that asked for the items.</summary>
-    private ISequencer _sequencer = ImmediateSequencer.Instance;
 
     /// <summary>The subscription, or <see langword="null"/> before the items are asked for.</summary>
     private IDisposable? _subscription;
 
-    /// <summary>The items that arrived but are not added yet.</summary>
-    private List<T?> _waiting = [];
-
-    /// <summary>Why the observable failed, once it has.</summary>
-    private Exception? _failure;
-
-    /// <summary>Whether the observable has ended.</summary>
-    private bool _isOver;
-
-    /// <summary>Whether the waiting items are already on their way to be added.</summary>
-    private bool _isScheduled;
-
     /// <inheritdoc/>
     public Task Load(LazyItems<T> items)
     {
-        _items = items;
-        if (SynchronizationContext.Current is { } context)
-        {
-            _sequencer = new SynchronizationContextSequencer(context);
-        }
-
         // Only the observable decides when the rest come, so there is nothing more to ask for.
         items.HasMore = false;
-        _subscription = _source.SubscribeSafe(Arrive, Finish, () => Finish(null));
+        Exception? failure = null;
+
+        // A failing observable ends the batches normally, as a batch under way is lost with an error but kept at an end.
+        var ending = new RecoverSignal<T, Exception>(
+            _source,
+            error =>
+            {
+                failure = error;
+                return ImmutableEmptySignal<T>.Instance;
+            });
+        _subscription = Batches(ending).SubscribeSafe(
+            batch => items.Append(batch.AsReadOnly()),
+            error => Finish(items, error),
+            () => Finish(items, failure));
         return Task.CompletedTask;
     }
 
@@ -64,72 +54,26 @@ internal sealed class ObservableLoader<T>(IObservable<T> source) : IItemLoader<T
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => _subscription?.Dispose();
 
-    /// <summary>Adds what is waiting.</summary>
-    public void Execute()
+    /// <summary>Gathers items into batches for the thread that asks.</summary>
+    /// <param name="items">The items.</param>
+    /// <returns>The batches, on that thread when it has a synchronization context.</returns>
+    private static IObservable<IList<T>> Batches(IObservable<T> items)
     {
-        List<T?> added;
-        bool isOver;
-        lock (_gate)
+        if (SynchronizationContext.Current is not { } context)
         {
-            added = _waiting;
-            _waiting = [];
-            isOver = _isOver;
-            _isScheduled = false;
+            return new BufferSignal<T>(items, TimeSpan.Zero);
         }
 
-        if (_items is not { IsDisposed: false } items)
-        {
-            return;
-        }
+        var sequencer = new SynchronizationContextSequencer(context);
+        return new WitnessOnSignal<IList<T>>(new BufferSignal<T>(items, TimeSpan.FromMilliseconds(BatchMilliseconds), sequencer), sequencer);
+    }
 
-        items.Append(added);
-        if (!isOver)
-        {
-            return;
-        }
-
-        items.Error = _failure;
+    /// <summary>Says no more items come.</summary>
+    /// <param name="items">The list.</param>
+    /// <param name="failure">Why they ended early, or <see langword="null"/>.</param>
+    private static void Finish(LazyItems<T> items, Exception? failure)
+    {
+        items.Error = failure;
         items.IsLoading = false;
-    }
-
-    /// <summary>Keeps an item until the next batch is added.</summary>
-    /// <param name="item">The item.</param>
-    private void Arrive(T item)
-    {
-        lock (_gate)
-        {
-            _waiting.Add(item);
-        }
-
-        Tell();
-    }
-
-    /// <summary>Keeps the end until the items before it are added.</summary>
-    /// <param name="failure">Why it ended early, or <see langword="null"/>.</param>
-    private void Finish(Exception? failure)
-    {
-        lock (_gate)
-        {
-            _failure = failure;
-            _isOver = true;
-        }
-
-        Tell();
-    }
-
-    /// <summary>Has what is waiting added, unless that is already on its way.</summary>
-    private void Tell()
-    {
-        lock (_gate)
-        {
-            if (_isScheduled)
-            {
-                return;
-            }
-
-            _isScheduled = true;
-        }
-
-        _sequencer.Schedule(this);
     }
 }

@@ -3,9 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
-using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Advanced;
-using ReactiveUI.Primitives.Disposables;
 
 namespace HyperPresentation.Controls.Binding;
 
@@ -26,33 +24,22 @@ public static class WindowViews
     {
         ArgumentNullException.ThrowIfNull(anchor);
         ArgumentNullException.ThrowIfNull(create);
-        return new CreateSignal<bool>(observer => Open(anchor, create, observer));
+        return new DeferSignal<bool>(() => Open(anchor, create));
     }
 
-    /// <summary>Builds the view and opens it for one subscriber.</summary>
+    /// <summary>Builds the view and opens it.</summary>
     /// <param name="anchor">An element of the window that asks.</param>
     /// <param name="create">Builds and binds the view.</param>
-    /// <param name="observer">The subscriber.</param>
-    /// <returns>The subscription.</returns>
-    private static IDisposable Open(IElement anchor, Func<BoundView> create, IObserver<bool> observer)
+    /// <returns>The signal of the new window.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the window that asks does not open others.</exception>
+    private static IObservable<bool> Open(IElement anchor, Func<BoundView> create)
     {
         if (ElementChanges.Owner(anchor) is not { Windows: { } windows })
         {
-            observer.OnError(new InvalidOperationException("The element that asks for a window is not in a window that opens others, such as one of a UiWindowGroup."));
-            return new MultipleDisposable();
+            throw new InvalidOperationException("The element that asks for a window is not in a window that opens others, such as one of a UiWindowGroup.");
         }
 
-        BoundView view;
-        try
-        {
-            view = create();
-        }
-        catch (Exception failure)
-        {
-            observer.OnError(failure);
-            return new MultipleDisposable();
-        }
-
-        return windows.Open(view.Root, view).SubscribeSafe(observer);
+        var view = create();
+        return windows.Open(view.Root, view);
     }
 }
