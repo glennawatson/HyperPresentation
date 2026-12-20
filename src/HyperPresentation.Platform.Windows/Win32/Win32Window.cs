@@ -11,10 +11,12 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Windows.Accessibility;
 using HyperPresentation.Platform.Windows.Shell;
 using HyperPresentation.Rendering.Cpu;
+using HyperPresentation.Shared;
 using HyperPresentation.Windowing;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Signals;
 
@@ -23,7 +25,7 @@ namespace HyperPresentation.Platform.Windows.Win32;
 /// <summary>A native Win32 window that draws the app's canvas through a render backend and reports its input as observables.</summary>
 [SupportedOSPlatform("windows")]
 [DebuggerDisplay("Win32Window: {ClientSize}")]
-public sealed class Win32Window : ObservableWindow, IPlatformWindow
+public sealed class Win32Window : IPlatformWindow
 {
     /// <summary>The window class name.</summary>
     internal const string ClassName = "HyperPresentationWindow";
@@ -112,6 +114,57 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
     /// <summary>The numbers in a rectangle.</summary>
     private const int RectangleValues = 4;
 
+    /// <summary>Signals that part of the window needs drawing again.</summary>
+    private readonly Signal<RxVoid> _exposed = new();
+
+    /// <summary>Signals the drawing area's new size.</summary>
+    private readonly Signal<SurfaceSize> _resized = new();
+
+    /// <summary>Signals that the user asked to close the window.</summary>
+    private readonly Signal<RxVoid> _closeRequested = new();
+
+    /// <summary>Signals the window's new states.</summary>
+    private readonly Signal<WindowStates> _stateChanged = new();
+
+    /// <summary>Signals that the window was rebuilt, with its size.</summary>
+    private readonly Signal<SurfaceSize> _reconnected = new();
+
+    /// <summary>Signals that a display was added, removed or rearranged.</summary>
+    private readonly Signal<RxVoid> _displaysChanged = new();
+
+    /// <summary>Signals each key going down.</summary>
+    private readonly Signal<KeyInput> _keyDown = new();
+
+    /// <summary>Signals each key coming up.</summary>
+    private readonly Signal<KeyInput> _keyUp = new();
+
+    /// <summary>Signals each character typed.</summary>
+    private readonly Signal<TypedCharacter> _textInput = new();
+
+    /// <summary>Signals each pointer button going down.</summary>
+    private readonly Signal<PointerInput> _pointerDown = new();
+
+    /// <summary>Signals each pointer button coming up.</summary>
+    private readonly Signal<PointerInput> _pointerUp = new();
+
+    /// <summary>Signals each move of the pointer.</summary>
+    private readonly Signal<PointerInput> _pointerMoved = new();
+
+    /// <summary>Signals each press that ended without its button coming up.</summary>
+    private readonly Signal<PointerInput> _pointerCancelled = new();
+
+    /// <summary>Signals the pointer leaving the drawing area.</summary>
+    private readonly Signal<RxVoid> _pointerLeft = new();
+
+    /// <summary>Signals each turn of the wheel.</summary>
+    private readonly Signal<ScrollInput> _scrolled = new();
+
+    /// <summary>Signals the text an input method takes away beside the cursor.</summary>
+    private readonly Signal<SurroundingDeletion> _surroundingDeleted = new();
+
+    /// <summary>Signals the text an input method selects.</summary>
+    private readonly Signal<SurroundingSelection> _surroundingSelected = new();
+
     /// <summary>What the settings ask the window to draw with.</summary>
     private readonly RenderBackendPreference _preference;
 
@@ -183,7 +236,7 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
         // The window class and message buffers below have the sizes of the 64 bit structures.
         SixtyFourBitProcess.Require();
         _preference = preference;
-        _inputMethod = Win32InputMethod.ForWindows(Signals.TextInput, Signals.SurroundingSelected);
+        _inputMethod = Win32InputMethod.ForWindows(_textInput, _surroundingSelected);
         Accessibility = accessibility;
         _self = GCHandle.Alloc(this);
         _cursor = NativeMethods.LoadCursor(0, Win32Cursors.Arrow);
@@ -265,6 +318,57 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
 
     /// <inheritdoc/>
     public IAccessibilityBridge Accessibility { get; }
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> Exposed => _exposed;
+
+    /// <inheritdoc/>
+    public IObservable<SurfaceSize> Resized => _resized;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> CloseRequested => _closeRequested;
+
+    /// <inheritdoc/>
+    public IObservable<WindowStates> StateChanged => _stateChanged;
+
+    /// <inheritdoc/>
+    public IObservable<SurfaceSize> Reconnected => _reconnected;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> DisplaysChanged => _displaysChanged;
+
+    /// <inheritdoc/>
+    public IObservable<KeyInput> KeyDown => _keyDown;
+
+    /// <inheritdoc/>
+    public IObservable<KeyInput> KeyUp => _keyUp;
+
+    /// <inheritdoc/>
+    public IObservable<TypedCharacter> TextInput => _textInput;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerDown => _pointerDown;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerUp => _pointerUp;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerMoved => _pointerMoved;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerCancelled => _pointerCancelled;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> PointerLeft => _pointerLeft;
+
+    /// <inheritdoc/>
+    public IObservable<ScrollInput> Scrolled => _scrolled;
+
+    /// <inheritdoc/>
+    public IObservable<SurroundingDeletion> SurroundingDeleted => _surroundingDeleted;
+
+    /// <inheritdoc/>
+    public IObservable<SurroundingSelection> SurroundingSelected => _surroundingSelected;
 
     /// <inheritdoc/>
     public IObservable<string[]> FileDrops => _drops;
@@ -501,10 +605,10 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
         ReplaceLostBackend();
 
         // A close that arrived before anything could follow the window is reported now.
-        if (_closeKept && Signals.CloseRequested.HasObservers)
+        if (_closeKept && _closeRequested.HasObservers)
         {
             _closeKept = false;
-            Signals.CloseRequested.OnNext(default);
+            _closeRequested.OnNext(default);
             return;
         }
 
@@ -523,6 +627,26 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
             // The rest of the queue stays for the next pump, so the app is not run again before it has seen the failure.
             ThrowKeptFailure();
         }
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        Release(_backend);
+        Accessibility.Dispose();
+        _system?.Dispose();
+        EndSignals();
+        _drops.Dispose();
+        _droppedFiles.Dispose();
+        _inputMethod.Dispose();
+        _ = NativeMethods.SetWindowLongPtr((nint)_window, UserDataSlot, 0);
+        Win32WindowEnd.End((nint)_window);
+        _self.Free();
     }
 
     /// <summary>Copies a finished frame to the window. A frame that does not hold its rows, or whose rows are not whole pixels apart, is not shown.</summary>
@@ -573,26 +697,6 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
     /// <remarks>Internal: it is the other half of <c>Dispatch</c>, which is internal, and <see cref="PumpEvents"/> calls it.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void ThrowKeptFailure() => Interlocked.Exchange(ref _failure, null)?.Throw();
-
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
-    {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
-        {
-            return;
-        }
-
-        Release(_backend);
-        Accessibility.Dispose();
-        _system?.Dispose();
-        base.Dispose(disposing);
-        _drops.Dispose();
-        _droppedFiles.Dispose();
-        _inputMethod.Dispose();
-        _ = NativeMethods.SetWindowLongPtr((nint)_window, UserDataSlot, 0);
-        Win32WindowEnd.End((nint)_window);
-        _self.Free();
-    }
 
     /// <summary>Handles a message for this window.</summary>
     /// <param name="window">The window.</param>
@@ -653,20 +757,20 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
             case Win32MessageReader.MouseMove:
             {
                 FollowLeaving(window);
-                Signals.PointerMoved.OnNext(Win32MessageReader.ReadMove(primary, secondary, held));
+                _pointerMoved.OnNext(Win32MessageReader.ReadMove(primary, secondary, held));
                 return true;
             }
 
             case Win32MessageReader.MouseLeave:
             {
                 _trackingLeave = false;
-                Signals.PointerLeft.OnNext(default);
+                _pointerLeft.OnNext(default);
                 return true;
             }
 
             case Win32MessageReader.MouseWheel or Win32MessageReader.MouseHorizontalWheel:
             {
-                Signals.Scrolled.OnNext(Win32MessageReader.ReadWheel(message, primary, held));
+                _scrolled.OnNext(Win32MessageReader.ReadWheel(message, primary, held));
                 return true;
             }
 
@@ -687,7 +791,7 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
         var pressed = Win32MessageReader.Pressed(message);
         if (pressed != PointerButtons.None)
         {
-            Signals.PointerDown.OnNext(Win32MessageReader.ReadPointer(secondary, pressed, held));
+            _pointerDown.OnNext(Win32MessageReader.ReadPointer(secondary, pressed, held));
             return true;
         }
 
@@ -697,7 +801,7 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
             return false;
         }
 
-        Signals.PointerUp.OnNext(Win32MessageReader.ReadPointer(secondary, released, held));
+        _pointerUp.OnNext(Win32MessageReader.ReadPointer(secondary, released, held));
         return true;
     }
 
@@ -712,19 +816,19 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
         {
             case Win32MessageReader.KeyDown or Win32MessageReader.SysKeyDown:
             {
-                Signals.KeyDown.OnNext(new(Win32Input.ToKey((uint)primary), held));
+                _keyDown.OnNext(new(Win32Input.ToKey((uint)primary), held));
                 return true;
             }
 
             case Win32MessageReader.KeyUp or Win32MessageReader.SysKeyUp:
             {
-                Signals.KeyUp.OnNext(new(Win32Input.ToKey((uint)primary), held));
+                _keyUp.OnNext(new(Win32Input.ToKey((uint)primary), held));
                 return true;
             }
 
             case Win32MessageReader.Character when Win32MessageReader.TryReadText(primary, held, out var typed):
             {
-                Signals.TextInput.OnNext(typed);
+                _textInput.OnNext(typed);
                 return true;
             }
 
@@ -749,8 +853,8 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
             {
                 // Windows can send a close while the window is still opening, and a lost one leaves the window open for good. The app
                 // answers the request, so the window is not destroyed here.
-                _closeKept |= !Signals.CloseRequested.HasObservers;
-                Signals.CloseRequested.OnNext(default);
+                _closeKept |= !_closeRequested.HasObservers;
+                _closeRequested.OnNext(default);
                 return true;
             }
 
@@ -765,7 +869,7 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
                 // Windows repeats the paint message until the paint is done. Its own procedure does that; marking the area valid
                 // alone can leave the message coming back for ever, so that pumping events never ends.
                 _ = NativeMethods.DefWindowProc(window, Win32MessageReader.Paint, 0, 0);
-                Signals.Exposed.OnNext(default);
+                _exposed.OnNext(default);
                 return true;
             }
 
@@ -788,7 +892,7 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
         // Windows sends the first size while the window is being created, before there is a backend to resize.
         _size = size;
         Resize(_backend, size);
-        Signals.Resized.OnNext(size);
+        _resized.OnNext(size);
 
         // Maximising and filling the screen both arrive as a new size. The window may have been closed as it was told of this one.
         if (Volatile.Read(ref _disposed) == 0)
@@ -825,7 +929,7 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
             static made => Win32GpuBackends.Start(made.Preference, (nint)made.Window),
             static made => new CpuRenderBackend(made.Owner.Present));
         _backend.Resize(_size);
-        Signals.Exposed.OnNext(default);
+        _exposed.OnNext(default);
     }
 
     /// <summary>Reports the files of a drop.</summary>
@@ -914,7 +1018,7 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
 
             case Win32SystemMessage.Displays:
             {
-                Signals.DisplaysChanged.OnNext(default);
+                _displaysChanged.OnNext(default);
                 return false;
             }
 
@@ -954,7 +1058,7 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
         }
 
         _states = states;
-        Signals.StateChanged.OnNext(states);
+        _stateChanged.OnNext(states);
     }
 
     /// <summary>Follows a change of display scale: the window moved to a display with another scale, or the user changed the setting.</summary>
@@ -975,7 +1079,7 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
         }
 
         // The controls are laid out for the scale, so they are laid out again even when the size in pixels stayed the same.
-        Signals.Resized.OnNext(_size);
+        _resized.OnNext(_size);
     }
 
     /// <summary>Reads the client area size.</summary>
@@ -985,5 +1089,27 @@ public sealed class Win32Window : ObservableWindow, IPlatformWindow
         Span<int> rect = stackalloc int[4];
         _ = NativeMethods.GetClientRect((nint)_window, rect);
         return new(rect[2] - rect[0], rect[3] - rect[1]);
+    }
+
+    /// <summary>Tells everything that follows the window that it has ended.</summary>
+    private void EndSignals()
+    {
+        _exposed.CompleteAndDispose();
+        _resized.CompleteAndDispose();
+        _closeRequested.CompleteAndDispose();
+        _stateChanged.CompleteAndDispose();
+        _reconnected.CompleteAndDispose();
+        _displaysChanged.CompleteAndDispose();
+        _keyDown.CompleteAndDispose();
+        _keyUp.CompleteAndDispose();
+        _textInput.CompleteAndDispose();
+        _pointerDown.CompleteAndDispose();
+        _pointerUp.CompleteAndDispose();
+        _pointerMoved.CompleteAndDispose();
+        _pointerCancelled.CompleteAndDispose();
+        _pointerLeft.CompleteAndDispose();
+        _scrolled.CompleteAndDispose();
+        _surroundingDeleted.CompleteAndDispose();
+        _surroundingSelected.CompleteAndDispose();
     }
 }

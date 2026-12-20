@@ -6,11 +6,13 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Windowing.Tests;
 
 /// <summary>A window that implements only what the interface requires, so the interface's default members can be called, and that notes when it is disposed.</summary>
-internal sealed class StubPlatformWindow : ObservableWindow, IPlatformWindow
+internal sealed class StubPlatformWindow : IPlatformWindow
 {
     /// <summary>The default scale.</summary>
     private const double UnitScale = 1;
@@ -39,11 +41,59 @@ internal sealed class StubPlatformWindow : ObservableWindow, IPlatformWindow
     /// <inheritdoc/>
     public IAccessibilityBridge Accessibility => null!;
 
+    /// <inheritdoc/>
+    public IObservable<RxVoid> Exposed { get; } = Signal.Never<RxVoid>();
+
+    /// <inheritdoc/>
+    public IObservable<SurfaceSize> Resized { get; } = Signal.Never<SurfaceSize>();
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> CloseRequested { get; } = Signal.Never<RxVoid>();
+
+    /// <inheritdoc/>
+    public IObservable<WindowStates> StateChanged { get; } = Signal.Never<WindowStates>();
+
+    /// <inheritdoc/>
+    public IObservable<SurfaceSize> Reconnected { get; } = Signal.Never<SurfaceSize>();
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> DisplaysChanged { get; } = Signal.Never<RxVoid>();
+
+    /// <inheritdoc/>
+    public IObservable<KeyInput> KeyDown { get; } = Signal.Never<KeyInput>();
+
+    /// <inheritdoc/>
+    public IObservable<KeyInput> KeyUp { get; } = Signal.Never<KeyInput>();
+
+    /// <inheritdoc/>
+    public IObservable<TypedCharacter> TextInput { get; } = Signal.Never<TypedCharacter>();
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerDown { get; } = Signal.Never<PointerInput>();
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerUp { get; } = Signal.Never<PointerInput>();
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerMoved { get; } = Signal.Never<PointerInput>();
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerCancelled { get; } = Signal.Never<PointerInput>();
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> PointerLeft { get; } = Signal.Never<RxVoid>();
+
+    /// <inheritdoc/>
+    public IObservable<ScrollInput> Scrolled { get; } = Signal.Never<ScrollInput>();
+
+    /// <inheritdoc/>
+    public IObservable<SurroundingDeletion> SurroundingDeleted { get; } = Signal.Never<SurroundingDeletion>();
+
+    /// <inheritdoc/>
+    public IObservable<SurroundingSelection> SurroundingSelected { get; } = Signal.Never<SurroundingSelection>();
+
     /// <summary>Gets the text cursor places given.</summary>
     internal List<TextInputArea> Areas { get; } = [];
-
-    /// <summary>Gets the signals the window speaks through.</summary>
-    internal WindowSignals Speaks => Signals;
 
     /// <summary>Gets a value indicating whether the window was disposed.</summary>
     internal bool Disposed { get; private set; }
@@ -85,9 +135,5 @@ internal sealed class StubPlatformWindow : ObservableWindow, IPlatformWindow
     public void Close() => _calls.Add(nameof(Close));
 
     /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
-    {
-        Disposed = true;
-        base.Dispose(disposing);
-    }
+    public void Dispose() => Disposed = true;
 }

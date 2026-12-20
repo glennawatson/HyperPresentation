@@ -11,10 +11,13 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Rendering.Metal;
 using HyperPresentation.Rendering.Metal.ObjectiveC;
+using HyperPresentation.Shared;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Advanced;
+using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
@@ -31,7 +34,7 @@ namespace HyperPresentation.Platform.MacOS.Cocoa;
 /// </remarks>
 [DebuggerDisplay("CocoaWindow: {ClientSize}")]
 [SupportedOSPlatform("macos26.0")]
-public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenuBar, ICocoaClosable
+public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosable
 {
     /// <summary>The NSWindowOcclusionStateVisible flag.</summary>
     private const nuint OcclusionVisible = 1 << 1;
@@ -74,6 +77,57 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
 
     /// <summary>The Core Graphics bitmap layout of premultiplied BGRA: alpha first in a little endian 32 bit pixel.</summary>
     private const uint PremultipliedBgra = AlphaPremultipliedFirst | ByteOrder32Little;
+
+    /// <summary>Signals that part of the window needs drawing again.</summary>
+    private readonly Signal<RxVoid> _exposed = new();
+
+    /// <summary>Signals the drawing area's new size.</summary>
+    private readonly Signal<SurfaceSize> _resized = new();
+
+    /// <summary>Signals that the user asked to close the window.</summary>
+    private readonly Signal<RxVoid> _closeRequested = new();
+
+    /// <summary>Signals the window's new states.</summary>
+    private readonly Signal<WindowStates> _stateChanged = new();
+
+    /// <summary>Signals that the window was rebuilt, with its size.</summary>
+    private readonly Signal<SurfaceSize> _reconnected = new();
+
+    /// <summary>Signals that a display was added, removed or rearranged.</summary>
+    private readonly Signal<RxVoid> _displaysChanged = new();
+
+    /// <summary>Signals each key going down.</summary>
+    private readonly Signal<KeyInput> _keyDown = new();
+
+    /// <summary>Signals each key coming up.</summary>
+    private readonly Signal<KeyInput> _keyUp = new();
+
+    /// <summary>Signals each character typed.</summary>
+    private readonly Signal<TypedCharacter> _textInput = new();
+
+    /// <summary>Signals each pointer button going down.</summary>
+    private readonly Signal<PointerInput> _pointerDown = new();
+
+    /// <summary>Signals each pointer button coming up.</summary>
+    private readonly Signal<PointerInput> _pointerUp = new();
+
+    /// <summary>Signals each move of the pointer.</summary>
+    private readonly Signal<PointerInput> _pointerMoved = new();
+
+    /// <summary>Signals each press that ended without its button coming up.</summary>
+    private readonly Signal<PointerInput> _pointerCancelled = new();
+
+    /// <summary>Signals the pointer leaving the drawing area.</summary>
+    private readonly Signal<RxVoid> _pointerLeft = new();
+
+    /// <summary>Signals each turn of the wheel.</summary>
+    private readonly Signal<ScrollInput> _scrolled = new();
+
+    /// <summary>Signals the text an input method takes away beside the cursor.</summary>
+    private readonly Signal<SurroundingDeletion> _surroundingDeleted = new();
+
+    /// <summary>Signals the text an input method selects.</summary>
+    private readonly Signal<SurroundingSelection> _surroundingSelected = new();
 
     /// <summary>Makes the backend that replaces a lost one.</summary>
     private readonly BackendRecovery _recovery = new();
@@ -204,7 +258,7 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
         _distantFuture = Kept(ObjectiveCMessages.Send(date, CocoaSelectors.DistantFuture), "date");
         _defaultMode = CocoaFrameworks.FoundationConstant("NSDefaultRunLoopMode");
         _colors = ObjectiveCReference.Adopt(_releaser, NativeMethods.ColorSpaceCreateWithName(CocoaFrameworks.CoreGraphicsConstant("kCGColorSpaceSRGB").ToPointer()));
-        _composer = new(Signals.TextInput, Signals.SurroundingSelected);
+        _composer = new(_textInput, _surroundingSelected);
         _textClient = new(_holds, _composer);
         _fileDrag = new(_holds);
         Backend = RenderBackendSelector.Choose(preference, this, static window => window.StartMetal(), static window => window.StartCpu()).Backend;
@@ -261,7 +315,58 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
 
     /// <inheritdoc/>
     public ISystemMonitor SystemMonitor => _systemMonitor ??=
-        new CocoaSystemMonitor(_application, () => Signals.DisplaysChanged.OnNext(default)).Watch(_holds);
+        new CocoaSystemMonitor(_application, () => _displaysChanged.OnNext(default)).Watch(_holds);
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> Exposed => _exposed;
+
+    /// <inheritdoc/>
+    public IObservable<SurfaceSize> Resized => _resized;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> CloseRequested => _closeRequested;
+
+    /// <inheritdoc/>
+    public IObservable<WindowStates> StateChanged => _stateChanged;
+
+    /// <inheritdoc/>
+    public IObservable<SurfaceSize> Reconnected => _reconnected;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> DisplaysChanged => _displaysChanged;
+
+    /// <inheritdoc/>
+    public IObservable<KeyInput> KeyDown => _keyDown;
+
+    /// <inheritdoc/>
+    public IObservable<KeyInput> KeyUp => _keyUp;
+
+    /// <inheritdoc/>
+    public IObservable<TypedCharacter> TextInput => _textInput;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerDown => _pointerDown;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerUp => _pointerUp;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerMoved => _pointerMoved;
+
+    /// <inheritdoc/>
+    public IObservable<PointerInput> PointerCancelled => _pointerCancelled;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> PointerLeft => _pointerLeft;
+
+    /// <inheritdoc/>
+    public IObservable<ScrollInput> Scrolled => _scrolled;
+
+    /// <inheritdoc/>
+    public IObservable<SurroundingDeletion> SurroundingDeleted => _surroundingDeleted;
+
+    /// <inheritdoc/>
+    public IObservable<SurroundingSelection> SurroundingSelected => _surroundingSelected;
 
     /// <inheritdoc/>
     public IObservable<TextComposition> Compositions => _composer.Compositions;
@@ -522,7 +627,7 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
 
         if (Interlocked.Exchange(ref _frameWanted, 0) != 0)
         {
-            Signals.Exposed.OnNext(default);
+            _exposed.OnNext(default);
         }
     }
 
@@ -549,6 +654,35 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
         ArgumentNullException.ThrowIfNull(application);
         _menuBar ??= new(RequestClose);
         _menuBar.Show(_application, titles, build, application);
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        // Events for the native window that arrive after this go nowhere rather than to a window that has gone.
+        _hostedClass.Owner.Detach(_window.Object);
+        _delegate?.RemoveWindow(this);
+        Backend.Dispose();
+        Accessibility.Dispose();
+        _menuBar?.Dispose();
+        _textClient.Dispose();
+        _composer.Dispose();
+        _fileDrag.Dispose();
+        _systemMonitor?.Dispose();
+        EndSignals();
+        ObjectiveCMessages.SendVoid(_window.Object, CocoaSelectors.Close);
+        _trackingArea.Dispose();
+        _layer?.Dispose();
+        _colors?.Dispose();
+        _wakeEvent.Dispose();
+        _distantPast.Dispose();
+        _distantFuture.Dispose();
+        _window.Dispose();
     }
 
     /// <summary>Shows a finished CPU frame as the contents of the window's layer.</summary>
@@ -582,43 +716,6 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
         {
             owned.Dispose();
         }
-    }
-
-    /// <inheritdoc/>
-    void ICocoaClosable.AskToClose()
-    {
-        // A request to quit asks again even when an earlier close was refused: the person wants the app to end now.
-        Volatile.Write(ref _closeReported, 0);
-        RequestClose();
-    }
-
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
-    {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
-        {
-            return;
-        }
-
-        // Events for the native window that arrive after this go nowhere rather than to a window that has gone.
-        _hostedClass.Owner.Detach(_window.Object);
-        _delegate?.RemoveWindow(this);
-        Backend.Dispose();
-        Accessibility.Dispose();
-        _menuBar?.Dispose();
-        _textClient.Dispose();
-        _composer.Dispose();
-        _fileDrag.Dispose();
-        _systemMonitor?.Dispose();
-        base.Dispose(disposing);
-        ObjectiveCMessages.SendVoid(_window.Object, CocoaSelectors.Close);
-        _trackingArea.Dispose();
-        _layer?.Dispose();
-        _colors?.Dispose();
-        _wakeEvent.Dispose();
-        _distantPast.Dispose();
-        _distantFuture.Dispose();
-        _window.Dispose();
     }
 
     /// <summary>Makes a Core Graphics image over a frame's pixels, which the image keeps.</summary>
@@ -723,7 +820,7 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
         // The new backend has a new layer, which needs the display scale as well as the size.
         ReadSize();
         Backend.Resize(_size);
-        Signals.Exposed.OnNext(default);
+        _exposed.OnNext(default);
     }
 
     /// <summary>Reads the size of the drawing area and the display scale.</summary>
@@ -748,7 +845,7 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
         if (_size != before)
         {
             Backend.Resize(_size);
-            Signals.Resized.OnNext(_size);
+            _resized.OnNext(_size);
         }
 
         // Source: NSWindow isZoomed and isKeyWindow, which Cocoa also announces with the NSWindowDidBecomeKey and NSWindowDidResignKey notifications.
@@ -756,7 +853,7 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
         if (states != _states)
         {
             _states = states;
-            Signals.StateChanged.OnNext(states);
+            _stateChanged.OnNext(states);
         }
 
         if (_shown && !ObjectiveCMessages.SendBoolean(_window.Object, CocoaSelectors.IsVisible))
@@ -816,12 +913,20 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
         ObjectiveCMessages.SendVoid(_application, CocoaSelectors.SendEvent, next);
     }
 
+    /// <inheritdoc/>
+    void ICocoaClosable.AskToClose()
+    {
+        // A request to quit asks again even when an earlier close was refused: the person wants the app to end now.
+        Volatile.Write(ref _closeReported, 0);
+        RequestClose();
+    }
+
     /// <summary>Asks the app to close the window, once, as Command and Q and Quit in the application menu do; it asks about unsaved work first.</summary>
     private void RequestClose()
     {
         if (Interlocked.Exchange(ref _closeReported, 1) == 0)
         {
-            Signals.CloseRequested.OnNext(default);
+            _closeRequested.OnNext(default);
         }
     }
 
@@ -856,7 +961,7 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
         // While text is marked the keys belong to the input method, so the app is not told of them.
         if (!down || !_composer.HasMarkedText)
         {
-            (down ? Signals.KeyDown : Signals.KeyUp).OnNext(new(key, modifiers));
+            (down ? _keyDown : _keyUp).OnNext(new(key, modifiers));
         }
 
         // The key may have closed the window, which then types nothing.
@@ -888,7 +993,7 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
             characters = FoundationStrings.Read(text);
         }
 
-        CocoaText.Report(characters, modifiers, Signals.TextInput);
+        CocoaText.Report(characters, modifiers, _textInput);
     }
 
     /// <summary>Reports a pointer or scroll event, and leaves alone an event the app has no use for.</summary>
@@ -901,7 +1006,7 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
             // Only the window's own tracking area means the pointer left the window.
             if (ObjectiveCMessages.Send(next, CocoaSelectors.TrackingArea) == _trackingArea.Object)
             {
-                Signals.PointerLeft.OnNext(default);
+                _pointerLeft.OnNext(default);
             }
 
             return;
@@ -912,7 +1017,7 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
         {
             // A trackpad reports points and a wheel reports lines, and a line is one notch.
             var perNotch = ObjectiveCMessages.SendBoolean(next, CocoaSelectors.HasPreciseScrollingDeltas) ? PointsPerNotch : 1;
-            Signals.Scrolled.OnNext(new(
+            _scrolled.OnNext(new(
                 ObjectiveCMessages.SendDouble(next, CocoaSelectors.ScrollingDeltaX) / perNotch,
                 ObjectiveCMessages.SendDouble(next, CocoaSelectors.ScrollingDeltaY) / perNotch,
                 held));
@@ -921,7 +1026,7 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
 
         if (IsMove(type))
         {
-            Signals.PointerMoved.OnNext(PointerAt(next, _held, held));
+            _pointerMoved.OnNext(PointerAt(next, _held, held));
             return;
         }
 
@@ -933,7 +1038,7 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
 
         var pressed = IsPress(type);
         _held = pressed ? _held | button : _held & ~button;
-        (pressed ? Signals.PointerDown : Signals.PointerUp).OnNext(PointerAt(next, button, held));
+        (pressed ? _pointerDown : _pointerUp).OnNext(PointerAt(next, button, held));
     }
 
     /// <summary>Reads where the pointer is, in device pixels from the top left of the drawing area.</summary>
@@ -945,5 +1050,27 @@ public sealed class CocoaWindow : ObservableWindow, IPlatformWindow, INativeMenu
     {
         var location = CocoaMessages.SendPoint(next, CocoaSelectors.LocationInWindow);
         return new((int)Math.Round(location.X * Scale), (int)Math.Round((_heightInPoints - location.Y) * Scale), buttons, held);
+    }
+
+    /// <summary>Tells everything that follows the window that it has ended.</summary>
+    private void EndSignals()
+    {
+        _exposed.CompleteAndDispose();
+        _resized.CompleteAndDispose();
+        _closeRequested.CompleteAndDispose();
+        _stateChanged.CompleteAndDispose();
+        _reconnected.CompleteAndDispose();
+        _displaysChanged.CompleteAndDispose();
+        _keyDown.CompleteAndDispose();
+        _keyUp.CompleteAndDispose();
+        _textInput.CompleteAndDispose();
+        _pointerDown.CompleteAndDispose();
+        _pointerUp.CompleteAndDispose();
+        _pointerMoved.CompleteAndDispose();
+        _pointerCancelled.CompleteAndDispose();
+        _pointerLeft.CompleteAndDispose();
+        _scrolled.CompleteAndDispose();
+        _surroundingDeleted.CompleteAndDispose();
+        _surroundingSelected.CompleteAndDispose();
     }
 }

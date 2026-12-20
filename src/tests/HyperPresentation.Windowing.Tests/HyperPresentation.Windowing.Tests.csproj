@@ -5,8 +5,6 @@
 
   <ItemGroup>
     <PackageReference Include="CsCheck" />
-    <Compile Include="..\Shared\WindowLog.cs" Link="Shared\WindowLog.cs" />
-    <Compile Include="..\Shared\WindowReport.cs" Link="Shared\WindowReport.cs" />
     <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
     <Compile Include="..\Shared\FieldValues.cs" Link="Shared\FieldValues.cs" />
     <Compile Include="..\Shared\LibCEnvironment.cs" Link="Shared\LibCEnvironment.cs" />
