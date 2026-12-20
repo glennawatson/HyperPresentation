@@ -19,7 +19,7 @@ namespace HyperPresentation.Controls.Elements;
 /// a click on the box or Space turns a check over, and Shift extends the checks from the last tile turned over.
 /// </summary>
 [DebuggerDisplay("TileView {Name}: {Tiles.Count} tiles")]
-public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, IAccessibleParts
+public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, IAccessibleParts, ITileRows, IEndRows
 {
     /// <summary>The rows of tiles a view asks room for when none are asked for.</summary>
     private const int DefaultRows = 3;
@@ -122,6 +122,24 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
             Invalidate(false);
         }
     }
+
+    /// <summary>Gets or sets how many rows before the end <see cref="EndNeared"/> tells; 0 for as many as are in view.</summary>
+    [Range(0, int.MaxValue)]
+    public int LoadAheadRows
+    {
+        get;
+        set => field = Math.Max(0, value);
+    }
+
+    /// <summary>
+    /// Gets a signal of how many items there are, each time the person nears the end of them, so that more can be added before they
+    /// get there. It tells once until there are more items or the person moves away.
+    /// </summary>
+    public IObservable<int> EndNeared => EndWatch.Neared;
+
+    /// <inheritdoc/>
+    [System.ComponentModel.Browsable(false)]
+    public EndWatch EndWatch { get; } = new();
 
     /// <summary>Gets the tiles the user makes current.</summary>
     public IObservable<int> SelectedIndexChanged => _selectionChanged;
@@ -311,6 +329,7 @@ public sealed partial class TileView : IKeyboardElement, IGenerated, IRowView, I
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
+        EndWatch.Dispose();
         _checkedChanged.OnCompleted();
         _checkedChanged.Dispose();
         foreach (var surface in Surfaces.Values)

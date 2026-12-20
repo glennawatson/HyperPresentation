@@ -3442,7 +3442,7 @@
           "properties": {
             "bind": {
               "type": "string",
-              "description": "A path to the collection."
+              "description": "A path to the items: a collection, whose changes are followed, an IAsyncEnumerable read as the user nears the end, or an IObservable whose items are added as they arrive."
             },
             "text": {
               "type": "string",
@@ -3511,6 +3511,10 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
+        "endNeared": {
+          "$ref": "#/$defs/signal",
+          "description": "A signal of how many items there are, each time the person nears the end of them, so that more can be added before they get there. It tells once until there are more items or the person moves away."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -3536,6 +3540,11 @@
         "items": {
           "$ref": "#/$defs/textList",
           "description": "The items."
+        },
+        "loadAheadRows": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "description": "How many rows before the end EndNeared tells; 0 for as many as are in view."
         },
         "offsetX": {
           "$ref": "#/$defs/number",
@@ -6342,7 +6351,7 @@
           "properties": {
             "bind": {
               "type": "string",
-              "description": "A path to the collection."
+              "description": "A path to the items: a collection, whose changes are followed, an IAsyncEnumerable read as the user nears the end, or an IObservable whose items are added as they arrive."
             },
             "text": {
               "type": "string",
@@ -6442,6 +6451,10 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
+        "endNeared": {
+          "$ref": "#/$defs/signal",
+          "description": "A signal of how many items there are, each time the person nears the end of them, so that more can be added before they get there. It tells once until there are more items or the person moves away."
+        },
         "followsSelection": {
           "$ref": "#/$defs/flag",
           "description": "Whether the list scrolls to show a selection the app sets, as it does unless turned off. A list the user scrolls stays where it is until the selection moves again."
@@ -6475,6 +6488,11 @@
         "items": {
           "$ref": "#/$defs/textList",
           "description": "The items."
+        },
+        "loadAheadRows": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "description": "How many rows before the end EndNeared tells; 0 for as many as are in view."
         },
         "offsetX": {
           "$ref": "#/$defs/number",
@@ -10428,6 +10446,10 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
+        "endNeared": {
+          "$ref": "#/$defs/signal",
+          "description": "A signal of how many children there are, each time less than another view of them is left, so that more can be added before the person gets there. It tells once until the content grows or the person moves away."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -13285,6 +13307,35 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "itemList": {
+          "description": "the table shows a row for each item of a view model collection, with the text of each cell read through the members named, in the columns' order, following the collection's changes, with the selected item kept in step and a command run with each row opened.",
+          "type": "object",
+          "required": [
+            "bind"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "bind": {
+              "type": "string",
+              "description": "A path to the items: a collection, whose changes are followed, an IAsyncEnumerable read as the user nears the end, or an IObservable whose items are added as they arrive."
+            },
+            "cells": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The members of an item that give the text of its cells, one for each column."
+            },
+            "selected": {
+              "type": "string",
+              "description": "A path to the selected item, kept in step with the current row."
+            },
+            "activated": {
+              "type": "string",
+              "description": "A path to an ICommand run with the item of each row the user opens, or the name of a view model method that takes the item."
+            }
+          }
+        },
         "accessibleDescription": {
           "$ref": "#/$defs/text",
           "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
@@ -13365,6 +13416,10 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
+        "endNeared": {
+          "$ref": "#/$defs/signal",
+          "description": "A signal of how many items there are, each time the person nears the end of them, so that more can be added before they get there. It tells once until there are more items or the person moves away."
+        },
         "followsSelection": {
           "$ref": "#/$defs/flag",
           "description": "Whether the view scrolls to show a selection the app sets, as it does unless turned off. A view the user scrolls stays where it is until the selection moves again."
@@ -13390,6 +13445,11 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "loadAheadRows": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "description": "How many rows before the end EndNeared tells; 0 for as many as are in view."
         },
         "offsetX": {
           "$ref": "#/$defs/number",
@@ -13905,6 +13965,36 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "itemList": {
+          "description": "the view shows a tile for each item of a view model collection, its caption and picture read through the members named, following the collection's changes, with the selected item kept in step and a command run with each tile opened.",
+          "type": "object",
+          "required": [
+            "bind"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "bind": {
+              "type": "string",
+              "description": "A path to the items: a collection, whose changes are followed, an IAsyncEnumerable read as the user nears the end, or an IObservable whose items are added as they arrive."
+            },
+            "text": {
+              "type": "string",
+              "description": "The member of an item that gives its caption; without it, the item's own text."
+            },
+            "image": {
+              "type": "string",
+              "description": "The member of an item that gives its picture, an ImagePixels."
+            },
+            "selected": {
+              "type": "string",
+              "description": "A path to the selected item, kept in step with the current tile."
+            },
+            "activated": {
+              "type": "string",
+              "description": "A path to an ICommand run with the item of each row the user opens, or the name of a view model method that takes the item."
+            }
+          }
+        },
         "accessibleDescription": {
           "$ref": "#/$defs/text",
           "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
@@ -13989,6 +14079,10 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
+        "endNeared": {
+          "$ref": "#/$defs/signal",
+          "description": "A signal of how many items there are, each time the person nears the end of them, so that more can be added before they get there. It tells once until there are more items or the person moves away."
+        },
         "followsSelection": {
           "$ref": "#/$defs/flag",
           "description": "Whether the view scrolls to show a selection the app sets, as it does unless turned off. A view the user scrolls stays where it is until the selection moves again."
@@ -14018,6 +14112,11 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "loadAheadRows": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "description": "How many rows before the end EndNeared tells; 0 for as many as are in view."
         },
         "offsetX": {
           "$ref": "#/$defs/number",
@@ -14713,6 +14812,10 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
+        "endNeared": {
+          "$ref": "#/$defs/signal",
+          "description": "A signal of how many items there are, each time the person nears the end of them, so that more can be added before they get there. It tells once until there are more items or the person moves away."
+        },
         "expandedChanged": {
           "$ref": "#/$defs/signal",
           "description": "The items that open and close, by the user or from code."
@@ -14742,6 +14845,19 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "loadAheadRows": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "description": "How many rows before the end EndNeared tells; 0 for as many as are in view."
+        },
+        "loadingText": {
+          "$ref": "#/$defs/text",
+          "description": "The words of a row that stands for items still to come."
+        },
+        "moreShown": {
+          "$ref": "#/$defs/signal",
+          "description": "The nodes that stand for children still to come, each time one comes into view. See IsMore."
         },
         "offsetX": {
           "$ref": "#/$defs/number",

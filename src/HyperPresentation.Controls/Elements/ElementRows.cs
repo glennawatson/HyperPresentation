@@ -431,7 +431,7 @@ public static class ElementRows
             return false;
         }
 
-        view.ChooseRow(Math.Clamp(row, 0, view.RowCount - 1));
+        view.ChooseRow(Math.Clamp(row, 0, LastChoosable(view)));
         RowIntoView(host, view);
         return true;
     }
@@ -479,6 +479,20 @@ public static class ElementRows
 
         // A view shorter than a row cannot show all of it, so it shows the row's top.
         view.RowViewState.Scroll = Math.Clamp(Math.Clamp(view.RowViewState.Scroll, Math.Min(top + row - height, top), top), 0, MostScroll(look, view));
+    }
+
+    /// <summary>Gets the last row the user can choose, which is not one that stands for items still to come.</summary>
+    /// <param name="view">The view, which has rows.</param>
+    /// <returns>The row.</returns>
+    private static int LastChoosable(IRowView view)
+    {
+        var last = view.RowCount - 1;
+        while (view is TreeView tree && last > 0 && tree.Rows[last].Node.IsMore)
+        {
+            last--;
+        }
+
+        return last;
     }
 
     /// <summary>Lights the tile under the pointer.</summary>
@@ -631,7 +645,7 @@ public static class ElementRows
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key turns the item over.</returns>
     private static bool Turns(TreeNode node, bool open, Key key) =>
-        key == Core.Input.Key.Space || (key == Core.Input.Key.Right && node.Children.Count > 0 && !open) || (key == Core.Input.Key.Left && open);
+        key == Core.Input.Key.Space || (key == Core.Input.Key.Right && node.CanOpen && !open) || (key == Core.Input.Key.Left && open);
 
     /// <summary>Gets the row a key steps to from an item it does not turn over: Right into an open item's first child, Left out to the parent.</summary>
     /// <param name="shown">The item's row.</param>

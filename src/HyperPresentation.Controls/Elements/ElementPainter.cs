@@ -53,6 +53,7 @@ public static class ElementPainter
 
         host.Painted();
         host.Reader?.Sync();
+        ElementEnds.Tell(host);
     }
 
     /// <summary>Gets the state an element is drawn in.</summary>
@@ -91,6 +92,11 @@ public static class ElementPainter
         if (!element.IsVisible || (host.Clip.Width > 0 && !host.Clip.Intersects(element.Bounds)))
         {
             return;
+        }
+
+        if (element.ElementState.EndWatch is { } watch)
+        {
+            ElementEnds.Watch(host, element, watch);
         }
 
         if (element.ElementState.Opacity >= 1)
@@ -342,6 +348,7 @@ public static class ElementPainter
 
         host.Clip = outer;
         Clipping.Restore(pass, outer);
+        ElementEnds.Watch(host, scroll, shown);
         ElementScrollBars.Draw(pass, host, scroll, Orientation.Vertical);
         ElementScrollBars.Draw(pass, host, scroll, Orientation.Horizontal);
     }
@@ -470,6 +477,9 @@ public static class ElementPainter
                     BarState = ElementScrollBars.StateOf(host, list, Orientation.Vertical),
                 };
                 ListPainter.Draw(pass, look, bounds, content, state, host.Clip);
+                var rows = list.Items.Count;
+                var shown = (int)(ListPainter.RowArea(look, bounds).Height / look.Metrics.RowHeight);
+                ElementEnds.Watch(host, list, Math.Min(rows - 1, (int)(list.Scroll / look.Metrics.RowHeight) + shown), shown, rows, rows);
                 break;
             }
 

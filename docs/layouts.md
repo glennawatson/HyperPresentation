@@ -52,6 +52,7 @@ The generator reads each element's members from its C# type, so a layout can set
 
 - An element that implements `IElement` and is a panel (it has `Children`) takes `children`.
 - An element that implements `ITextRows` takes `itemList`; one that also implements `IActivatableRows` can have its rows opened, by an `activated` command or method.
+- An element that implements `ICellRows` takes `itemList` with `cells`, and one that implements `ITileRows` takes it with an `image`.
 - An element that implements `ITreeRows` takes `itemTree`.
 - An element with an `IconName` property takes `iconSource`.
 - An element with a property that holds other elements takes them under that property's name: see [named places](custom-controls.md#named-places-for-other-controls).

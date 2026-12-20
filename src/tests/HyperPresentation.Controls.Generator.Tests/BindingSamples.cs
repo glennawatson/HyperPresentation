@@ -185,6 +185,8 @@ internal static class BindingSamples
             public Ask<Item, string?> Prompted { get; } = new();
             public Ask<Item, Choice?> Wrapped { get; } = new();
             public Node[] Nodes { get; } = [];
+            public System.IObservable<Item> Found { get; } = null!;
+            public System.Collections.Generic.IAsyncEnumerable<Item> Slow { get; } = null!;
             public static string[] Choices { get; } = [];
             public static string Shared = "";
             public static Item? SharedItem { get; set; }

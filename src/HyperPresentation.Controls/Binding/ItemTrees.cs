@@ -30,7 +30,7 @@ public static class ItemTrees
     {
         ArgumentNullException.ThrowIfNull(sources);
         ArgumentNullException.ThrowIfNull(onError);
-        var rows = new ItemTree<TItem>(tree, text, children);
+        var rows = new ItemTree<TItem>(tree, text, children, onError);
         rows.Source = sources.SubscribeSafe(rows.Reset, onError);
         return rows;
     }

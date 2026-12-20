@@ -7,6 +7,7 @@ using System.Collections.Specialized;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Core.Items;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Binding;
@@ -32,7 +33,16 @@ public sealed class ItemViewList<TItem> : IDisposable
     private readonly List<BoundView> _views = [];
 
     /// <summary>The collection followed, or <see langword="null"/>.</summary>
-    private IEnumerable<TItem>? _collection;
+    private IEnumerable<TItem?>? _collection;
+
+    /// <summary>What to end with the collection, or <see langword="null"/>.</summary>
+    private IDisposable? _owned;
+
+    /// <summary>Follows the collection's changes, or <see langword="null"/>.</summary>
+    private CollectionFollower? _following;
+
+    /// <summary>Asks lazy items for more as the end of the views comes near, or <see langword="null"/>.</summary>
+    private EndWatch? _end;
 
     /// <summary>Selects an index in the panel, or <see langword="null"/> when no selection is followed.</summary>
     private Action<int>? _select;
@@ -110,16 +120,28 @@ public sealed class ItemViewList<TItem> : IDisposable
 
     /// <summary>Replaces every view with the views of a new collection, and follows its changes.</summary>
     /// <param name="collection">The collection, or <see langword="null"/>.</param>
-    public void Reset(IEnumerable<TItem>? collection)
+    public void Reset(IEnumerable<TItem?>? collection)
     {
         Leave();
-        _collection = collection;
-        if (collection is INotifyCollectionChanged changes)
+        var opened = ItemSources.Open(collection, _onError);
+        _collection = opened.Collection;
+        _owned = opened.Owned;
+        _following = CollectionFollower.Follow(opened.Collection, OnCollectionChanged);
+        Rebuild();
+        if (opened.Collection is not ILazyItems<TItem> lazy)
         {
-            changes.CollectionChanged += OnCollectionChanged;
+            return;
         }
 
-        Rebuild();
+        _end = new();
+        _ = _end.Neared.SubscribeSafe(_ => lazy.LoadMore(), _onError);
+        _panel.ElementState.EndWatch = _end;
+        if (lazy.Count > 0)
+        {
+            return;
+        }
+
+        lazy.LoadMore();
     }
 
     /// <inheritdoc/>
@@ -168,6 +190,12 @@ public sealed class ItemViewList<TItem> : IDisposable
                 return;
             }
 
+            case NotifyCollectionChangedAction.Replace when args.NewItems is { } same && Holds(args.NewStartingIndex, same):
+            {
+                // The items say that something in them changed, which their views follow themselves.
+                return;
+            }
+
             case NotifyCollectionChangedAction.Replace when args is { OldItems: { } old, NewItems: { } added } && args.NewStartingIndex >= 0:
             {
                 RemoveRange(args.NewStartingIndex, old.Count);
@@ -192,10 +220,13 @@ public sealed class ItemViewList<TItem> : IDisposable
     /// <summary>Stops following the collection's changes.</summary>
     private void Leave()
     {
-        if (_collection is INotifyCollectionChanged changes)
-        {
-            changes.CollectionChanged -= OnCollectionChanged;
-        }
+        _following?.Dispose();
+        _following = null;
+        _owned?.Dispose();
+        _owned = null;
+        _end?.Dispose();
+        _end = null;
+        _panel.ElementState.EndWatch = null;
     }
 
     /// <summary>Builds every view again from the collection.</summary>
@@ -213,6 +244,28 @@ public sealed class ItemViewList<TItem> : IDisposable
         }
 
         _select?.Invoke(IndexOf(_selected));
+    }
+
+    /// <summary>Gets whether items are the ones already shown from a place on.</summary>
+    /// <param name="index">The place.</param>
+    /// <param name="items">The items.</param>
+    /// <returns><see langword="true"/> when every view stays.</returns>
+    private bool Holds(int index, IList items)
+    {
+        if (index < 0 || index + items.Count > _items.Count)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (!ReferenceEquals(_items[index + i], items[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Inserts the views of new items.</summary>

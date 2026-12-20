@@ -181,6 +181,11 @@ public sealed class ItemTreeFuzzTests
         rows.Select(picked);
         sources.OnNext(roots);
         sources.OnNext(roots);
+        for (var i = 0; i < view.Rows.Count; i++)
+        {
+            // The items under a row are read as it opens.
+            view.Expand(view.Rows[i].Node, true);
+        }
 
         return failures.Count == 0
             && rows.Count == items.Count + links

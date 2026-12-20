@@ -108,6 +108,9 @@ public sealed class ElementState
     /// <remarks>Internal: it is a cache of the painter's, and only right for the look it was made from.</remarks>
     internal StyledLook? StyledLook { get; set; }
 
+    /// <summary>Gets or sets what keeps watch for the end of a panel whose children are loaded as they are needed, or <see langword="null"/>.</summary>
+    internal EndWatch? EndWatch { get; set; }
+
     /// <summary>Gets or sets the storyboards started in the tree the element is the top of, while the tree is in no window.</summary>
     internal WaitingStoryboards? Started { get; set; }
 

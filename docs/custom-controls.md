@@ -194,7 +194,8 @@ The build works from your class alone. These names and framework attributes tell
 | `<Property>Changed` signal beside a property | Lets the property bind two ways. Send only the changes the person makes. |
 | `Release()` | Runs once when the control is disposed. |
 | `IconName` property | Layouts can give the control an `iconSource`. |
-| `ITextRows`, `ITreeRows`, `IActivatableRows`, `IExpandableRows` | Layouts can fill the control with `itemList` or `itemTree`, and open its rows. |
+| `ITextRows`, `ICellRows`, `ITileRows`, `ITreeRows`, `IActivatableRows`, `IExpandableRows` | Layouts can fill the control with `itemList` or `itemTree`, and open its rows. |
+| `IEndRows`, `ILazyTreeRows` | [Lazy sources](lists-and-data.md#long-slow-and-endless-lists) load more as the person nears the end, or opens a branch. Give `EndWatch` a new `EndWatch()`. |
 | `[Localizable(true)]` | Text people read, so a layout's translation reaches it. |
 | `[Required]` | A layout must give it, and not an empty text. |
 | `[Range]`, `[StringLength]`, `[MinLength]`, `[MaxLength]`, `[Length]`, `[AllowedValues]`, `[DeniedValues]`, `[RegularExpression]`, `[EmailAddress]`, `[Url]`, `[Phone]` | Wrong values in a layout, and wrong constants in C#, fail the build. |

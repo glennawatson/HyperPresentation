@@ -57,6 +57,16 @@ internal static class LayoutSchema
     /// <summary>The JSON word "string".</summary>
     private const string StringType = "string";
 
+    /// <summary>The member that names what runs when an item is opened.</summary>
+    private const string ActivatedKey = "activated";
+
+    /// <summary>What a list's collection path says.</summary>
+    private const string ItemsPath =
+        "A path to the items: a collection, whose changes are followed, an IAsyncEnumerable read as the user nears the end, or an IObservable whose items are added as they arrive.";
+
+    /// <summary>What a list's command says.</summary>
+    private const string Activated = "A path to an ICommand run with the item of each row the user opens, or the name of a view model method that takes the item.";
+
     /// <summary>The member that names a selected item's path.</summary>
     private const string SelectedKey = "selected";
 
@@ -138,9 +148,9 @@ internal static class LayoutSchema
             properties[ItemRowsReader.TreeKey] = ItemTree();
         }
 
-        if (symbols.ShowsRows(element.Type))
+        if (ItemsOf(symbols, element.Type) is { } items)
         {
-            properties[ItemRowsReader.ListKey] = ItemList(symbols.OpensRows(element.Type));
+            properties[ItemRowsReader.ListKey] = items;
         }
 
         if (MemberReader.FindProperty(element.Type, IconReader.NameProperty) is not null)
@@ -299,17 +309,64 @@ internal static class LayoutSchema
     {
         var members = new JsonObject
         {
-            [BindKey] = Text("A path to the collection."),
+            [BindKey] = Text(ItemsPath),
             ["text"] = Text("The member of an item that gives its text; without it, the item's own text."),
             [SelectedKey] = Text("A path to the selected item, kept in step with the selected row."),
         };
         if (opens)
         {
-            members["activated"] = Text("A path to an ICommand run with the item of each row the user opens, or the name of a view model method that takes the item.");
+            members[ActivatedKey] = Text(Activated);
         }
 
         return Bound(opens ? LayoutSentences.ItemList : LayoutSentences.ItemChoices, members);
     }
+
+    /// <summary>Gets the schema of the items an element shows.</summary>
+    /// <param name="symbols">The known types.</param>
+    /// <param name="element">The element's type.</param>
+    /// <returns>The schema, or <see langword="null"/> for an element that shows none.</returns>
+    private static JsonObject? ItemsOf(KnownSymbols symbols, ITypeSymbol element)
+    {
+        if (symbols.ShowsCells(element))
+        {
+            return ItemCells();
+        }
+
+        if (symbols.ShowsTiles(element))
+        {
+            return ItemTiles();
+        }
+
+        return symbols.ShowsRows(element) ? ItemList(symbols.OpensRows(element)) : null;
+    }
+
+    /// <summary>Gets the schema of a table's items.</summary>
+    /// <returns>The schema.</returns>
+    private static JsonObject ItemCells() =>
+        Bound(LayoutSentences.ItemCells, new()
+        {
+            [BindKey] = Text(ItemsPath),
+            ["cells"] = new JsonObject
+            {
+                [TypeKey] = ArrayType,
+                [ItemsKey] = new JsonObject { [TypeKey] = StringType },
+                [DescriptionKey] = "The members of an item that give the text of its cells, one for each column.",
+            },
+            [SelectedKey] = Text("A path to the selected item, kept in step with the current row."),
+            [ActivatedKey] = Text(Activated),
+        });
+
+    /// <summary>Gets the schema of a tile view's items.</summary>
+    /// <returns>The schema.</returns>
+    private static JsonObject ItemTiles() =>
+        Bound(LayoutSentences.ItemTiles, new()
+        {
+            [BindKey] = Text(ItemsPath),
+            ["text"] = Text("The member of an item that gives its caption; without it, the item's own text."),
+            ["image"] = Text("The member of an item that gives its picture, an ImagePixels."),
+            [SelectedKey] = Text("A path to the selected item, kept in step with the current tile."),
+            [ActivatedKey] = Text(Activated),
+        });
 
     /// <summary>Gets the schema of a panel's view binding.</summary>
     /// <param name="items">Whether it shows a view per item, which can follow a selection.</param>

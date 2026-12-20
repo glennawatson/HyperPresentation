@@ -17,7 +17,7 @@ namespace HyperPresentation.Controls.Elements;
 /// so the table never holds a second copy of the data.
 /// </summary>
 [DebuggerDisplay("Table {Name}: {Columns.Count} columns, {Rows.Count} rows")]
-public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAccessibleParts
+public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAccessibleParts, ICellRows, IEndRows
 {
     /// <summary>Signals each row the user makes current.</summary>
     private readonly Signal<int> _selectionChanged = new();
@@ -87,6 +87,24 @@ public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAcc
         get;
         set => SetPaint(ref field, value);
     }
+
+    /// <summary>Gets or sets how many rows before the end <see cref="EndNeared"/> tells; 0 for as many as are in view.</summary>
+    [Range(0, int.MaxValue)]
+    public int LoadAheadRows
+    {
+        get;
+        set => field = Math.Max(0, value);
+    }
+
+    /// <summary>
+    /// Gets a signal of how many items there are, each time the person nears the end of them, so that more can be added before they
+    /// get there. It tells once until there are more items or the person moves away.
+    /// </summary>
+    public IObservable<int> EndNeared => EndWatch.Neared;
+
+    /// <inheritdoc/>
+    [System.ComponentModel.Browsable(false)]
+    public EndWatch EndWatch { get; } = new();
 
     /// <summary>Gets the rows the user makes current.</summary>
     public IObservable<int> SelectedIndexChanged => _selectionChanged;
@@ -230,6 +248,7 @@ public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAcc
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
+        EndWatch.Dispose();
         _selectionChanged.OnCompleted();
         _selectionChanged.Dispose();
         _activated.OnCompleted();

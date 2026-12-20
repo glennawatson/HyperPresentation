@@ -654,7 +654,8 @@ public static class ElementLayout
     private static double Widest(ControlLook look, ComboBox combo)
     {
         var widest = 0.0;
-        for (var i = 0; i < combo.Items.Count; i++)
+        var measured = combo.Items is IMeasuredRows { MeasuredRows: var first } ? first : combo.Items.Count;
+        for (var i = 0; i < measured; i++)
         {
             widest = Math.Max(widest, Labels.Width(look, combo.Items[i], look.Body));
         }

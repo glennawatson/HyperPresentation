@@ -16,7 +16,7 @@ namespace HyperPresentation.Controls.Elements;
 /// thousand items costs a frame no more than a list of ten.
 /// </summary>
 [DebuggerDisplay("ListView {Name}: {Items.Count} items")]
-public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGenerated
+public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGenerated, IEndRows
 {
     /// <summary>The rows a list shows when no height is asked for.</summary>
     private const int DefaultRows = 8;
@@ -147,6 +147,24 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     [System.ComponentModel.DefaultValue(true)]
     public bool FollowsSelection { get; set; } = true;
 
+    /// <summary>Gets or sets how many rows before the end <see cref="EndNeared"/> tells; 0 for as many as are in view.</summary>
+    [Range(0, int.MaxValue)]
+    public int LoadAheadRows
+    {
+        get;
+        set => field = Math.Max(0, value);
+    }
+
+    /// <summary>
+    /// Gets a signal of how many items there are, each time the person nears the end of them, so that more can be added before they
+    /// get there. It tells once until there are more items or the person moves away.
+    /// </summary>
+    public IObservable<int> EndNeared => EndWatch.Neared;
+
+    /// <inheritdoc/>
+    [System.ComponentModel.Browsable(false)]
+    public EndWatch EndWatch { get; } = new();
+
     /// <summary>Gets the choices the user makes, with the chosen row.</summary>
     public IObservable<int> SelectedIndexChanged => _selectionChanged;
 
@@ -208,10 +226,12 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     /// <summary>Drops the checks of rows that a shorter list no longer has.</summary>
     private void ForgetCheckedBeyondItems()
     {
-        foreach (var row in CheckedIndices)
+        if (CheckedRows.Count == 0)
         {
-            _ = row >= _items.Count && CheckedRows.Remove(row);
+            return;
         }
+
+        _ = CheckedRows.RemoveWhere(row => row >= _items.Count);
     }
 
     /// <inheritdoc/>
@@ -250,6 +270,7 @@ public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGene
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
     {
+        EndWatch.Dispose();
         _selectionChanged.OnCompleted();
         _selectionChanged.Dispose();
         _activated.OnCompleted();

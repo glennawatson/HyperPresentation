@@ -1413,5 +1413,20 @@
     "type": "ActivatorCache",
     "frame": "HyperPresentation.App.State.AppStateFile.",
     "reason": "The system's cache of how to make a type, made once as the serializer first meets the type."
+  },
+  {
+    "type": "System.Collections.Specialized.NotifyCollectionChangedEventArgs",
+    "frame": "HyperPresentation.Benchmarks.LazyRowsBenchmarks.AddAndRemove",
+    "reason": "The collection's own report of a change, which .NET makes for each."
+  },
+  {
+    "type": "System.Collections.Specialized.SingleItemReadOnlyList",
+    "frame": "HyperPresentation.Benchmarks.LazyRowsBenchmarks.AddAndRemove",
+    "reason": "The changed item in the collection's own report, which .NET makes for each."
+  },
+  {
+    "type": "HyperPresentation.Controls.Binding.RowsInView",
+    "frame": "HyperPresentation.Controls.Binding.",
+    "reason": "The list a control is given when its items change, 32 bytes however many rows there are. A control takes the list it has already for unchanged rows, so each change needs a new one."
   }
 ]

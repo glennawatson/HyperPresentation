@@ -30,7 +30,7 @@ internal sealed class ItemExpansion<TItem> : IDisposable
     private readonly Action<TItem, bool>? _write;
 
     /// <summary>The items whose changes are followed.</summary>
-    private readonly List<INotifyPropertyChanged> _followed = [];
+    private readonly Dictionary<TreeNode, INotifyPropertyChanged> _followed = [with(ReferenceEqualityComparer.Instance)];
 
     /// <summary>The subscription to the nodes the user opens and closes.</summary>
     private readonly IDisposable _watch;
@@ -63,37 +63,49 @@ internal sealed class ItemExpansion<TItem> : IDisposable
     }
 
     /// <summary>Opens the nodes of the items that are open, and follows the items' later changes.</summary>
-    /// <param name="items">The item each node shows.</param>
-    internal void Apply(Dictionary<TreeNode, TItem> items)
+    /// <param name="branches">The items. Opening one may read the items under it, which are then applied in turn.</param>
+    internal void Apply(List<TreeBranch<TItem>> branches)
     {
-        Forget();
+        var wasApplying = _isApplying;
         _isApplying = true;
         try
         {
-            foreach (var (node, item) in items)
+            for (var i = 0; i < branches.Count; i++)
             {
-                _rows.Expand(node, _read(item));
-                if (item is not INotifyPropertyChanged notifier)
+                var branch = branches[i];
+                _rows.Expand(branch.Node, _read(branch.Item));
+                if (branch.Item is not INotifyPropertyChanged notifier || !_followed.TryAdd(branch.Node, notifier))
                 {
                     continue;
                 }
 
                 notifier.PropertyChanged += OnItemChanged;
-                _followed.Add(notifier);
             }
         }
         finally
         {
-            _isApplying = false;
+            _isApplying = wasApplying;
         }
+    }
+
+    /// <summary>Stops following the item of a node that is gone.</summary>
+    /// <param name="node">The node.</param>
+    internal void Forget(TreeNode node)
+    {
+        if (!_followed.Remove(node, out var notifier))
+        {
+            return;
+        }
+
+        notifier.PropertyChanged -= OnItemChanged;
     }
 
     /// <summary>Stops following the items.</summary>
     private void Forget()
     {
-        for (var i = 0; i < _followed.Count; i++)
+        foreach (var notifier in _followed.Values)
         {
-            _followed[i].PropertyChanged -= OnItemChanged;
+            notifier.PropertyChanged -= OnItemChanged;
         }
 
         _followed.Clear();
