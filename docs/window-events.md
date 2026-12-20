@@ -85,6 +85,10 @@ using var scrolled = window.Scrolled.SubscribeSafe(scroll => ElementInput.Scroll
 
 Each method returns `true` when a control used the input.
 
+## A window of your own
+
+The windows for Windows, macOS and Linux derive from `ObservableWindow`, which has the observables every window shares. Do the same if you write an `IPlatformWindow` for another system. Report what happens through `Signals`, such as `Signals.KeyDown.OnNext(key)`. Disposing the window ends them all.
+
 ## See also
 
 - [App lifecycle](app-lifecycle.md)

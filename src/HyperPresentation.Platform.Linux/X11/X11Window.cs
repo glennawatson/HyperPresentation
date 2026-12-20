@@ -11,13 +11,11 @@ using System.Text;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Rendering.Vulkan;
-using HyperPresentation.Shared;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.Linux.X11;
@@ -28,7 +26,7 @@ namespace HyperPresentation.Platform.Linux.X11;
 /// because closing it from a finalizer could free the display before the Vulkan surface that was made on it.
 /// </summary>
 [DebuggerDisplay("X11Window: {ClientSize}")]
-public sealed class X11Window : IPlatformWindow
+public sealed class X11Window : ObservableWindow, IPlatformWindow
 {
     /// <summary>The X11 event type for a changed property.</summary>
     private const int PropertyNotifyType = 28;
@@ -71,57 +69,6 @@ public sealed class X11Window : IPlatformWindow
 
     /// <summary>The sessions that may fail one after another before a lost window is given up.</summary>
     private const int MostFailedRebuilds = 3;
-
-    /// <summary>Signals that part of the window needs drawing again.</summary>
-    private readonly Signal<RxVoid> _exposed = new();
-
-    /// <summary>Signals the drawing area's new size.</summary>
-    private readonly Signal<SurfaceSize> _resized = new();
-
-    /// <summary>Signals that the user asked to close the window.</summary>
-    private readonly Signal<RxVoid> _closeRequested = new();
-
-    /// <summary>Signals the window's new states.</summary>
-    private readonly Signal<WindowStates> _stateChanged = new();
-
-    /// <summary>Signals that the window was rebuilt, with its size.</summary>
-    private readonly Signal<SurfaceSize> _reconnected = new();
-
-    /// <summary>Signals that a display was added, removed or rearranged.</summary>
-    private readonly Signal<RxVoid> _displaysChanged = new();
-
-    /// <summary>Signals each key going down.</summary>
-    private readonly Signal<KeyInput> _keyDown = new();
-
-    /// <summary>Signals each key coming up.</summary>
-    private readonly Signal<KeyInput> _keyUp = new();
-
-    /// <summary>Signals each character typed.</summary>
-    private readonly Signal<TypedCharacter> _textInput = new();
-
-    /// <summary>Signals each pointer button going down.</summary>
-    private readonly Signal<PointerInput> _pointerDown = new();
-
-    /// <summary>Signals each pointer button coming up.</summary>
-    private readonly Signal<PointerInput> _pointerUp = new();
-
-    /// <summary>Signals each move of the pointer.</summary>
-    private readonly Signal<PointerInput> _pointerMoved = new();
-
-    /// <summary>Signals each press that ended without its button coming up.</summary>
-    private readonly Signal<PointerInput> _pointerCancelled = new();
-
-    /// <summary>Signals the pointer leaving the drawing area.</summary>
-    private readonly Signal<RxVoid> _pointerLeft = new();
-
-    /// <summary>Signals each turn of the wheel.</summary>
-    private readonly Signal<ScrollInput> _scrolled = new();
-
-    /// <summary>Signals the text an input method takes away beside the cursor.</summary>
-    private readonly Signal<SurroundingDeletion> _surroundingDeleted = new();
-
-    /// <summary>Signals the text an input method selects.</summary>
-    private readonly Signal<SurroundingSelection> _surroundingSelected = new();
 
     /// <summary>Makes the backend that replaces a lost one.</summary>
     private readonly BackendRecovery _recovery = new();
@@ -364,57 +311,6 @@ public sealed class X11Window : IPlatformWindow
     public ISystemMonitor SystemMonitor => _systemMonitor ??= LinuxSystemMonitor.ForSession();
 
     /// <inheritdoc/>
-    public IObservable<RxVoid> Exposed => _exposed;
-
-    /// <inheritdoc/>
-    public IObservable<SurfaceSize> Resized => _resized;
-
-    /// <inheritdoc/>
-    public IObservable<RxVoid> CloseRequested => _closeRequested;
-
-    /// <inheritdoc/>
-    public IObservable<WindowStates> StateChanged => _stateChanged;
-
-    /// <inheritdoc/>
-    public IObservable<SurfaceSize> Reconnected => _reconnected;
-
-    /// <inheritdoc/>
-    public IObservable<RxVoid> DisplaysChanged => _displaysChanged;
-
-    /// <inheritdoc/>
-    public IObservable<KeyInput> KeyDown => _keyDown;
-
-    /// <inheritdoc/>
-    public IObservable<KeyInput> KeyUp => _keyUp;
-
-    /// <inheritdoc/>
-    public IObservable<TypedCharacter> TextInput => _textInput;
-
-    /// <inheritdoc/>
-    public IObservable<PointerInput> PointerDown => _pointerDown;
-
-    /// <inheritdoc/>
-    public IObservable<PointerInput> PointerUp => _pointerUp;
-
-    /// <inheritdoc/>
-    public IObservable<PointerInput> PointerMoved => _pointerMoved;
-
-    /// <inheritdoc/>
-    public IObservable<PointerInput> PointerCancelled => _pointerCancelled;
-
-    /// <inheritdoc/>
-    public IObservable<RxVoid> PointerLeft => _pointerLeft;
-
-    /// <inheritdoc/>
-    public IObservable<ScrollInput> Scrolled => _scrolled;
-
-    /// <inheritdoc/>
-    public IObservable<SurroundingDeletion> SurroundingDeleted => _surroundingDeleted;
-
-    /// <inheritdoc/>
-    public IObservable<SurroundingSelection> SurroundingSelected => _surroundingSelected;
-
-    /// <inheritdoc/>
     public IObservable<string[]> FileDrops => _drops;
 
     /// <inheritdoc/>
@@ -571,7 +467,7 @@ public sealed class X11Window : IPlatformWindow
 
         if (Interlocked.Exchange(ref _frameWanted, 0) != 0)
         {
-            _exposed.OnNext(default);
+            Signals.Exposed.OnNext(default);
         }
 
         TakeEvents();
@@ -632,28 +528,6 @@ public sealed class X11Window : IPlatformWindow
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool StartFileDrag(string[] paths) => paths.Length > 0 && IsReachable && _session.Drag.Start(SelectionPayload.Files(paths));
 
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
-        {
-            return;
-        }
-
-        _reconnect?.Dispose();
-        Backend.Dispose();
-        Interlocked.Exchange(ref _gpu, null)?.Dispose();
-        Accessibility.Dispose();
-        _systemMonitor?.Dispose();
-        EndSignals();
-        _drops.Dispose();
-        _droppedFiles.Dispose();
-        _composing.Dispose();
-        _session.Dispose();
-        _wake.Dispose();
-        _compositions.Dispose();
-    }
-
     /// <summary>Puts a window that is not yet shown where the one before it was. Static gravity places the drawing area there, not the frame.</summary>
     /// <param name="place">The top left of the drawing area on the screen.</param>
     internal void Place(ScreenPoint place)
@@ -665,6 +539,28 @@ public sealed class X11Window : IPlatformWindow
         var window = (nint)_session.Ids.Window;
         NativeMethods.XSetWMNormalHints(Display, window, hints);
         _ = NativeMethods.XMoveWindow(Display, window, place.X, place.Y);
+    }
+
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        _reconnect?.Dispose();
+        Backend.Dispose();
+        Interlocked.Exchange(ref _gpu, null)?.Dispose();
+        Accessibility.Dispose();
+        _systemMonitor?.Dispose();
+        base.Dispose(disposing);
+        _drops.Dispose();
+        _droppedFiles.Dispose();
+        _composing.Dispose();
+        _session.Dispose();
+        _wake.Dispose();
+        _compositions.Dispose();
     }
 
     /// <summary>Offers something on the clipboard, or keeps it for the next connection while there is none.</summary>
@@ -710,7 +606,7 @@ public sealed class X11Window : IPlatformWindow
 
         Backend = _recovery.Replace(Backend, this, static window => window.StartGpu(), static window => new CpuRenderBackend(window.Present));
         Backend.Resize(_size);
-        _exposed.OnNext(default);
+        Signals.Exposed.OnNext(default);
     }
 
     /// <summary>Starts the Vulkan backend on the context the window was given, or on a new one.</summary>
@@ -813,15 +709,15 @@ public sealed class X11Window : IPlatformWindow
         if (_states != WindowStates.None)
         {
             _states = WindowStates.None;
-            _stateChanged.OnNext(_states);
+            Signals.StateChanged.OnNext(_states);
         }
 
-        _reconnected.OnNext(_size);
+        Signals.Reconnected.OnNext(_size);
 
         // A window that is not shown gets no pointer, so the press ends here.
         if (!_shown)
         {
-            _press.Cancel(_pointerCancelled);
+            _press.Cancel(Signals.PointerCancelled);
         }
 
         // Whoever drew with the old backend has let go of its surfaces by now, and it goes while its display is still open.
@@ -873,7 +769,7 @@ public sealed class X11Window : IPlatformWindow
     private void ReportLoss()
     {
         _lossReported = true;
-        _closeRequested.OnNext(default);
+        Signals.CloseRequested.OnNext(default);
     }
 
     /// <summary>Handles the events that have arrived.</summary>
@@ -947,33 +843,33 @@ public sealed class X11Window : IPlatformWindow
 
             case X11EventReader.KeyReleaseType:
             {
-                _keyUp.OnNext(X11EventReader.ReadKey(raw, false));
+                Signals.KeyUp.OnNext(X11EventReader.ReadKey(raw, false));
                 break;
             }
 
             case X11EventReader.LeaveNotifyType:
             {
-                _pointerLeft.OnNext(default);
+                Signals.PointerLeft.OnNext(default);
                 break;
             }
 
             case X11EventReader.ExposeType:
             {
                 // A rebuilt window takes its press up again once it shows.
-                _press.Resume(_session.Pointer, _pointerMoved, _pointerCancelled);
-                _exposed.OnNext(default);
+                _press.Resume(_session.Pointer, Signals.PointerMoved, Signals.PointerCancelled);
+                Signals.Exposed.OnNext(default);
                 break;
             }
 
             case X11EventReader.ConfigureNotifyType when TryResize(X11EventReader.ReadSize(raw)):
             {
-                _resized.OnNext(_size);
+                Signals.Resized.OnNext(_size);
                 break;
             }
 
             case X11EventReader.ClientMessageType when X11EventReader.IsCloseRequest(raw, (nint)_session.Ids.CloseAtom):
             {
-                _closeRequested.OnNext(default);
+                Signals.CloseRequested.OnNext(default);
                 break;
             }
 
@@ -994,7 +890,7 @@ public sealed class X11Window : IPlatformWindow
         {
             var moved = X11EventReader.ReadMotion(raw);
             _press.Move(in moved);
-            _pointerMoved.OnNext(moved);
+            Signals.PointerMoved.OnNext(moved);
             return;
         }
 
@@ -1004,7 +900,7 @@ public sealed class X11Window : IPlatformWindow
             // Each notch comes as a press and a release of a button, and only the press counts.
             if (pressed)
             {
-                _scrolled.OnNext(scroll);
+                Signals.Scrolled.OnNext(scroll);
             }
 
             return;
@@ -1018,12 +914,12 @@ public sealed class X11Window : IPlatformWindow
         if (pressed)
         {
             _press.Press(in pointer);
-            _pointerDown.OnNext(pointer);
+            Signals.PointerDown.OnNext(pointer);
             return;
         }
 
         _press.Release(in pointer, _session.Pointer);
-        _pointerUp.OnNext(pointer);
+        Signals.PointerUp.OnNext(pointer);
     }
 
     /// <summary>Follows an event of a drag or of the clipboard.</summary>
@@ -1071,7 +967,7 @@ public sealed class X11Window : IPlatformWindow
         // The input method commits text as a press of no key, which is no key event of its own.
         if (MemoryMarshal.Read<uint>(raw[KeyCodeOffset..]) != 0)
         {
-            _keyDown.OnNext(X11EventReader.ReadKey(raw, true));
+            Signals.KeyDown.OnNext(X11EventReader.ReadKey(raw, true));
         }
 
         // The key may have closed the window, which then types nothing.
@@ -1080,7 +976,7 @@ public sealed class X11Window : IPlatformWindow
             return;
         }
 
-        _session.InputMethod.Type(raw, _textInput);
+        _session.InputMethod.Type(raw, Signals.TextInput);
     }
 
     /// <summary>Takes a step of the drag and drop protocol, and ignores any other event.</summary>
@@ -1178,7 +1074,7 @@ public sealed class X11Window : IPlatformWindow
             return false;
         }
 
-        _displaysChanged.OnNext(default);
+        Signals.DisplaysChanged.OnNext(default);
         return true;
     }
 
@@ -1215,7 +1111,7 @@ public sealed class X11Window : IPlatformWindow
 
         _states = states;
         _wanted = states & (WindowStates.Maximized | WindowStates.FullScreen);
-        _stateChanged.OnNext(states);
+        Signals.StateChanged.OnNext(states);
     }
 
     /// <summary>Copies a finished frame to the window.</summary>
@@ -1264,7 +1160,7 @@ public sealed class X11Window : IPlatformWindow
 
         // The window keeps its size in pixels; the app reads the new scale when it lays out again.
         _scale = scale;
-        _resized.OnNext(_size);
+        Signals.Resized.OnNext(_size);
     }
 
     /// <summary>Asks the server where the top left of the window is on the screen.</summary>
@@ -1292,27 +1188,5 @@ public sealed class X11Window : IPlatformWindow
         }
 
         return _session.Cursors[index];
-    }
-
-    /// <summary>Tells everything that follows the window that it has ended.</summary>
-    private void EndSignals()
-    {
-        _exposed.CompleteAndDispose();
-        _resized.CompleteAndDispose();
-        _closeRequested.CompleteAndDispose();
-        _stateChanged.CompleteAndDispose();
-        _reconnected.CompleteAndDispose();
-        _displaysChanged.CompleteAndDispose();
-        _keyDown.CompleteAndDispose();
-        _keyUp.CompleteAndDispose();
-        _textInput.CompleteAndDispose();
-        _pointerDown.CompleteAndDispose();
-        _pointerUp.CompleteAndDispose();
-        _pointerMoved.CompleteAndDispose();
-        _pointerCancelled.CompleteAndDispose();
-        _pointerLeft.CompleteAndDispose();
-        _scrolled.CompleteAndDispose();
-        _surroundingDeleted.CompleteAndDispose();
-        _surroundingSelected.CompleteAndDispose();
     }
 }
