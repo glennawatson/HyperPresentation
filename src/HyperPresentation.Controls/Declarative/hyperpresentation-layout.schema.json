@@ -12097,6 +12097,15 @@
           ],
           "description": "The pane that keeps its size as the split view grows or shrinks, as a sidebar does. The other pane takes the change, and Position follows without a signal. With None both panes keep their share."
         },
+        "fixedPaneSize": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The size of the pane FixedPane names, in units of the display scale. Bind it when several windows or tabs share one sidebar width, or to keep the width for next time. NaN takes the size from Position, and setting the position lets go of it. Setting it from code signals nothing."
+        },
+        "fixedPaneSizeChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "The sizes the user gives the fixed pane by moving the divider."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,

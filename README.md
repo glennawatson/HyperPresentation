@@ -276,7 +276,7 @@ Every element below works both in C# (`HyperPresentation.Controls.Elements`) and
 | `Group` | Wraps controls inside a titled frame. |
 | `Card` | Groups related details inside a softly raised surface box. |
 | `ScrollView` | Scrolls content with the mouse wheel or scroll bar, skips off-screen drawing, and keeps focused controls in view. |
-| `SplitView` | Places two panes side by side (or stacked) with a divider resized by pointer drag or arrow keys. `fixedPane` keeps one pane, such as a sidebar, at its size as the window grows. |
+| `SplitView` | Places two panes side by side (or stacked) with a divider resized by pointer drag or arrow keys. `fixedPane` keeps one pane, such as a sidebar, at its size as the window grows, and `fixedPaneSize` gives and reads that size. |
 | `Expander` | Shows or hides child controls under a collapsible disclosure heading. |
 | `Accordion` | Stacks `Expander` sections so opening one automatically closes the previous one. |
 | `Spacer` | Absorbs spare space along a `Row` or `Column` to push following elements to the far edge. |

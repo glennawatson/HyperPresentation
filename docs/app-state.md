@@ -27,7 +27,7 @@ await AppStateFile.WriteAsync(file, settings, SettingsJson.Default.Settings, can
 
 `ReadAsync` gives nothing for a file that is missing or damaged. `WriteAsync` replaces the file in one step, so a crash leaves the old value or the new one.
 
-## Window placement and recent files
+## Window placement
 
 ```csharp
 var folder = App.Folders.State;
@@ -41,5 +41,19 @@ await AppStateFile.WriteAsync(placementFile, placement, AppStateJson.Default.Win
 ```
 
 A placement holds the size and whether the window was maximized. It does not hold the position: a window cannot be moved through `IPlatformWindow`, and Wayland lets no app place its own. Where the system does not let an app size its window, `Restore` leaves the size alone.
+
+## One sidebar width everywhere
+
+Bind a split view's `fixedPaneSize` to one property. Every tab or window that binds it then has the same sidebar, whatever its own width, and you can save the number with your settings.
+
+```json
+{ "type": "SplitView", "fixedPane": "first", "position": 0.25,
+  "fixedPaneSize": { "bind": "Panel.Width", "mode": "twoWay" },
+  "children": [ { "type": "Column" }, { "type": "Column" } ] }
+```
+
+Start with `double.NaN`. The width then comes from `position` until the person drags the divider. The size is in units of the display scale, so it looks the same on every screen.
+
+## Recent files
 
 `RecentFiles.Add(files, path, limit, comparison)` puts a file first, once. `RecentFiles.Remove` takes one off. Pass `PlatformHost.PathComparison` as the comparison. Save the list with `AppStateJson.Default.StringArray`.

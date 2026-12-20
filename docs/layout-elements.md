@@ -2263,6 +2263,8 @@ Two panes, its first two shown children, with a divider between them the user dr
 | `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `fixedPane` | `none`, `first`, `second` | The pane that keeps its size as the split view grows or shrinks, as a sidebar does. The other pane takes the change, and Position follows without a signal. With None both panes keep their share. |
+| `fixedPaneSize` | number; at least 0 | The size of the pane FixedPane names, in units of the display scale. Bind it when several windows or tabs share one sidebar width, or to keep the width for next time. NaN takes the size from Position, and setting the position lets go of it. Setting it from code signals nothing. |
+| `fixedPaneSizeChanged` | signal of double | The sizes the user gives the fixed pane by moving the divider. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |

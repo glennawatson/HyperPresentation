@@ -15,10 +15,10 @@ public class AppLifecycleBenchmarks
     private const string Folder = "/home/a";
 
     /// <summary>The arguments of a launch: an option, two paths, a file link and a link the app claims.</summary>
-    private static readonly string[] Arguments = ["--new-window", "one.pdf", "/home/b/two.pdf", "file:///home/c/three.pdf", "hyperpdf:open?page=3"];
+    private static readonly string[] Arguments = ["--new-window", "one.pdf", "/home/b/two.pdf", "file:///home/c/three.pdf", "notes:open?page=3"];
 
     /// <summary>The schemes the app claims.</summary>
-    private static readonly string[] Schemes = ["hyperpdf"];
+    private static readonly string[] Schemes = ["notes"];
 
     /// <summary>Takes the system's requests to end.</summary>
     private Termination _termination = null!;

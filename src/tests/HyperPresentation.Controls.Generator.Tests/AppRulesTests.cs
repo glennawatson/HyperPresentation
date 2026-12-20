@@ -87,7 +87,7 @@ public sealed class AppRulesTests
     /// <param name="valid">Whether it is one.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [Arguments("hyperpdf", true)]
+    [Arguments("notes", true)]
     [Arguments("web+app", true)]
     [Arguments("a-b.c9", true)]
     [Arguments("", false)]

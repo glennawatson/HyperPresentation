@@ -40,11 +40,6 @@
     "reason": "The backend surface for a new cached text run, attributed to the caller when the surface factory is inlined. Frames drawing kept labels reuse the surface."
   },
   {
-    "type": "System.Func\u00602[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid],ReactiveUI.Primitives.RxVoid]",
-    "frame": "HyperPresentation.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
-    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
-  },
-  {
     "type": "System.Func\u00602[System.Collections.Generic.IEnumerator\u00601[System.IObservable\u00601[ReactiveUI.Primitives.RxVoid]],System.IObservable\u00601[ReactiveUI.Primitives.RxVoid]]",
     "frame": "HyperPresentation.Core.Reactive.LazySequence.Concat(class System.Collections.Generic.IEnumerable\u00601\u003Cclass System.IObservable\u00601\u003C!!0\u003E\u003E)",
     "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
@@ -55,31 +50,6 @@
     "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
   },
   {
-    "type": "System.Func\u00602[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid],System.Boolean]",
-    "frame": "HyperPresentation.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
-    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
-  },
-  {
-    "type": "System.Func\u00601[System.IObservable\u00601[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid]]]",
-    "frame": "HyperPresentation.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
-    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
-  },
-  {
-    "type": "TakeWhileSignal\u00601[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid]]",
-    "frame": "HyperPresentation.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
-    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
-  },
-  {
-    "type": "ReactiveUI.Primitives.Advanced.RepeatSourceSignal\u00601[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid]]",
-    "frame": "HyperPresentation.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
-    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
-  },
-  {
-    "type": "ReactiveUI.Primitives.Signals.MapSignal\u00602[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid],ReactiveUI.Primitives.RxVoid]",
-    "frame": "HyperPresentation.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
-    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
-  },
-  {
     "type": "ReactiveUI.Primitives.Advanced.UseSignal\u00602[System.Collections.Generic.IEnumerator\u00601[System.IObservable\u00601[ReactiveUI.Primitives.RxVoid]],ReactiveUI.Primitives.RxVoid]",
     "frame": "HyperPresentation.Core.Reactive.LazySequence.Concat(class System.Collections.Generic.IEnumerable\u00601\u003Cclass System.IObservable\u00601\u003C!!0\u003E\u003E)",
     "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
@@ -87,11 +57,6 @@
   {
     "type": "\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid]",
     "frame": "HyperPresentation.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid]..cctor()",
-    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
-  },
-  {
-    "type": "ReactiveUI.Primitives.Advanced.DeferSignal\u00601[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid]]",
-    "frame": "HyperPresentation.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
     "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
   },
   {
