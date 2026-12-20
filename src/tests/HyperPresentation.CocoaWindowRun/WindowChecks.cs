@@ -179,7 +179,9 @@ internal static class WindowChecks
         state.Log.Reports.Clear();
         window.RequestFrame();
         window.PumpEvents(PumpMilliseconds);
-        var exposed = state.Log.Count(nameof(IPlatformWindow.Exposed)) == 1;
+
+        // AppKit may ask for a repaint of its own in the same pump, so more than one is no failure.
+        var exposed = state.Log.Count(nameof(IPlatformWindow.Exposed)) >= 1;
 
         // The woken wait ends because the wake event is already queued, so the wait with no limit returns at once.
         window.Wake();

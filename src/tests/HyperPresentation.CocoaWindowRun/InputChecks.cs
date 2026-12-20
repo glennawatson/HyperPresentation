@@ -56,6 +56,16 @@ internal static class InputChecks
         NSEventType.LeftMouseDragged, NSEventType.RightMouseDragged, NSEventType.OtherMouseDown, NSEventType.OtherMouseUp, NSEventType.OtherMouseDragged,
     ];
 
+    /// <summary>
+    /// The observables that speak only for a key, a button or a wheel. The window server also has the window repaint, change state or
+    /// see the pointer move at moments of its own, so the others may speak while any step runs.
+    /// </summary>
+    private static readonly string[] InputNames =
+    [
+        nameof(IPlatformWindow.KeyDown), nameof(IPlatformWindow.KeyUp), nameof(IPlatformWindow.TextInput),
+        nameof(IPlatformWindow.PointerDown), nameof(IPlatformWindow.PointerUp), nameof(IPlatformWindow.Scrolled),
+    ];
+
     /// <summary>Runs the input steps.</summary>
     /// <param name="report">Receives one line for each step.</param>
     /// <param name="window">The window.</param>
@@ -180,14 +190,14 @@ internal static class InputChecks
         return true;
     }
 
-    /// <summary>Checks that an event the window has no use for is not reported.</summary>
+    /// <summary>Checks that an event the window has no use for is not taken for input.</summary>
     /// <param name="state">The window and its events.</param>
-    /// <returns><see langword="true"/> when nothing was reported.</returns>
+    /// <returns><see langword="true"/> when no input was reported.</returns>
     private static bool Unused(InputState state)
     {
         state.Log.Reports.Clear();
         Post(state.Window, NSEvent.OtherEvent(SystemDefined, (nint)state.Window.NativeHandle));
-        return state.Log.Reports.Count == 0;
+        return !state.Log.Reports.Exists(static report => InputNames.Contains(report.Name));
     }
 
     /// <summary>Checks that keys are reported, that only printing keys type text, and that Command and Q asks once to close.</summary>
