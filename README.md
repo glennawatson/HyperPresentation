@@ -30,13 +30,17 @@ Each guide does one job, with layouts and C# you can copy. The build checks ever
 | Lay out a window with menus, tool bars and bars that change with the task | [Menus, tool bars and modes](docs/menus-and-tool-bars.md) |
 | Ask a question, show a notice or pick a file | [Messages and dialogs](docs/messages-and-dialogs.md) |
 | Collect and check what people type | [Forms](docs/forms.md) |
+| Let people change the settings of an object | [Show an object's settings](docs/property-grid.md) |
 | Show a list, a table or a tree | [Lists, tables and trees](docs/lists-and-data.md) |
 | Give the app its own colours, or style one control | [Change how an app looks](docs/theming.md) |
 | Make my own control | [Your own controls](docs/custom-controls.md) |
+| Use the source generator in my own classes | [Let the build write your code](docs/source-generator.md) |
 | Build in C# instead of JSON | [Build controls in code](docs/fluent-builders.md) |
 | Show pages, slides or large pictures | [Pages, slides and large pictures](docs/sheets.md) |
 | Fade or slide something | [Animation](docs/animation.md) |
 | Let people change the keys | [Key bindings](docs/key-bindings.md) |
+| Act when a window is resized, loses the keyboard or closes | [Window events](docs/window-events.md) |
+| Act when a property of a control changes | [Follow a control's properties](docs/property-changes.md) |
 | Work well with screen readers | [Accessibility](docs/accessibility.md) |
 | Name the app, its icon and its file types | [Describe your app](docs/app-description.md) |
 | Keep settings, recent files and window places | [Saved app state](docs/app-state.md) |
@@ -82,6 +86,8 @@ flowchart TB
 ## Packages
 
 An application normally installs `HyperPresentation.App` (or `HyperPresentation.Controls`) together with the platform packages for the operating systems it ships on. Each platform package brings in its render backends automatically.
+
+The source generator and its analyzers are inside `HyperPresentation.Controls`. Every project that uses one of these packages gets them, and so does every project that uses that project. To keep them to one project, add `PrivateAssets="all"` to its reference: see [who gets the generator](docs/source-generator.md#who-gets-the-generator).
 
 | Package | Purpose |
 | --- | --- |
@@ -187,22 +193,12 @@ using var opened = OperatingSystem.IsMacOSVersionAtLeast(26) ? HyperPresentation
 var window = opened.Window;
 var running = true;
 
-using var events = window.Events.SubscribeSafe(windowEvent =>
-{
-    switch (windowEvent.Kind)
-    {
-        case WindowEventKind.Exposed:
-        case WindowEventKind.Resized:
-            Draw(window);
-            break;
-        case WindowEventKind.KeyDown when windowEvent.Key == Key.Escape:
-            window.AskToClose();
-            break;
-        case WindowEventKind.CloseRequested:
-            running = false;
-            break;
-    }
-});
+using var drawing = window.Exposed.SubscribeSafe(_ => Draw(window));
+using var sizing = window.Resized.SubscribeSafe(_ => Draw(window));
+using var closing = window.CloseRequested.SubscribeSafe(_ => running = false);
+using var leaving = window.KeyDown
+    .Where(static key => key.Key == Key.Escape)
+    .SubscribeSafe(_ => window.AskToClose());
 
 window.SetTitle("Hello HyperPresentation");
 window.Show();
@@ -224,7 +220,7 @@ static void Draw(IPlatformWindow window)
 | Core contract | Role in the frame loop |
 | --- | --- |
 | `IPlatformWindow` | Controls title, size, full-screen mode, cursor shape, clipboard and `PickPaths`. On Linux, `appId` matches your `.desktop` file name. |
-| `WindowEvent` | Delivers `Exposed`, `Resized`, `CloseRequested`, `TextInput` and platform-neutral `Key`, `PointerButtons` and `KeyModifiers` values. |
+| `window.Exposed`, `Resized`, `KeyDown`, `PointerMoved` and more | One `IObservable<T>` for each event, with its size, key or place. See [window events](docs/window-events.md). |
 | `IFramePass` | Returned by `Backend.BeginFrame()`. Clears, fills rectangles, clips, fades layers and draws surfaces; disposing presents the frame. |
 | `IRenderSurface` | Allocated from `Backend.Surfaces`. Upload premultiplied BGRA pixels once with `Write`; `DrawSurface` reuses the GPU texture on later frames. |
 | `IAccessibilityBridge` | Attach your own `IAccessibleTree` with `opened.Accessibility.Attach(tree)` to publish roles, bounds, focus and text ranges to screen readers. |
@@ -351,7 +347,7 @@ Every element below works both in C# (`HyperPresentation.Controls.Elements`) and
 | `MediaBar` | Play, pause and seek bar for a video, with the time as "1:23 of 4:56". It plays nothing itself: the app sets `Position`, `Duration` and `IsPlaying` and answers `PlayToggled` and `PositionChanged`. |
 | `MediaPlayer` | Plays a video or sound file with its own picture area, sound and `MediaBar`. Decodes on a worker through HyperCodecs, with an `Acceleration` of `Auto`, `Gpu` or `Cpu` and a fall back when the GPU is not available. |
 | `Canvas` | Focusable custom-drawn box (`ICanvasContent`) with pointer capture, cursor shapes and screen reader role/label. |
-| `PropertyGrid` | Lists properties under category headings with an editor beside each name. |
+| `PropertyGrid` | Lists the properties of your object under headings, with an editor beside each name, and writes edits to it. Uses the standard .NET attributes and takes your own editors. See [show an object's settings](docs/property-grid.md). |
 | `InkPad` | Box the user draws in with a mouse, pen or finger, such as a pad for a signature. |
 | `Chart` | Line, area or bar chart of one or more series with grid lines, labels and a title; drawn once per data change, cut to the pixels it has, with arrow-key and pointer reading of each value and a text summary for screen readers. |
 | `Sparkline` | Tiny line, area or bar chart one text line high with no axes, with a spoken summary such as "12 to 30, rising". |
@@ -421,13 +417,16 @@ When hosting an element tree directly in an `IPlatformWindow` (without `UiApp`),
 var host = ElementHost.Attach(form, look);
 host.Resize(new LayoutRect(0, 0, width, height));
 using var redraw = host.Invalidated.SubscribeSafe(_ => window.RequestFrame());
-using var input = window.Events.SubscribeSafe(e => ElementInput.Handle(host, e));
+using var keys = window.KeyDown.SubscribeSafe(key => ElementInput.KeyDown(host, key));
+using var pressed = window.PointerDown.SubscribeSafe(pointer => ElementInput.PointerDown(host, pointer));
 using var readers = ElementAccessibility.Attach(host);
 opened.Accessibility.Attach(readers);
 
 // Inside your Exposed frame pass:
 ElementPainter.Paint(frame, host);
 ```
+
+Pass on each kind of input the controls need. The [window events guide](docs/window-events.md#controls-in-a-window-of-your-own) lists them all.
 
 | Feature | How it works |
 | --- | --- |
@@ -507,7 +506,7 @@ The generator reads each element's properties, signals and children from the con
 
 ### Build-time layout diagnostics
 
-Layout mistakes fail the build with the exact line and column in the `.ui.json` file. `LayoutAnalyzer` reports them, so they also show in the editor as you type; the source generator writes no class for a layout with an error, and reports the error itself only where a hand-written hook or baked icons would otherwise hide it. See [layouts](docs/layouts.md) for the complete specification.
+Layout mistakes fail the build with the exact line and column in the `.ui.json` file. `LayoutAnalyzer` reports them, so they also show in the editor as you type. The source generator reports nothing itself: for a layout with an error it only declares the class. See [layouts](docs/layouts.md) for the complete specification.
 
 | Rules | What is checked |
 | --- | --- |
@@ -518,6 +517,7 @@ Layout mistakes fail the build with the exact line and column in the `.ui.json` 
 | `HUI008` - `HUI012`, `HUI014` | Resolvable `viewModel` type and member, compatible binding types, valid `twoWay` targets, and valid signal methods. |
 | `HUI015`, `HUI021`, `HUI100` | Warnings for non-observable one-way bindings, unknown top-level keys, and undisposed `Bind(...)` return values. |
 | `HUI029` - `HUI031` | Values inside their declared limits, members written once, and values that do not contradict each other. |
+| `HUI034`, `HUI035`, `HUI107`, `HUI108` | A ReactiveUI command given a value of another type, or none when it needs one. |
 | `HUI101`, `HUI102` | C# constants inside declared limits, and no element added to a second place in a tree. |
 | `HUI033`, `HUI103` | A value that could not be checked against its `RegularExpression` pattern, and why. |
 | `HUI104` | A `RegularExpression` pattern to be compiled ahead that is not supported. |
@@ -554,6 +554,7 @@ dotnet build HyperPresentation.slnx -v q --nologo
 dotnet test --project "$PWD/tests/HyperPresentation.Core.Tests/HyperPresentation.Core.Tests.csproj" -v q --nologo
 dotnet test --project "$PWD/tests/HyperPresentation.Windowing.Tests/HyperPresentation.Windowing.Tests.csproj" -v q --nologo
 dotnet test --project "$PWD/tests/HyperPresentation.Controls.Tests/HyperPresentation.Controls.Tests.csproj" -v q --nologo
+dotnet test --project "$PWD/tests/HyperPresentation.Controls.Analyzers.Tests/HyperPresentation.Controls.Analyzers.Tests.csproj" -v q --nologo
 dotnet test --project "$PWD/tests/HyperPresentation.Controls.Generator.Tests/HyperPresentation.Controls.Generator.Tests.csproj" -v q --nologo
 dotnet pack HyperPresentation.slnx -c Release -o ../artifacts/packages -v q --nologo
 ```
@@ -565,7 +566,9 @@ Each system's tests and benchmarks have their own projects, named for it (`*.Lin
 | Folder | Contents |
 | --- | --- |
 | `src/HyperPresentation.*` | Shipped runtime libraries (`Core`, `Windowing`, `Text`, `Controls`, `App`, `Platform.*`, `Rendering.*`). |
-| `src/HyperPresentation.Controls.Generator` | Incremental Roslyn source generator and analyzer for `*.ui.json` layouts. |
+| `src/HyperPresentation.Controls.Generator` | Incremental Roslyn source generators for `*.ui.json` layouts, elements and observables. |
+| `src/HyperPresentation.Controls.Analyzers` | Roslyn analyzers that check layouts, `app.ui.json` and the C# that uses the controls. |
+| `src/HyperPresentation.Controls.Generator.Shared` | The layout reading code both are built from. |
 | `src/examples/HyperPresentation.Example*` | The Reading comfort sample app: shared source and one head for each system. |
 | `src/tests` | Headless unit, rendering, accessibility and generator test suites. |
 | `src/benchmarks` | BenchmarkDotNet suites and `allocations-explained.json` baseline. |

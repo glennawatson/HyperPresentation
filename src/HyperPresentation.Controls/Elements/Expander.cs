@@ -4,7 +4,6 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -12,9 +11,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("Expander {Name}: {Header} {IsExpanded}")]
 public sealed partial class Expander : IKeyboardElement, IGenerated, IPanel
 {
-    /// <summary>Signals each change the user makes.</summary>
-    private readonly Signal<bool> _expandedChanged = new();
-
     /// <summary>Gets or sets the heading the user clicks.</summary>
     [System.ComponentModel.Localizable(true)]
     public string Header
@@ -31,7 +27,7 @@ public sealed partial class Expander : IKeyboardElement, IGenerated, IPanel
     }
 
     /// <summary>Gets the changes the user makes, with the new value.</summary>
-    public IObservable<bool> IsExpandedChanged => _expandedChanged;
+    public partial IObservable<bool> IsExpandedChanged { get; }
 
     /// <summary>Opens or closes the expander as the user would, and signals.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -47,17 +43,10 @@ public sealed partial class Expander : IKeyboardElement, IGenerated, IPanel
         }
 
         IsExpanded = expanded;
-        _expandedChanged.OnNext(expanded);
+        _isExpandedChanged.OnNext(expanded);
         if (expanded && Parent is Accordion accordion)
         {
             accordion.CloseOthers(this);
         }
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _expandedChanged.OnCompleted();
-        _expandedChanged.Dispose();
     }
 }

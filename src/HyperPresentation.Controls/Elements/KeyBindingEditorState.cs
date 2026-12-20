@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Controls.KeyBindings;
 using ReactiveUI.Primitives.Disposables;
 
@@ -12,9 +13,9 @@ namespace HyperPresentation.Controls.Elements;
 /// <param name="editor">The editor.</param>
 /// <param name="registry">The registry it shows.</param>
 /// <param name="parts">The controls that stay.</param>
-/// <param name="context">The context of the window's thread, which changes made on another thread are posted to; <see langword="null"/> to follow them at once.</param>
+/// <param name="sequencer">The sequencer of the window's thread, which changes made on another thread wait for; <see langword="null"/> to follow them at once.</param>
 [DebuggerDisplay("KeyBindingEditorState: {Rows.Count} rows, recording {RecordingId}")]
-public sealed class KeyBindingEditorState(KeyBindingEditor editor, KeyBindingRegistry registry, KeyBindingEditorParts parts, SynchronizationContext? context) : IDisposable
+public sealed class KeyBindingEditorState(KeyBindingEditor editor, KeyBindingRegistry registry, KeyBindingEditorParts parts, ContextSequencer? sequencer) : IDisposable
 {
     /// <summary>Gets the editor.</summary>
     public KeyBindingEditor Editor { get; } = editor ?? throw new ArgumentNullException(nameof(editor));
@@ -25,8 +26,8 @@ public sealed class KeyBindingEditorState(KeyBindingEditor editor, KeyBindingReg
     /// <summary>Gets the controls that stay.</summary>
     public KeyBindingEditorParts Parts { get; } = parts ?? throw new ArgumentNullException(nameof(parts));
 
-    /// <summary>Gets the context changes made on another thread are posted to.</summary>
-    public SynchronizationContext? Context { get; } = context;
+    /// <summary>Gets the sequencer changes made on another thread wait for.</summary>
+    public ContextSequencer? Sequencer { get; } = sequencer;
 
     /// <summary>Gets the rows of the actions, in the order they are listed.</summary>
     public List<KeyBindingEditorRow> Rows { get; } = [];

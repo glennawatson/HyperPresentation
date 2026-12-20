@@ -8,6 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\WindowLog.cs" Link="Shared\WindowLog.cs" />
+    <Compile Include="..\Shared\WindowReport.cs" Link="Shared\WindowReport.cs" />
     <Compile Include="..\Shared\RecordingAccessibilityBridge.cs" Link="Shared\RecordingAccessibilityBridge.cs" />
   </ItemGroup>
 

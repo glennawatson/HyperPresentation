@@ -2,9 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections.Generic;
 using System.Text;
 using System.Threading;
+using HyperPresentation.Controls.Generator.CodeGeneration;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -26,17 +26,8 @@ internal static class PatternModels
         }
 
         var declaration = (PropertyDeclarationSyntax)target.TargetNode;
-        var types = new Stack<string>();
-        for (var parent = declaration.Parent; parent is TypeDeclarationSyntax type; parent = parent.Parent)
-        {
-            var kind = type is RecordDeclarationSyntax record ? $"record {record.ClassOrStructKeyword.Text}".TrimEnd() : type.Keyword.Text;
-            types.Push($"partial {kind} {type.Identifier.Text}{type.TypeParameterList}");
-        }
-
-        var space = target.TargetSymbol.ContainingNamespace;
         return new(
-            space.IsGlobalNamespace ? string.Empty : space.ToDisplayString(),
-            string.Join("\n", types),
+            ((TypeDeclarationSyntax)declaration.Parent!).DescribePartial(target.TargetSymbol),
             declaration.Modifiers.ToString(),
             declaration.Identifier.Text,
             pattern);
@@ -47,7 +38,7 @@ internal static class PatternModels
     /// <returns>The file name.</returns>
     internal static string HintName(PatternModel model)
     {
-        var name = new StringBuilder($"{model.Namespace}.{model.Types}.{model.Name}");
+        var name = new StringBuilder($"{model.Declaration.Namespace}.{string.Join("_", model.Declaration.TypeHeaders)}.{model.Name}");
         for (var i = 0; i < name.Length; i++)
         {
             name[i] = char.IsLetterOrDigit(name[i]) || name[i] == '.' ? name[i] : '_';

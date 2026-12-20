@@ -427,7 +427,7 @@ public sealed class X11ProtocolFuzzTests
             .Sample(
                 static error => X11ErrorHandler.IsExpected(in error) == (error.ErrorCode == X11ErrorHandler.BadWindow)
                     && (error with { Serial = error.Serial }) == error
-                    && X11ErrorHandler.ErrorEventSize > 0 && X11ErrorHandler.RegistrationTag != X11ErrorHandler.PreviousContext,
+                    && X11ErrorHandler.ErrorEventSize > 0,
                 iter: FuzzCounts.Iterations);
 
     /// <summary>The atoms, ids, messages and requests of the protocols hold what they are made with, whatever the numbers.</summary>

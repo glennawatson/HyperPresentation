@@ -6,7 +6,6 @@ using System.Diagnostics;
 using HyperPresentation.Platform.Linux.Wayland;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Windowing.Tests;
@@ -25,16 +24,13 @@ internal sealed class WaylandWindowHarness : IDisposable
     private const uint PingSerial = 77;
 
     /// <summary>What the window reported to followers.</summary>
-    private readonly List<WindowEvent> _events = [];
+    private readonly WindowLog _log;
 
     /// <summary>The file lists the window published.</summary>
     private readonly List<string[]> _drops = [];
 
     /// <summary>Points the process at the fake compositor while the window opens.</summary>
     private readonly EnvironmentVariableScope _scope;
-
-    /// <summary>The events subscription.</summary>
-    private readonly IDisposable _following;
 
     /// <summary>The file drops subscription.</summary>
     private readonly IDisposable _followingDrops;
@@ -48,7 +44,7 @@ internal sealed class WaylandWindowHarness : IDisposable
         _scope = new("WAYLAND_DISPLAY", Compositor.SocketPath);
         Bridge = new();
         Window = new(preference, Bridge, "hyperpresentation-tests");
-        _following = Window.Events.SubscribeSafe(_events.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
+        _log = new(Window);
         _followingDrops = Window.FileDrops.SubscribeSafe(_drops.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
     }
 
@@ -62,7 +58,7 @@ internal sealed class WaylandWindowHarness : IDisposable
     internal WaylandWindow Window { get; }
 
     /// <summary>Gets what the window reported to followers.</summary>
-    internal IReadOnlyList<WindowEvent> Events => _events;
+    internal IReadOnlyList<WindowReport> Events => _log.Reports;
 
     /// <summary>Gets the file lists the window published.</summary>
     internal IReadOnlyList<string[]> Drops => _drops;
@@ -70,7 +66,7 @@ internal sealed class WaylandWindowHarness : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        _following.Dispose();
+        _log.Dispose();
         _followingDrops.Dispose();
         Window.Dispose();
         Compositor.Dispose();

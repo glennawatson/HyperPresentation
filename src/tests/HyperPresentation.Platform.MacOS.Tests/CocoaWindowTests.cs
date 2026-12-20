@@ -9,7 +9,6 @@ using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Rendering.Metal.ObjectiveC;
 using HyperPresentation.Testing;
 using HyperPresentation.Testing.Cocoa;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Platform.MacOS.Tests;
 
@@ -38,21 +37,16 @@ public sealed class CocoaWindowTests
     private const int MiddleButtonNumber = 2;
 
     /// <summary>
-    /// What each event type that needs no button number changes, from AppKit's documented <c>NSEventType</c> values:
-    /// LeftMouseDown 1, LeftMouseUp 2, RightMouseDown 3, RightMouseUp 4, MouseMoved 5, LeftMouseDragged 6,
-    /// RightMouseDragged 7 and OtherMouseDragged 27.
+    /// The button of each press and release that needs no button number, from AppKit's documented <c>NSEventType</c> values:
+    /// LeftMouseDown 1, LeftMouseUp 2, RightMouseDown 3 and RightMouseUp 4.
     /// </summary>
-    private static readonly Dictionary<int, CocoaPointerChange> DocumentedChanges = new()
-    {
-        [1] = new(WindowEventKind.PointerDown, PointerButtons.Left),
-        [2] = new(WindowEventKind.PointerUp, PointerButtons.Left),
-        [3] = new(WindowEventKind.PointerDown, PointerButtons.Right),
-        [4] = new(WindowEventKind.PointerUp, PointerButtons.Right),
-        [5] = new(WindowEventKind.PointerMoved, PointerButtons.None),
-        [6] = new(WindowEventKind.PointerMoved, PointerButtons.None),
-        [7] = new(WindowEventKind.PointerMoved, PointerButtons.None),
-        [27] = new(WindowEventKind.PointerMoved, PointerButtons.None),
-    };
+    private static readonly Dictionary<int, PointerButtons> DocumentedButtons = new() { [1] = PointerButtons.Left, [2] = PointerButtons.Left, [3] = PointerButtons.Right, [4] = PointerButtons.Right };
+
+    /// <summary>The presses, from the same values: LeftMouseDown, RightMouseDown and OtherMouseDown.</summary>
+    private static readonly int[] DocumentedPresses = [1, 3, OtherMouseDown];
+
+    /// <summary>The moves, from the same values: MouseMoved 5, LeftMouseDragged 6, RightMouseDragged 7 and OtherMouseDragged 27.</summary>
+    private static readonly int[] DocumentedMoves = [5, 6, 7, 27];
 
     /// <summary>A Cocoa window opens and copies to the pasteboard.</summary>
     /// <param name="cancellationToken">Cancels the test.</param>
@@ -104,7 +98,7 @@ public sealed class CocoaWindowTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
-    public async Task PointerChangeOf_MatchesTheDocumentedEventTypes()
+    public async Task PointerEvents_MatchTheDocumentedEventTypes()
     {
         var checkedCases = 0;
         Gen.Select(Gen.Int[0, LastEventType], Gen.Int[0, LastButton]).Sample(
@@ -112,7 +106,7 @@ public sealed class CocoaWindowTests
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 var reads = 0;
-                var change = CocoaWindow.PointerChangeOf(
+                var found = CocoaWindow.ButtonOf(
                     (CocoaEventType)type,
                     0,
                     _ =>
@@ -121,30 +115,10 @@ public sealed class CocoaWindowTests
                         return button;
                     });
                 var otherButton = type is OtherMouseDown or OtherMouseUp;
-                return change == Expected(type, button) && reads == (otherButton ? 1 : 0);
-            },
-            iter: FuzzCounts.Iterations);
-
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-    }
-
-    /// <summary>
-    /// Verifies that leaving the window's own tracking area reports the pointer leaving, with no position or buttons, and that leaving
-    /// any other area reports nothing. Half the cases use the window's own area.
-    /// </summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Category("Fuzz")]
-    public async Task Exited_OnlyTheWindowsOwnAreaMeansThePointerLeft()
-    {
-        var checkedCases = 0;
-        Gen.Select(Gen.Long, Gen.Long, Gen.Bool).Sample(
-            (windowArea, other, own) =>
-            {
-                _ = Interlocked.Increment(ref checkedCases);
-                var area = own ? windowArea : other;
-                var expected = area == windowArea ? new WindowEvent(WindowEventKind.PointerLeft, 0, 0, 0, 0) : default;
-                return CocoaWindow.Exited((nint)area, (nint)windowArea) == expected;
+                return found == Expected(type, button)
+                    && reads == (otherButton ? 1 : 0)
+                    && CocoaWindow.IsPress((CocoaEventType)type) == DocumentedPresses.Contains(type)
+                    && CocoaWindow.IsMove((CocoaEventType)type) == DocumentedMoves.Contains(type);
             },
             iter: FuzzCounts.Iterations);
 
@@ -202,17 +176,11 @@ public sealed class CocoaWindowTests
         return $"{await output}{await errors}";
     }
 
-    /// <summary>Gets what an event type and button should change.</summary>
+    /// <summary>Gets the button an event type and button number should report.</summary>
     /// <param name="type">The event type.</param>
     /// <param name="button">The button number, counted from 0 for the left.</param>
-    /// <returns>The change.</returns>
-    private static CocoaPointerChange Expected(int type, int button)
-    {
-        if (button == MiddleButtonNumber && type is OtherMouseDown or OtherMouseUp)
-        {
-            return new(type == OtherMouseDown ? WindowEventKind.PointerDown : WindowEventKind.PointerUp, PointerButtons.Middle);
-        }
-
-        return DocumentedChanges.GetValueOrDefault(type);
-    }
+    /// <returns>The button.</returns>
+    private static PointerButtons Expected(int type, int button) => button == MiddleButtonNumber && type is OtherMouseDown or OtherMouseUp
+        ? PointerButtons.Middle
+        : DocumentedButtons.GetValueOrDefault(type);
 }

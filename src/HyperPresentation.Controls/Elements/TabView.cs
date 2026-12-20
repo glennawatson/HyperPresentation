@@ -6,7 +6,6 @@ using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -18,24 +17,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("TabView {Name}: {Children.Count} pages")]
 public sealed partial class TabView : IGenerated, IPanel
 {
-    /// <summary>Signals each page the user opens.</summary>
-    private readonly Signal<int> _selectionChanged = new();
-
-    /// <summary>Signals each page the user asks to close.</summary>
-    private readonly Signal<TabPage> _closeRequested = new();
-
-    /// <summary>Signals that the user asks for another page.</summary>
-    private readonly Signal<RxVoid> _addRequested = new();
-
-    /// <summary>Signals a tab reorder the user proposes.</summary>
-    private readonly Signal<TabReorderRequest> _reorderRequested = new();
-
-    /// <summary>Signals a context request on a tab header, such as a right click.</summary>
-    private readonly Signal<TabContextRequest> _contextRequested = new();
-
-    /// <summary>Signals each change of the tab under the pointer.</summary>
-    private readonly Signal<TabHover> _hoveredTabChanged = new();
-
     /// <summary>The open page.</summary>
     private int _selectedIndex;
 
@@ -64,7 +45,11 @@ public sealed partial class TabView : IGenerated, IPanel
     }
 
     /// <summary>Gets or sets whether dragging a tab requests a reorder without selecting it.</summary>
-    public bool CanReorderTabs { get; set; }
+    public bool CanReorderTabs
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets the open page. Setting it from code signals nothing.</summary>
     [Range(-1, int.MaxValue)]
@@ -87,22 +72,22 @@ public sealed partial class TabView : IGenerated, IPanel
     /// Gets each change of <see cref="HoveredTab"/>: the pointer reaching or leaving a tab header, or a header moving under it. An app
     /// shows a preview from this; the keyboard opens a tab directly, so the preview needs to add nothing a tab's page does not show.
     /// </summary>
-    public IObservable<TabHover> HoveredTabChanged => _hoveredTabChanged;
+    public partial IObservable<TabHover> HoveredTabChanged { get; }
 
     /// <summary>Gets the pages the user opens, by their place.</summary>
-    public IObservable<int> SelectedIndexChanged => _selectionChanged;
+    public partial IObservable<int> SelectedIndexChanged { get; }
 
     /// <summary>Gets the pages the user asks to close, by their close button, middle click or Delete on the strip. The app removes the page, or keeps it.</summary>
-    public IObservable<TabPage> CloseRequested => _closeRequested;
+    public partial IObservable<TabPage> CloseRequested { get; }
 
     /// <summary>Gets the times the user asks for another page with the button after the last tab. The app adds the page.</summary>
-    public IObservable<RxVoid> AddRequested => _addRequested;
+    public partial IObservable<RxVoid> AddRequested { get; }
 
     /// <summary>Gets the tab moves the user requests, without changing the order until the app accepts.</summary>
-    public IObservable<TabReorderRequest> ReorderRequested => _reorderRequested;
+    public partial IObservable<TabReorderRequest> ReorderRequested { get; }
 
     /// <summary>Gets context requests on tab headers, such as right clicks.</summary>
-    public IObservable<TabContextRequest> ContextRequested => _contextRequested;
+    public partial IObservable<TabContextRequest> ContextRequested { get; }
 
     /// <summary>Gets or sets the tab under the pointer, or -1.</summary>
     [System.ComponentModel.Browsable(false)]
@@ -152,12 +137,12 @@ public sealed partial class TabView : IGenerated, IPanel
     /// <param name="index">The page.</param>
     public void Choose(int index)
     {
-        if (!IsEnabled || index < 0 || index >= Children.Count || !SetLayout(ref _selectedIndex, index))
+        if (!IsEnabled || index < 0 || index >= Children.Count || !SetLayout(ref _selectedIndex, index, nameof(SelectedIndex)))
         {
             return;
         }
 
-        _selectionChanged.OnNext(index);
+        _selectedIndexChanged.OnNext(index);
     }
 
     /// <summary>Asks to close a closable page as the user would, and signals.</summary>
@@ -193,8 +178,8 @@ public sealed partial class TabView : IGenerated, IPanel
         }
 
         var selected = SelectedIndex;
-        _selectedIndex = from == selected ? index : selected + TabSelection.ShiftSelection(selected, from, index);
         Panels.MoveChild(this, page, index);
+        _ = SetValue(ref _selectedIndex, from == selected ? index : selected + TabSelection.ShiftSelection(selected, from, index), nameof(SelectedIndex));
         return true;
     }
 
@@ -212,21 +197,4 @@ public sealed partial class TabView : IGenerated, IPanel
     /// <param name="y">The pointer's y coordinate.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void RequestContext(TabPage page, int index, double x, double y) => _contextRequested.OnNext(new(page, index, x, y));
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
-        _closeRequested.OnCompleted();
-        _closeRequested.Dispose();
-        _addRequested.OnCompleted();
-        _addRequested.Dispose();
-        _reorderRequested.OnCompleted();
-        _reorderRequested.Dispose();
-        _contextRequested.OnCompleted();
-        _contextRequested.Dispose();
-        _hoveredTabChanged.OnCompleted();
-        _hoveredTabChanged.Dispose();
-    }
 }

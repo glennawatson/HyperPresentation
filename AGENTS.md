@@ -28,6 +28,13 @@ These rules have no exceptions beyond the ones written here. Break one only with
   falling back to `ArrayPool<T>` above it.
 - Use a source generator, not a base class, when many types need the same members. Elements list `IGenerated` beside `IPanel`, `IHorizontal` or `IRowView` for their shape. Layout support comes from the types and their names, never from custom attributes.
 
+### Observables
+
+- Give each event and changing value an observable of its own with its own type, declared `public partial IObservable<T> Name { get; }`.
+  The source generator writes the signal. Never make one stream that callers must switch on.
+- Use ReactiveUI.Primitives as it is, and its `Advanced` classes over the extension methods. Write no signals, schedulers or timers
+  of our own. Move work between threads with a sequencer, such as `WindowSynchronizationContext.Sequencer`.
+
 ### No static state
 
 - Never keep state in a `static` field or property: no singletons, no global loggers, no caches, no ambient settings.

@@ -135,13 +135,12 @@ private void Hover(SheetPoint point) => Cursor = FindLink(point) is null ? Point
 
 With `pointerMode` at `pan`, a drag moves the sheets. With `choose`, people can still move them with the middle button or by holding Space. A drag held outside the view scrolls it, so a selection can go past what is on screen.
 
-For keys, or to take a press before the view does, write an `ISheetOverlay`. `Handle` gets keys with a point on no sheet. Return `true` when you used the event. An overlay that draws nothing can leave `Paint` out.
+For keys, or to take a press before the view does, write an `ISheetOverlay`. It has a method for each kind of input: `KeyDown`, `PointerDown`, `PointerMoved`, `PointerUp` and `PointerCancelled`. Write only the ones you need. Return `true` from `KeyDown`, `PointerDown` or `PointerMoved` when you used the input, so the view does not. An overlay that draws nothing can leave `Paint` out.
 
 ```csharp
 public sealed class EditingKeys(Editor editor) : ISheetOverlay
 {
-    public bool Handle(in WindowEvent windowEvent, in SheetPoint point) =>
-        windowEvent is { Kind: WindowEventKind.KeyDown, Key: Key.Delete } && editor.RemoveChosen();
+    public bool KeyDown(in KeyInput key) => key.Key == Key.Delete && editor.RemoveChosen();
 }
 ```
 

@@ -4,7 +4,6 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -12,9 +11,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("SegmentedControl {Name}: {Items.Count} items")]
 public sealed partial class SegmentedControl : IKeyboardElement, IGenerated
 {
-    /// <summary>Signals each choice the user makes.</summary>
-    private readonly Signal<int> _selectionChanged = new();
-
     /// <summary>The chosen segment.</summary>
     private int _selectedIndex;
 
@@ -35,7 +31,7 @@ public sealed partial class SegmentedControl : IKeyboardElement, IGenerated
     }
 
     /// <summary>Gets the choices the user makes.</summary>
-    public IObservable<int> SelectedIndexChanged => _selectionChanged;
+    public partial IObservable<int> SelectedIndexChanged { get; }
 
     /// <summary>Gets or sets the segment under the pointer, or -1.</summary>
     [System.ComponentModel.Browsable(false)]
@@ -45,18 +41,11 @@ public sealed partial class SegmentedControl : IKeyboardElement, IGenerated
     /// <param name="index">The segment.</param>
     public void Choose(int index)
     {
-        if (!IsEnabled || index < 0 || index >= Items.Count || !SetPaint(ref _selectedIndex, index))
+        if (!IsEnabled || index < 0 || index >= Items.Count || !SetPaint(ref _selectedIndex, index, nameof(SelectedIndex)))
         {
             return;
         }
 
-        _selectionChanged.OnNext(index);
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
+        _selectedIndexChanged.OnNext(index);
     }
 }

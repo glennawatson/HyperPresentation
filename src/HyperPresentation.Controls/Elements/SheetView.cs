@@ -10,7 +10,6 @@ using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Diagnostics;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -29,30 +28,6 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
 
     /// <summary>The most zoom.</summary>
     private const double MostZoom = 64;
-
-    /// <summary>Signals each zoom the user makes.</summary>
-    private readonly Signal<double> _zoomChanged = new();
-
-    /// <summary>Signals each sheet the user scrolls to.</summary>
-    private readonly Signal<int> _sheetChanged = new();
-
-    /// <summary>Signals each place at the top of the view.</summary>
-    private readonly Signal<SheetSpot> _spotChanged = new();
-
-    /// <summary>Signals each point on a sheet the user clicks.</summary>
-    private readonly Signal<SheetPoint> _clicked = new();
-
-    /// <summary>Signals each point a context menu is asked for, before it opens.</summary>
-    private readonly Signal<SheetPoint> _contextRequested = new();
-
-    /// <summary>Signals each span the user drags over the sheets while choosing.</summary>
-    private readonly Signal<SheetSpan> _spanChosen = new();
-
-    /// <summary>Signals each point the pointer moves over while nothing is dragged.</summary>
-    private readonly Signal<SheetPoint> _hovered = new();
-
-    /// <summary>Signals the scroll speed when the view stops scrolling by itself.</summary>
-    private readonly Signal<double> _scrollSpeedChanged = new();
 
     /// <summary>Follows the renderer's finished tiles and what it is told to forget.</summary>
     private MultipleDisposable? _arrivals;
@@ -83,11 +58,12 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
             field = value;
             ScrollX = 0;
             ScrollY = 0;
-            _sheet = 0;
+            _ = SetValue(ref _sheet, 0, nameof(CurrentSheet));
             PendingSheet = IsRightToLeft ? 0 : PendingSheet;
             Layout.Forget();
             _ = Client.Advance();
             Invalidate(true);
+            ElementState.RaisePropertyChanged(this, nameof(Source));
         }
     }
 
@@ -106,6 +82,7 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
             field = value;
             _arrivals = value is null ? null : Follow(value);
             Invalidate(false);
+            ElementState.RaisePropertyChanged(this, nameof(Renderer));
         }
     }
 
@@ -176,6 +153,7 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
             field = value;
             PendingArea = value.IsUsable ? value : null;
             Invalidate(false);
+            ElementState.RaisePropertyChanged(this, nameof(ShownArea));
         }
     }
 
@@ -196,6 +174,7 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
             field = value;
             PendingGoal = value;
             Invalidate(false);
+            ElementState.RaisePropertyChanged(this, nameof(Goal));
         }
     }
 
@@ -345,9 +324,9 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
                 return;
             }
 
-            _sheet = Math.Max(0, value);
-            PendingSheet = _sheet;
+            PendingSheet = Math.Max(0, value);
             Invalidate(false);
+            _ = SetValue(ref _sheet, PendingSheet);
         }
     }
 
@@ -360,37 +339,37 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
     } = string.Empty;
 
     /// <summary>Gets the zooms the user makes.</summary>
-    public IObservable<double> ZoomChanged => _zoomChanged;
+    public partial IObservable<double> ZoomChanged { get; }
 
     /// <summary>Gets the sheets the user scrolls to.</summary>
-    public IObservable<int> CurrentSheetChanged => _sheetChanged;
+    public partial IObservable<int> CurrentSheetChanged { get; }
 
     /// <summary>Gets the places at the top of the view as it scrolls, however it got there, so the app can keep the reader's place.</summary>
-    public IObservable<SheetSpot> SpotChanged => _spotChanged;
+    public partial IObservable<SheetSpot> SpotChanged { get; }
 
     /// <summary>Gets the points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner.</summary>
-    public IObservable<SheetPoint> SheetClicked => _clicked;
+    public partial IObservable<SheetPoint> SheetClicked { get; }
 
     /// <summary>
     /// Gets the points a context menu is asked for, by a right click or from the keyboard at the middle of the view, signalled before
     /// the menu opens so a view model can fill the menu for what is under the point. A point beside the sheets is on no sheet.
     /// </summary>
-    public IObservable<SheetPoint> ContextRequested => _contextRequested;
+    public partial IObservable<SheetPoint> ContextRequested { get; }
 
     /// <summary>
     /// Gets the spans the user drags while <see cref="PointerMode"/> chooses: one as the pointer moves, then a finished one when the
     /// button is let go. A press and release in one place is a click instead.
     /// </summary>
-    public IObservable<SheetSpan> SpanChosen => _spanChosen;
+    public partial IObservable<SheetSpan> SpanChosen { get; }
 
     /// <summary>
     /// Gets the points the pointer moves over while nothing is dragged and the overlay does not take the move, so the app can show what a
     /// click there would do. A point beside the sheets is on no sheet.
     /// </summary>
-    public IObservable<SheetPoint> Hovered => _hovered;
+    public partial IObservable<SheetPoint> Hovered { get; }
 
     /// <summary>Gets the scroll speeds the view sets itself: 0 at the end of the sheets.</summary>
-    public IObservable<double> ScrollSpeedChanged => _scrollSpeedChanged;
+    public partial IObservable<double> ScrollSpeedChanged { get; }
 
     /// <summary>Gets the layout of the sheets, made again in place as the zoom, the arrangement or the width changes.</summary>
     public SheetLayout Layout { get; } = new();
@@ -400,11 +379,19 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
 
     /// <summary>Gets or sets how far the layout is scrolled across, in device pixels.</summary>
     [System.ComponentModel.Browsable(false)]
-    public double ScrollX { get; set; }
+    public double ScrollX
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets how far the layout is scrolled down, in device pixels.</summary>
     [System.ComponentModel.Browsable(false)]
-    public double ScrollY { get; set; }
+    public double ScrollY
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets the point across the view held still when the layout changes, or NaN for the middle.</summary>
     [System.ComponentModel.Browsable(false)]
@@ -558,7 +545,7 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
 
     /// <summary>Records the sheet a jump from code ended on, which signals nothing, as the jump itself does not.</summary>
     /// <param name="sheet">The sheet.</param>
-    public void Arrived(int sheet) => _sheet = sheet;
+    public void Arrived(int sheet) => _ = SetValue(ref _sheet, sheet, nameof(CurrentSheet));
 
     /// <summary>Records the sheet in the middle of the view as the user reached it, and signals.</summary>
     /// <param name="sheet">The sheet.</param>
@@ -569,8 +556,8 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
             return;
         }
 
-        _sheet = sheet;
-        _sheetChanged.OnNext(sheet);
+        _ = SetValue(ref _sheet, sheet, nameof(CurrentSheet));
+        _currentSheetChanged.OnNext(sheet);
     }
 
     /// <summary>Signals a click on a sheet, as a press and release in one place does; a point on no sheet signals nothing.</summary>
@@ -582,7 +569,7 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
             return;
         }
 
-        _clicked.OnNext(point);
+        _sheetClicked.OnNext(point);
     }
 
     /// <summary>Signals a span the user drags over the sheets.</summary>
@@ -703,21 +690,5 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
         SheetPictures.Trim(Pictures, []);
         _arrivals?.Dispose();
         _arrivals = null;
-        _zoomChanged.OnCompleted();
-        _zoomChanged.Dispose();
-        _sheetChanged.OnCompleted();
-        _sheetChanged.Dispose();
-        _spotChanged.OnCompleted();
-        _spotChanged.Dispose();
-        _clicked.OnCompleted();
-        _clicked.Dispose();
-        _contextRequested.OnCompleted();
-        _contextRequested.Dispose();
-        _spanChosen.OnCompleted();
-        _spanChosen.Dispose();
-        _hovered.OnCompleted();
-        _hovered.Dispose();
-        _scrollSpeedChanged.OnCompleted();
-        _scrollSpeedChanged.Dispose();
     }
 }

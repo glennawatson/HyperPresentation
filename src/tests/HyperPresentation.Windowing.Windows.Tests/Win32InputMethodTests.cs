@@ -46,7 +46,7 @@ public sealed class Win32InputMethodTests
         _ = run.Method.TryHandle(0, Win32InputMethod.EndComposition, 0, out _);
 
         await Assert.That(run.Compositions.Select(static c => c.Text)).IsEquivalentTo([Building, string.Empty]);
-        await Assert.That(run.Typed.Select(static e => e.Code)).IsEquivalentTo([(uint)Committed[0]]);
+        await Assert.That(run.Typed.Select(static typed => typed.Character.ToString())).IsEquivalentTo([Committed]);
     }
 
     /// <summary>Verifies the start and composition messages are consumed, and the system's composition window is turned off.</summary>
@@ -94,10 +94,13 @@ public sealed class Win32InputMethodTests
     /// <summary>An input method with stand-in composition strings, and what it published.</summary>
     private sealed class Run : IDisposable
     {
-        /// <summary>The typed events.</summary>
-        private readonly Signal<WindowEvent> _events = new();
+        /// <summary>What was typed.</summary>
+        private readonly Signal<TypedCharacter> _characters = new();
 
-        /// <summary>The subscriptions.</summary>
+        /// <summary>What was chosen to type over.</summary>
+        private readonly Signal<SurroundingSelection> _selections = new();
+
+        /// <summary>The subscription to what is typed.</summary>
         private readonly IDisposable _typed;
 
         /// <summary>The composition subscription.</summary>
@@ -106,9 +109,10 @@ public sealed class Win32InputMethodTests
         /// <summary>Initializes a new instance of the <see cref="Run"/> class.</summary>
         internal Run()
         {
-            _typed = _events.SubscribeSafe(Typed.Add);
+            _typed = _characters.SubscribeSafe(Typed.Add);
             Method = new(
-                _events,
+                _characters,
+                _selections,
                 static (_, index) => index == Win32InputMethod.ResultString ? Committed : Building,
                 static _ => Building.Length);
             _composed = Method.Compositions.SubscribeSafe(Compositions.Add);
@@ -120,8 +124,8 @@ public sealed class Win32InputMethodTests
         /// <summary>Gets the compositions published.</summary>
         internal List<TextComposition> Compositions { get; } = [];
 
-        /// <summary>Gets the events typed.</summary>
-        internal List<WindowEvent> Typed { get; } = [];
+        /// <summary>Gets the characters typed.</summary>
+        internal List<TypedCharacter> Typed { get; } = [];
 
         /// <inheritdoc/>
         public void Dispose()
@@ -129,7 +133,8 @@ public sealed class Win32InputMethodTests
             _composed.Dispose();
             _typed.Dispose();
             Method.Dispose();
-            _events.Dispose();
+            _characters.Dispose();
+            _selections.Dispose();
         }
     }
 }

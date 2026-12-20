@@ -72,8 +72,8 @@ public static class EvdevInput
         return code < (uint)table.Length ? table[(int)code] : 0U;
     }
 
-    /// <summary>Turns a wl_pointer axis amount into scroll units. Wayland counts down and right as positive, and the app counts up and left as positive.</summary>
+    /// <summary>Turns a wl_pointer axis amount into notches of the wheel. Wayland counts down and right as positive, and the app counts up and left as positive.</summary>
     /// <param name="amount">The axis amount.</param>
-    /// <returns>The scroll in notch units.</returns>
-    public static int ToScroll(double amount) => (int)Math.Round(-amount * Windowing.Windows.WindowEvent.ScrollNotch / AxisPerNotch);
+    /// <returns>The notches.</returns>
+    public static double ToNotches(double amount) => -amount / AxisPerNotch;
 }

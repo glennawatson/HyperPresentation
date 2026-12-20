@@ -4,7 +4,9 @@
 
 using CsCheck;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Testing;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -56,11 +58,11 @@ public sealed class MediaMailboxFuzzTests
         ChartInputs.Names,
         static (action, seconds, flag, text) => new MailStep(action, seconds, flag, text));
 
-    /// <summary>Verifies that with no context each event is told at once, a place only after a tenth of a second's move, and nothing after the owner detaches.</summary>
+    /// <summary>Verifies that on the immediate sequencer each event is told at once, a place only after a tenth of a second's move, and nothing after the owner detaches.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
-    public async Task Steps_WithNoContext_AreToldAtOnceAsTheModelSays()
+    public async Task Steps_OnTheImmediateSequencer_AreToldAtOnceAsTheModelSays()
     {
         var checkedCases = 0;
         Steps.Array[1, MostSteps].Sample(
@@ -68,7 +70,7 @@ public sealed class MediaMailboxFuzzTests
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 var told = new List<MediaEvents>();
-                var mailbox = new MediaMailbox(null, told.Add);
+                var mailbox = new MediaMailbox(ImmediateSequencer.Instance, told.Add);
                 var model = new MailModel();
                 foreach (var step in steps)
                 {
@@ -101,7 +103,7 @@ public sealed class MediaMailboxFuzzTests
                 _ = Interlocked.Increment(ref checkedCases);
                 var context = new QueuedContext();
                 var told = new List<MediaEvents>();
-                var mailbox = new MediaMailbox(context, told.Add);
+                var mailbox = new MediaMailbox(new ContextSequencer(context), told.Add);
                 var model = new MailModel();
                 var union = MediaEvents.None;
                 foreach (var step in steps.Where(static step => step.Action != MailAction.Detach))
@@ -110,13 +112,13 @@ public sealed class MediaMailboxFuzzTests
                     Do(mailbox, step);
                 }
 
-                var posted = context.Pending;
+                var posted = context.Waiting;
                 if (detachFirst)
                 {
                     mailbox.Detach();
                 }
 
-                context.RunAll();
+                context.Run();
                 MediaEvents[] expected = detachFirst || union == MediaEvents.None ? [] : [union];
                 return posted == (union == MediaEvents.None ? 0 : 1) && told.SequenceEqual(expected) && model.Matches(mailbox);
             },
@@ -284,38 +286,10 @@ public sealed class MediaMailboxFuzzTests
         }
     }
 
-    /// <summary>A context that keeps what is posted to it until the test runs it.</summary>
-    private sealed class QueuedContext : SynchronizationContext
-    {
-        /// <summary>What was posted.</summary>
-        private readonly Queue<PostedWork> _posted = [];
-
-        /// <summary>Gets the number of callbacks waiting.</summary>
-        internal int Pending => _posted.Count;
-
-        /// <inheritdoc/>
-        public override void Post(SendOrPostCallback d, object? state) => _posted.Enqueue(new(d, state));
-
-        /// <summary>Runs everything posted.</summary>
-        internal void RunAll()
-        {
-            while (_posted.Count > 0)
-            {
-                var posted = _posted.Dequeue();
-                posted.Work(posted.State);
-            }
-        }
-    }
-
     /// <summary>One step of the mailbox.</summary>
     /// <param name="Action">What happened.</param>
     /// <param name="Seconds">A place or length, in seconds.</param>
     /// <param name="Flag">Whether the worker waits, or whether the media has video and sound.</param>
     /// <param name="Text">A reason, or a reason for the way of decoding.</param>
     private sealed record MailStep(MailAction Action, double Seconds, bool Flag, string Text);
-
-    /// <summary>A callback posted to the queued context, with the state it was posted with.</summary>
-    /// <param name="Work">The callback.</param>
-    /// <param name="State">The state.</param>
-    private sealed record PostedWork(SendOrPostCallback Work, object? State);
 }

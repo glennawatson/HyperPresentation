@@ -4,9 +4,12 @@
 
 using HyperPresentation.Controls.Blocks;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Controls.KeyBindings;
+using HyperPresentation.Controls.PropertyEditing;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Accessibility;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace HyperPresentation.Controls.Tests.Layouts;
 
@@ -40,11 +43,17 @@ public sealed class ElementValuesModel : IDisposable
     /// <summary>Gets the key binding editor's registry.</summary>
     public KeyBindingRegistry Registry { get; } = new();
 
+    /// <summary>Gets the object the property grid shows.</summary>
+    public LayoutSettings Settings { get; } = new();
+
+    /// <summary>Gets the editors of the property grid.</summary>
+    public PropertyEditorSet Editors { get; } = new();
+
     /// <summary>Gets the media player's clock.</summary>
     public TimeProvider Time { get; } = new HandClock();
 
     /// <summary>Gets the media player's thread.</summary>
-    public SynchronizationContext Marshal { get; } = new();
+    public ISequencer Sequencer { get; } = new ContextSequencer(new());
 
     /// <summary>Gets the text field's edit handler.</summary>
     public TextEditHandler EditHandler { get; } = static (in _) => TextEditVerdict.Accept;

@@ -73,10 +73,12 @@ Loading skips each bad entry and lists it in `problems` with its line and action
 Save after each change:
 
 ```csharp
-using var saver = keys.Changes.SubscribeSafe(_ => saveNeeded = true);
+using var saver = keys.Changed.SubscribeSafe(_ => saveNeeded = true);
 // ...when saveNeeded is true, on your own schedule:
 await keys.SaveOverridesFileAsync(userPath, cancellationToken);
 ```
+
+`Changed` gives the bindings after every change. `ActionsChanged` speaks only when your app defines actions or loads a file, so a list of actions knows when to build its rows again. `Invoked` gives each action as its keys are pressed.
 
 ## 4. Give the registry to the window
 

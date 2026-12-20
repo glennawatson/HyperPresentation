@@ -3,14 +3,14 @@
 // See the LICENSE file in the project root for full license information.
 
 using CsCheck;
+using HyperCodecs.Imaging;
 using HyperPresentation.Controls.Elements;
-using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
-/// <summary>Gives the colour spaces, the hex codes and the colour editor generated input.</summary>
+/// <summary>Gives the hex codes and the colour editor generated input.</summary>
 public sealed class ColorFuzzTests
 {
     /// <summary>The width of the window an editor is shown in.</summary>
@@ -18,9 +18,6 @@ public sealed class ColorFuzzTests
 
     /// <summary>The height of the window an editor is shown in.</summary>
     private const int WindowHeight = 520;
-
-    /// <summary>The most a channel may differ after a trip through another colour space.</summary>
-    private const int ChannelSlack = 1;
 
     /// <summary>The bits of one channel.</summary>
     private const uint ChannelMask = 0xFF;
@@ -81,49 +78,6 @@ public sealed class ColorFuzzTests
 
     /// <summary>The key number of the up arrow.</summary>
     private const int UpNumber = 2;
-
-    /// <summary>Verifies any solid colour comes back from value form and lightness form to within a step of a channel.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Category("Fuzz")]
-    public async Task AnyColor_RoundTripsThroughHsvAndHsl()
-    {
-        var checkedCases = 0;
-        Gen.UInt.Sample(
-            color =>
-            {
-                _ = Interlocked.Increment(ref checkedCases);
-                var hsv = HsvColors.FromArgb(color, 0);
-                var solid = color | ColorMath.Opaque;
-                return Near(HsvColors.ToRgb(hsv), solid) && Near(HslColors.ToRgb(HslColors.FromHsv(hsv)), solid);
-            },
-            iter: FuzzCounts.Iterations);
-
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-    }
-
-    /// <summary>Verifies any numbers, not numbers and out of range shares included, make an opaque colour and shares in range.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Category("Fuzz")]
-    public async Task AnyShares_MakeAnOpaqueColour()
-    {
-        var checkedCases = 0;
-        Gen.Float.Select(Gen.Float, Gen.Float).Sample(
-            (hue, saturation, value) =>
-            {
-                _ = Interlocked.Increment(ref checkedCases);
-                var share = new HslColor(hue, saturation, value);
-                var hsv = HslColors.ToHsv(share);
-                return HsvColors.ToRgb(new(hue, saturation, value)) >> AlphaShift == ChannelMask
-                    && HslColors.ToRgb(share) >> AlphaShift == ChannelMask
-                    && hsv.Value is >= 0 and <= 1
-                    && hsv.Saturation is >= 0 and <= 1;
-            },
-            iter: FuzzCounts.Iterations);
-
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-    }
 
     /// <summary>Verifies any colour's hex code reads back as the same colour, and any text is taken or refused without failing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -266,13 +220,4 @@ public sealed class ColorFuzzTests
         UpNumber => Key.Up,
         _ => Key.Down,
     };
-
-    /// <summary>Gets whether two colours are within a step of a channel of each other.</summary>
-    /// <param name="left">One colour.</param>
-    /// <param name="right">The other.</param>
-    /// <returns><see langword="true"/> when they are near.</returns>
-    private static bool Near(uint left, uint right) =>
-        Math.Abs((int)((left >> RedShift) & ChannelMask) - (int)((right >> RedShift) & ChannelMask)) <= ChannelSlack
-        && Math.Abs((int)((left >> GreenShift) & ChannelMask) - (int)((right >> GreenShift) & ChannelMask)) <= ChannelSlack
-        && Math.Abs((int)(left & ChannelMask) - (int)(right & ChannelMask)) <= ChannelSlack;
 }

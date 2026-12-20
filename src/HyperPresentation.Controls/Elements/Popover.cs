@@ -5,7 +5,6 @@
 using System.Diagnostics;
 using HyperPresentation.Core.Layout;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -17,12 +16,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("Popover {Name}: {Children.Count} children")]
 public sealed partial class Popover : IGenerated, IPanel
 {
-    /// <summary>Signals each time the popover closes.</summary>
-    private readonly Signal<RxVoid> _closed = new();
-
-    /// <summary>Signals each time the popover closes, with why.</summary>
-    private readonly Signal<PopupDismissal> _dismissed = new();
-
     /// <summary>Gets or sets a value indicating whether the popover opens directly over its anchor rather than below or above it.</summary>
     public bool OverAnchor
     {
@@ -36,13 +29,17 @@ public sealed partial class Popover : IGenerated, IPanel
     /// <see cref="ElementHost.ClosePopover"/> closes it, and a press also reaches what is under it. Put nothing in it that must be
     /// pressed, and nothing that is not available without it. Set it before the popover is shown.
     /// </summary>
-    public bool LeavesPointer { get; set; }
+    public bool LeavesPointer
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets the times the popover closes, by the user or from code.</summary>
-    public IObservable<RxVoid> Closed => _closed;
+    public partial IObservable<RxVoid> Closed { get; }
 
     /// <summary>Gets the times the popover closes with why: Escape, a press outside it, or code.</summary>
-    public IObservable<PopupDismissal> Dismissed => _dismissed;
+    public partial IObservable<PopupDismissal> Dismissed { get; }
 
     /// <summary>Gets or sets the explicit window rectangle the popover is anchored to when it has no anchor element.</summary>
     [System.ComponentModel.Browsable(false)]
@@ -58,14 +55,5 @@ public sealed partial class Popover : IGenerated, IPanel
     {
         _dismissed.OnNext(reason);
         _closed.OnNext(RxVoid.Default);
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _dismissed.OnCompleted();
-        _dismissed.Dispose();
-        _closed.OnCompleted();
-        _closed.Dispose();
     }
 }

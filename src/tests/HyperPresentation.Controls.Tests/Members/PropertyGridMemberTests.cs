@@ -5,8 +5,8 @@
 using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Tests.Fuzzing;
+using HyperPresentation.Controls.Tests.PropertySamples;
 using HyperPresentation.Testing;
-using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests.Members;
 
@@ -50,7 +50,7 @@ public sealed class PropertyGridMemberTests
     [Test]
     public async Task Properties_BuildEditors_AndNullTakesThemAway()
     {
-        using var grid = new PropertyGrid { Properties = [new(General, Title, PropertyKind.Text, "Report", [], false)] };
+        using var grid = new PropertyGrid { Properties = [SampleProperties.Make(General, Title, 0, "Report", [], false)] };
         var built = ((IPanel)grid.Children[0]).Children.Count;
 
         grid.Properties = null!;
@@ -63,21 +63,6 @@ public sealed class PropertyGridMemberTests
         }
     }
 
-    /// <summary>Verifies that every edit reported reaches the watchers in order.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task Report_SignalsEachEditInOrder()
-    {
-        using var grid = new PropertyGrid();
-        var seen = new List<PropertyEdit>();
-        using var watch = grid.Edited.SubscribeSafe(seen.Add);
-
-        grid.Report(new(Title, "One"));
-        grid.Report(new(Title, "Two"));
-
-        await Assert.That(seen).IsEquivalentTo([new PropertyEdit(Title, "One"), new PropertyEdit(Title, "Two")]);
-    }
-
     /// <summary>Verifies that after replacing the properties any number of times, the grid has the same editors as one built straight from the last list.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -86,9 +71,9 @@ public sealed class PropertyGridMemberTests
     {
         var property = Gen.Select(
             Gen.Int[0, Categories - 1],
-            Gen.Enum<PropertyKind>(),
+            Gen.Int[0, SampleProperties.Kinds - 1],
             Gen.Bool,
-            static (category, kind, readOnly) => new PropertyItem($"Category {category}", $"Name {category}{kind}", kind, "value", ["first", "second"], readOnly));
+            static (category, kind, readOnly) => SampleProperties.Make($"Category {category}", $"Name {category}{kind}", kind, "value", ["first", "second"], readOnly));
         var cases = 0;
         property.Array[0, MostProperties].Array[1, MostReplacements].Sample(
             replacements =>
@@ -101,7 +86,7 @@ public sealed class PropertyGridMemberTests
                 }
 
                 using var fresh = new PropertyGrid { Properties = replacements[^1] };
-                return reused.Children.Count == fresh.Children.Count && reused.EditorWatches.Count == fresh.EditorWatches.Count;
+                return Shown(reused).SequenceEqual(Shown(fresh));
             },
             iter: FuzzCounts.CostlyIterations);
 
@@ -114,6 +99,11 @@ public sealed class PropertyGridMemberTests
     [Category("Fuzz")]
     public async Task AnyInput_KeepsEveryEditorInTheGrid() =>
         await Assert.That(ElementInWindow.KeepsRule(
-            static () => new PropertyGrid { Properties = [new(General, Title, PropertyKind.Text, "Report", [], false), new(General, Pages, PropertyKind.Number, "3", [], false)] },
+            static () => new PropertyGrid { Properties = [SampleProperties.Make(General, Title, 0, "Report", [], false), SampleProperties.Make(General, Pages, 1, "3", [], false)] },
             static grid => grid.Children.Count > 0 && grid.Children.All(child => ReferenceEquals(child.Parent, grid)))).IsTrue();
+
+    /// <summary>Gets the kinds of control a grid shows, in order.</summary>
+    /// <param name="grid">The grid.</param>
+    /// <returns>The types.</returns>
+    private static IEnumerable<Type> Shown(PropertyGrid grid) => grid.Children.Count == 0 ? [] : ((IPanel)grid.Children[0]).Children.Select(static child => child.GetType());
 }

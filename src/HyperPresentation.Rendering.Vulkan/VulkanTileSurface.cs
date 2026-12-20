@@ -123,8 +123,8 @@ public sealed class VulkanTileSurface : IPixelBackedSurface
         VulkanTileRelease.Retire(Interlocked.Exchange(ref _resources, null));
     }
 
-    /// <summary>Gets whether the backend with a retired queue made the tile\x27s GPU objects.</summary>
-    /// <param name="retired">The backend\x27s queue.</param>
+    /// <summary>Gets whether the backend with a retired queue made the tile's GPU objects.</summary>
+    /// <param name="retired">The backend's queue.</param>
     /// <returns><see langword="true"/> when it can draw them.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool IsUploadedBy(ConcurrentQueue<VulkanRetired> retired) => Volatile.Read(ref _resources)?.Retired == retired;

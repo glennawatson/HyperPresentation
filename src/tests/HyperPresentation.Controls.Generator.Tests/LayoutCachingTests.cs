@@ -67,20 +67,22 @@ public sealed class LayoutCachingTests
     {
         var symbols = KnownSymbols.From(GeneratorRun.Compile(BindingSamples.Models));
         var file = new LayoutFile(ItemPath, BindingSamples.ItemLayout);
-        LayoutView[] catalog = [LayoutCatalog.Read(file)!];
         var broken = new LayoutFile("/project/Views/Broken.ui.json", """{ "class": "Sample.Broken", "root": { "type": "Nowhere" } }""");
+        LayoutView[] catalog = [LayoutCatalog.Read(file)!, LayoutCatalog.Read(broken)!];
 
         var first = LayoutReader.Read(file, symbols, catalog, string.Empty, CancellationToken.None);
         var second = LayoutReader.Read(file, symbols, catalog, string.Empty, CancellationToken.None);
         var failed = LayoutReader.Read(broken, symbols, catalog, string.Empty, CancellationToken.None);
 
         await Assert.That(first).IsEqualTo(second);
-        await Assert.That(first!.GetHashCode()).IsEqualTo(second!.GetHashCode());
+        await Assert.That(first.GetHashCode()).IsEqualTo(second.GetHashCode());
         await Assert.That(failed).IsEqualTo(LayoutReader.Read(broken, symbols, catalog, string.Empty, CancellationToken.None));
         await Assert.That(failed).IsNotEqualTo(first);
-        await Assert.That(first).IsNotNull();
-        await Assert.That(failed).IsNull();
-        await Assert.That(ArrayComparer<LayoutView>.Instance.Equals(catalog, [LayoutCatalog.Read(file)!])).IsTrue();
+        await Assert.That(first.Spec).IsNotNull();
+        await Assert.That(first.Unfinished).IsNull();
+        await Assert.That(failed.Spec).IsNull();
+        await Assert.That(failed.Unfinished!.FullName).IsEqualTo("Sample.Broken");
+        await Assert.That(ArrayComparer<LayoutView>.Instance.Equals(catalog, [LayoutCatalog.Read(file)!, LayoutCatalog.Read(broken)!])).IsTrue();
         await Assert.That(ArrayComparer<LayoutView>.Instance.Equals(catalog, [])).IsFalse();
         await Assert.That(LayoutCatalog.Read(new(Unreadable, "[]"))).IsNull();
         await Assert.That(LayoutCatalog.Read(new(Unreadable, "{ \"class\": "))).IsNull();
@@ -100,9 +102,9 @@ public sealed class LayoutCachingTests
         var second = LayoutReader.Read(dark, symbols, [], string.Empty, CancellationToken.None);
         var other = LayoutReader.Read(light, symbols, [], string.Empty, CancellationToken.None);
 
-        await Assert.That(first).IsNotNull();
+        await Assert.That(first.Spec).IsNotNull();
         await Assert.That(first).IsEqualTo(second);
-        await Assert.That(first!.GetHashCode()).IsEqualTo(second!.GetHashCode());
+        await Assert.That(first.GetHashCode()).IsEqualTo(second.GetHashCode());
         await Assert.That(other).IsNotEqualTo(first);
     }
 

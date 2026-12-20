@@ -75,7 +75,7 @@ public sealed class UiaFuzzTests
                 }
 
                 var elements = new UiaElements(tree);
-                using var events = UiaEvents.Start(elements);
+                using var events = new UiaEvents(elements);
                 foreach (var call in calls)
                 {
                     if (!Make(tree, elements, events, call))
@@ -389,12 +389,6 @@ public sealed class UiaFuzzTests
     private static bool Raises(ScriptedUiaTree tree, UiaEvents events, Call call)
     {
         events.Apply(Change(tree, call), call.First % (1 + 1 + 1) != 0);
-        if (call.First % (1 + 1) == 0)
-        {
-            // The timer hands the flush the events it was made with; anything else is ignored.
-            UiaEvents.Flush(call.Second % (1 + 1) == 0 ? events : null);
-        }
-
         return true;
     }
 

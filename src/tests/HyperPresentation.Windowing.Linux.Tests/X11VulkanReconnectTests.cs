@@ -8,7 +8,6 @@ using HyperPresentation.Core.Rendering;
 using HyperPresentation.Platform.Linux.X11;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
-using HyperPresentation.Windowing.Windows;
 using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
 using LinuxNative = HyperPresentation.Platform.Linux.X11.NativeMethods;
@@ -62,14 +61,9 @@ public sealed class X11VulkanReconnectTests
         Skip.Unless(window.Backend.Kind != RenderBackendKind.Cpu, "This machine has no Vulkan that draws into an X11 window.");
         var reconnects = 0;
         var surface = window.Backend.Surfaces.Create(Side, Side);
-        using var following = window.Events.SubscribeSafe(
-            found =>
+        using var following = window.Reconnected.SubscribeSafe(
+            _ =>
             {
-                if (found.Kind != WindowEventKind.Reconnected)
-                {
-                    return;
-                }
-
                 // What the old backend made goes before the window releases that backend.
                 reconnects++;
                 surface.Dispose();

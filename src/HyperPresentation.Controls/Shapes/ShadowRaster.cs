@@ -5,7 +5,6 @@
 using HyperCodecs.Images;
 using HyperCodecs.Imaging;
 using HyperPresentation.Core.Rendering;
-using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Controls.Shapes;
 

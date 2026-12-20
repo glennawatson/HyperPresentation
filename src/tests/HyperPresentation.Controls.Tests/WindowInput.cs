@@ -2,12 +2,12 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -29,7 +29,7 @@ internal static class WindowInput
 
     /// <summary>Asks the window to draw.</summary>
     /// <param name="window">The window.</param>
-    internal static void Draw(FakeWindow window) => window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+    internal static void Draw(FakeWindow window) => window.Exposed.OnNext(default);
 
     /// <summary>Clicks the middle of a box.</summary>
     /// <param name="window">The window.</param>
@@ -43,8 +43,8 @@ internal static class WindowInput
     /// <param name="y">The y position.</param>
     internal static void Click(FakeWindow window, int x, int y)
     {
-        window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+        window.PointerDown.OnNext(new(x, y, PointerButtons.Left, KeyModifiers.None));
+        window.PointerUp.OnNext(new(x, y, PointerButtons.Left, KeyModifiers.None));
     }
 
     /// <summary>Presses a key with no modifiers held.</summary>
@@ -57,7 +57,7 @@ internal static class WindowInput
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     internal static void Press(FakeWindow window, Key key, KeyModifiers held) =>
-        window.Raise(new(WindowEventKind.KeyDown, 0, 0, (uint)key, (uint)held));
+        window.KeyDown.OnNext(new(key, held));
 
     /// <summary>Types text one character at a time.</summary>
     /// <param name="window">The window.</param>
@@ -66,7 +66,7 @@ internal static class WindowInput
     {
         foreach (var character in text)
         {
-            window.Raise(new(WindowEventKind.TextInput, 0, 0, character, 0));
+            window.TextInput.OnNext(new(new Rune(character), KeyModifiers.None));
         }
     }
 }

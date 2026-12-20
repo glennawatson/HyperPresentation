@@ -4,7 +4,6 @@
 
 using System.Diagnostics;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -15,12 +14,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("Tag {Name}: {Text} {IsChecked}")]
 public sealed partial class Tag : IGenerated
 {
-    /// <summary>Signals each change the user makes.</summary>
-    private readonly Signal<bool> _checkedChanged = new();
-
-    /// <summary>Signals each time the user removes the tag.</summary>
-    private readonly Signal<RxVoid> _removed = new();
-
     /// <summary>Gets or sets the word.</summary>
     [System.ComponentModel.Localizable(true)]
     public string Text
@@ -51,10 +44,10 @@ public sealed partial class Tag : IGenerated
     }
 
     /// <summary>Gets the changes the user makes to a checkable tag, with the new value.</summary>
-    public IObservable<bool> IsCheckedChanged => _checkedChanged;
+    public partial IObservable<bool> IsCheckedChanged { get; }
 
     /// <summary>Gets a signal each time the user removes the tag. The app takes it away; the tag stays until then.</summary>
-    public IObservable<RxVoid> Removed => _removed;
+    public partial IObservable<RxVoid> Removed { get; }
 
     /// <summary>Gets or sets a value indicating whether the pointer is over the cross.</summary>
     [System.ComponentModel.Browsable(false)]
@@ -69,7 +62,7 @@ public sealed partial class Tag : IGenerated
         }
 
         IsChecked = !IsChecked;
-        _checkedChanged.OnNext(IsChecked);
+        _isCheckedChanged.OnNext(IsChecked);
     }
 
     /// <summary>Removes a removable tag, as the user would, by signalling <see cref="Removed"/>.</summary>
@@ -81,14 +74,5 @@ public sealed partial class Tag : IGenerated
         }
 
         _removed.OnNext(RxVoid.Default);
-    }
-
-    /// <summary>Completes the element's signals once it is disposed.</summary>
-    private void Release()
-    {
-        _checkedChanged.OnCompleted();
-        _checkedChanged.Dispose();
-        _removed.OnCompleted();
-        _removed.Dispose();
     }
 }

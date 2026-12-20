@@ -16,7 +16,7 @@ namespace HyperPresentation.Controls.Binding;
 /// <typeparam name="TItem">The item type.</typeparam>
 /// <param name="Items">The items.</param>
 [DebuggerDisplay("OwnedItems: {Items}")]
-internal sealed record OwnedItems<TItem>(GrowingItems<TItem> Items) : IEnumerable<TItem?>
+internal sealed record OwnedItems<TItem>(LazyItems<TItem> Items) : IEnumerable<TItem?>
 {
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

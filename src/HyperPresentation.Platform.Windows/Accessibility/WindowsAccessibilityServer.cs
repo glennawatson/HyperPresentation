@@ -42,7 +42,7 @@ public sealed class WindowsAccessibilityServer : IDisposable
     private WindowsAccessibilityServer(IAccessibleTree tree, ILogger logger)
     {
         _elements = new(tree, logger);
-        _events = UiaEvents.Start(_elements);
+        _events = new(_elements);
     }
 
     /// <summary>Checks whether a screen reader or another UI Automation client has asked for events, or Windows says a screen reader is running.</summary>

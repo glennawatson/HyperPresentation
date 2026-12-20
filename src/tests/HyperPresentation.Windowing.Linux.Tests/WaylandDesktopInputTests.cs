@@ -121,7 +121,7 @@ public sealed class WaylandDesktopInputTests
         await Assert.That(other).IsTrue();
         await Assert.That(afterRelease).IsEqualTo(stopped);
         await Assert.That(Downs(harness)).IsEqualTo(left);
-        await Assert.That(harness.Events.Count(static found => found.Kind == WindowEventKind.TextInput)).IsGreaterThanOrEqualTo(Presses);
+        await Assert.That(harness.Events.Count(static found => found.Name == nameof(IPlatformWindow.TextInput))).IsGreaterThanOrEqualTo(Presses);
     }
 
     /// <summary>Modifiers never repeat, and nothing repeats when the compositor says so.</summary>
@@ -187,10 +187,10 @@ public sealed class WaylandDesktopInputTests
         compositor.SendEvent(Touch, TouchCancel);
         _ = harness.Flush();
 
-        var kinds = harness.Events.Where(static found => found.Kind is WindowEventKind.PointerDown or WindowEventKind.PointerUp or WindowEventKind.PointerMoved).ToArray();
-        await Assert.That(string.Join(',', kinds.Select(static found => string.Create(CultureInfo.InvariantCulture, $"{found.Kind} {found.X} {found.Y}"))))
+        var pointers = harness.Events.Where(static found => found.Value is PointerInput).ToArray();
+        await Assert.That(string.Join(',', pointers.Select(static found => string.Create(CultureInfo.InvariantCulture, $"{found.Name} {found.As<PointerInput>().X} {found.As<PointerInput>().Y}"))))
             .IsEqualTo("PointerMoved 10 20,PointerDown 10 20,PointerMoved 11 20,PointerUp 11 20,PointerMoved 0 0,PointerDown 0 0,PointerUp 0 0");
-        await Assert.That(kinds[1].Code).IsEqualTo((uint)PointerButtons.Left);
+        await Assert.That(pointers[1].As<PointerInput>().Buttons).IsEqualTo(PointerButtons.Left);
     }
 
     /// <summary>A launcher's token brings the window forward as it opens, and Raise asks for one of its own.</summary>
@@ -309,5 +309,5 @@ public sealed class WaylandDesktopInputTests
     /// <summary>Counts the key presses.</summary>
     /// <param name="harness">The window.</param>
     /// <returns>The count.</returns>
-    private static int Downs(WaylandWindowHarness harness) => harness.Events.Count(static found => found.Kind == WindowEventKind.KeyDown);
+    private static int Downs(WaylandWindowHarness harness) => harness.Events.Count(static found => found.Name == nameof(IPlatformWindow.KeyDown));
 }

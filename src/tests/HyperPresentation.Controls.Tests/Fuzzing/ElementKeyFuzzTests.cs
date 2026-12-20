@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
@@ -9,7 +10,6 @@ using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -173,15 +173,15 @@ public sealed class ElementKeyFuzzTests
             ElementSuggestions.Take(ui.Host, Field);
             _avatar.Image = ImagePixels.FromDecoded(HyperCodecs.Images.RedGreenBlueAlphaImage.CopyFrom(new(1, 1), [0, 0, 0, byte.MaxValue], CancellationToken.None), CancellationToken.None);
             ui.Host.ShowToast("Note", (InfoKind)(y % NoticeKinds));
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, (int)_canvas.Bounds.X, (int)_canvas.Bounds.Y, (uint)PointerButtons.Left, 0));
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, (int)_canvas.Bounds.X, (int)_canvas.Bounds.Y, (uint)PointerButtons.Left, 0));
+            _ = ElementInput.PointerDown(ui.Host, new((int)_canvas.Bounds.X, (int)_canvas.Bounds.Y, PointerButtons.Left, KeyModifiers.None));
+            _ = ElementInput.PointerDown(ui.Host, new((int)_canvas.Bounds.X, (int)_canvas.Bounds.Y, PointerButtons.Left, KeyModifiers.None));
             _ = ElementShortcuts.ValueOf(new ShortcutField());
             _ = ElementShortcuts.ValueOf(Field);
             Spinner.Step(x - y);
             ui.Host.Focused = Tree;
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Right, 0));
+            _ = ElementInput.KeyDown(ui.Host, new(Key.Right, KeyModifiers.None));
             ui.Host.Focused = Combo;
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, (uint)KeyModifiers.Alt));
+            _ = ElementInput.KeyDown(ui.Host, new(Key.Down, KeyModifiers.Alt));
             var names = Combo.Items;
             if (ui.Host.OpenList is { } open)
             {
@@ -189,12 +189,12 @@ public sealed class ElementKeyFuzzTests
                 var list = ElementLayout.ListOf(ui.Host, open);
                 for (var down = (int)list.Y; down < list.Bottom; down++)
                 {
-                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerMoved, (int)list.X + 1, down, 0, 0));
+                    _ = ElementInput.PointerMoved(ui.Host, new((int)list.X + 1, down, PointerButtons.None, KeyModifiers.None));
                 }
             }
 
             Combo.Items = [];
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
+            _ = ElementInput.KeyDown(ui.Host, new(Key.Down, KeyModifiers.None));
             Combo.Items = names;
             new Slider { IsEnabled = false }.Change(x);
             ElementDates.Open(ui.Host, new() { IsEnabled = false });
@@ -203,9 +203,9 @@ public sealed class ElementKeyFuzzTests
             ui.Host.CloseAllPopups();
             ui.Host.Focused = _number;
             const string Typed = "0-+.,' a";
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.TextInput, 0, 0, Typed[y % Typed.Length], 0));
+            _ = ElementInput.TextInput(ui.Host, new(new Rune(Typed[y % Typed.Length]), KeyModifiers.None));
             ui.Host.Focused = _navigation.Pane;
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
+            _ = ElementInput.KeyDown(ui.Host, new(Key.Down, KeyModifiers.None));
             Tabs.RequestClose(Tabs.Children.Count - 1);
             using var renderer = new SheetRenderer(new CpuSurfaceFactory());
             using var view = new SheetView { Renderer = x % (1 + 1) == 0 ? renderer : null };
@@ -213,10 +213,10 @@ public sealed class ElementKeyFuzzTests
             Tabs.RequestClose((x % (MostItems + MostItems)) - 1);
             _ = Field.SelectedText;
             ui.Host.Focused = Combo;
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, (uint)KeyModifiers.Alt));
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)key, 0));
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+            _ = ElementInput.KeyDown(ui.Host, new(Key.Down, KeyModifiers.Alt));
+            _ = ElementInput.KeyDown(ui.Host, new(key, KeyModifiers.None));
+            _ = ElementInput.PointerDown(ui.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
+            _ = ElementInput.PointerUp(ui.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
         }
     }
 }

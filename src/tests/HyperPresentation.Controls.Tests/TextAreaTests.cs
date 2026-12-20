@@ -5,7 +5,6 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.WindowInput;
 
@@ -128,8 +127,8 @@ public sealed class TextAreaTests
 
         Click(window, (int)text.X + 1, (int)(text.Y + line + (line * Painting.Ink.Half)));
         var clicked = area.Caret;
-        window.Raise(new(WindowEventKind.PointerMoved, (int)text.X + 1, (int)text.Y + 1, 0, 0));
-        window.Raise(new(WindowEventKind.Scrolled, 0, -WindowEvent.ScrollNotch, 0, 0));
+        window.PointerMoved.OnNext(new((int)text.X + 1, (int)text.Y + 1, PointerButtons.None, KeyModifiers.None));
+        window.Scrolled.OnNext(new(0, -1, KeyModifiers.None));
         Draw(window);
 
         await Assert.That(clicked).IsEqualTo("line\n".Length);

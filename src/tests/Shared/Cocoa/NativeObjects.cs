@@ -10,8 +10,8 @@ namespace HyperPresentation.Testing.Cocoa;
 /// <summary>What the test objects share: the runtime's holds, classes, selectors and text.</summary>
 internal static class NativeObjects
 {
-    /// <summary>Gets the runtime's retain and release.</summary>
-    internal static IObjectiveCHolds Holds { get; } = new ObjectiveCRuntimeHolds();
+    /// <summary>Gets the holds on the test objects, which are given back on the main thread.</summary>
+    internal static IObjectiveCHolds Holds { get; } = new MainThreadHolds();
 
     /// <summary>Gets a class of a system framework.</summary>
     /// <param name="name">The class name.</param>

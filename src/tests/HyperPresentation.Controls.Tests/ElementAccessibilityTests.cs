@@ -2,11 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.HostInput;
 
@@ -84,10 +84,10 @@ public sealed class ElementAccessibilityTests
 
         host.Focus(parts.Field);
         Paint(frame, host);
-        _ = ElementInput.Handle(host, new(WindowEventKind.TextInput, 0, 0, 'x', 0));
+        _ = ElementInput.TextInput(host, new(new Rune('x'), KeyModifiers.None));
         Paint(frame, host);
         Paint(frame, host);
-        _ = ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Tab, 0));
+        _ = ElementInput.KeyDown(host, new(Key.Tab, KeyModifiers.None));
         Paint(frame, host);
 
         await Assert.That(told).IsEquivalentTo([AccessibleChangeKind.Focus, AccessibleChangeKind.Text, AccessibleChangeKind.Caret, AccessibleChangeKind.Focus]);

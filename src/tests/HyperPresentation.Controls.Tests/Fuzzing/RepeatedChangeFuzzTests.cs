@@ -12,7 +12,6 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
@@ -337,8 +336,8 @@ public sealed class RepeatedChangeFuzzTests
         var y = (int)ElementDriver.MiddleY(button);
         for (var i = 0; i < failing.Length; i++)
         {
-            window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-            window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+            window.PointerDown.OnNext(new(x, y, PointerButtons.Left, KeyModifiers.None));
+            window.PointerUp.OnNext(new(x, y, PointerButtons.Left, KeyModifiers.None));
         }
 
         GC.KeepAlive(handler);

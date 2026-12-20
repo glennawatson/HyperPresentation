@@ -3,10 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Theming;
+using HyperCodecs.Imaging;
 using HyperPresentation.Core.Accessibility;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -37,9 +36,6 @@ public sealed partial class ColorEditor : IGenerated, IComposedControl
 
     /// <summary>The bits to move alpha up to its place in a colour.</summary>
     private const int AlphaShift = 24;
-
-    /// <summary>Signals each colour the user chooses.</summary>
-    private readonly Signal<uint> _colorChanged = new();
 
     /// <summary>What the square draws and takes input for; it owns the square's surface.</summary>
     private readonly ColorEditorContent _squareContent;
@@ -144,7 +140,7 @@ public sealed partial class ColorEditor : IGenerated, IComposedControl
     }
 
     /// <summary>Gets the colours the user chooses.</summary>
-    public IObservable<uint> ColorChanged => _colorChanged;
+    public partial IObservable<uint> ColorChanged { get; }
 
     /// <summary>Gets the canvas of the main area: the square or the wheel.</summary>
     public Canvas Square { get; }
@@ -189,7 +185,7 @@ public sealed partial class ColorEditor : IGenerated, IComposedControl
 
         Hsv = hsv;
         var color = HsvColors.ToArgb(hsv, ShowAlpha ? alpha : OpaqueAlpha);
-        if (SetPaint(ref _color, color))
+        if (SetPaint(ref _color, color, nameof(Color)))
         {
             _colorChanged.OnNext(color);
             return;
@@ -209,7 +205,7 @@ public sealed partial class ColorEditor : IGenerated, IComposedControl
         }
 
         var color = ShowAlpha ? argb : argb | ColorMath.Opaque;
-        if (!SetPaint(ref _color, color))
+        if (!SetPaint(ref _color, color, nameof(Color)))
         {
             return;
         }
@@ -246,7 +242,7 @@ public sealed partial class ColorEditor : IGenerated, IComposedControl
     /// <returns><see langword="true"/> when it was a change.</returns>
     private bool Take(uint color)
     {
-        if (!SetPaint(ref _color, color))
+        if (!SetPaint(ref _color, color, nameof(Color)))
         {
             return false;
         }
@@ -286,8 +282,5 @@ public sealed partial class ColorEditor : IGenerated, IComposedControl
         _barContent.Dispose();
         _alphaContent.Dispose();
         _previewContent.Dispose();
-
-        _colorChanged.OnCompleted();
-        _colorChanged.Dispose();
     }
 }

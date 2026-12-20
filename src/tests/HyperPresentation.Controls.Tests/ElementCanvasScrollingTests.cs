@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Windows;
 
@@ -20,29 +21,27 @@ public sealed class ElementCanvasScrollingTests
     /// <summary>Verifies that a canvas that cannot take input still holds a bar press it owns, without moving, and ignores movement otherwise.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task OfferPointer_WhenUnusable_HoldsOnlyItsOwnBarPress()
+    public async Task Pointer_WhenUnusable_HoldsOnlyItsOwnBarPress()
     {
         using var canvas = new Canvas();
         using var driver = new ElementDriver(canvas, Side, Side);
         canvas.SetScrollExtent(new(Extent, Extent));
-        var moved = new WindowEvent(WindowEventKind.PointerMoved, Side - 1, Side >> 1, 0, 0);
+        var moved = new PointerInput(Side - 1, Side >> 1, PointerButtons.None, KeyModifiers.None);
         driver.Host.Pressed = canvas;
         canvas.BarPress = new(Orientation.Vertical, 0);
 
-        var held = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, moved, false);
-        var releasedOwn = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, moved with { Kind = WindowEventKind.PointerUp }, false);
+        var held = ElementCanvasScrolling.PointerMoved(driver.Host, canvas, moved, false);
+        var releasedOwn = ElementCanvasScrolling.PointerUp(driver.Host, canvas, moved, false);
         canvas.BarPress = null;
-        var unpressed = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, moved, false);
+        var unpressed = ElementCanvasScrolling.PointerMoved(driver.Host, canvas, moved, false);
         driver.Host.Pressed = null;
-        var elsewhere = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, moved, false);
-        var pressed = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, moved with { Kind = WindowEventKind.PointerDown }, false);
-        var released = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, moved with { Kind = WindowEventKind.PointerUp }, false);
+        var elsewhere = ElementCanvasScrolling.PointerMoved(driver.Host, canvas, moved, false);
+        var released = ElementCanvasScrolling.PointerUp(driver.Host, canvas, moved, false);
 
         await Assert.That(held).IsTrue();
         await Assert.That(releasedOwn).IsTrue();
         await Assert.That(unpressed).IsFalse();
         await Assert.That(elsewhere).IsFalse();
-        await Assert.That(pressed).IsFalse();
         await Assert.That(released).IsFalse();
         await Assert.That(canvas.Scroll.Y).IsEqualTo(0);
     }
@@ -59,7 +58,7 @@ public sealed class ElementCanvasScrollingTests
         driver.Host.Pressed = canvas;
         canvas.BarPress = new(Orientation.Vertical, 0);
 
-        var held = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, new(WindowEventKind.PointerMoved, 0, Side, 0, 0), true);
+        var held = ElementCanvasScrolling.PointerMoved(driver.Host, canvas, new(0, Side, PointerButtons.None, KeyModifiers.None), true);
 
         await Assert.That(held).IsTrue();
         await Assert.That(canvas.Scroll.Y).IsEqualTo(0);

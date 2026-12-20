@@ -92,6 +92,33 @@ public static class WaylandProtocol
     /// <summary>The wl_seat.get_keyboard request.</summary>
     public static readonly int SeatGetKeyboard = 1;
 
+    /// <summary>The wl_seat.get_touch request.</summary>
+    public static readonly int SeatGetTouch = 2;
+
+    /// <summary>The wl_seat capability bit for a pointer.</summary>
+    public static readonly uint SeatPointer = 1;
+
+    /// <summary>The wl_seat capability bit for a keyboard.</summary>
+    public static readonly uint SeatKeyboard = 2;
+
+    /// <summary>The wl_seat capability bit for a touchscreen.</summary>
+    public static readonly uint SeatTouch = 4;
+
+    /// <summary>The wl_keyboard.leave event.</summary>
+    public static readonly int KeyboardLeave = 2;
+
+    /// <summary>The wl_keyboard.repeat_info event.</summary>
+    public static readonly int KeyboardRepeatInfo = 5;
+
+    /// <summary>The wl_keyboard key state for pressed.</summary>
+    public static readonly uint KeyboardPressed = 1;
+
+    /// <summary>The wl_pointer button state for pressed.</summary>
+    public static readonly uint PointerPressed = 1;
+
+    /// <summary>The wl_pointer axis number of the vertical wheel.</summary>
+    public static readonly uint PointerVerticalAxis;
+
     /// <summary>The wl_keyboard.key event.</summary>
     public static readonly int KeyboardKey = 3;
 

@@ -26,30 +26,37 @@ public sealed class CocoaSystemMonitorFuzzTests
     /// <summary>The call that reports new displays.</summary>
     private const int Displays = 2;
 
-    /// <summary>The call that raises a notice.</summary>
-    private const int Raise = 3;
+    /// <summary>The call that says the computer is about to sleep.</summary>
+    private const int Suspend = 3;
+
+    /// <summary>The call that says the computer woke up.</summary>
+    private const int Resume = 4;
+
+    /// <summary>The call that says the session is ending.</summary>
+    private const int EndSession = 5;
 
     /// <summary>Verifies calls in any order: nothing is told of preferences that have not changed, and each notice and display change is told once.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
     public Task AnyCalls_TellOnlyWhatChanged() =>
-        Gen.Select(Gen.Int[Follow, Raise], Gen.Int[(int)SystemNoticeKind.Suspending, (int)SystemNoticeKind.SessionEnding]).Array[0, MostCalls]
+        Gen.Int[Follow, EndSession].Array[0, MostCalls]
             .SampleAsync(static calls => MainThread.RunAsync(() => Run(calls)), iter: FuzzCounts.CostlyIterations, threads: 1);
 
     /// <summary>Makes the calls on a monitor.</summary>
-    /// <param name="calls">Each call and the notice it raises.</param>
+    /// <param name="calls">The calls.</param>
     /// <returns><see langword="true"/> when what was told is what the calls made.</returns>
-    private static bool Run((int Call, int Kind)[] calls)
+    private static bool Run(int[] calls)
     {
         var displays = 0;
         var expectedDisplays = 0;
         using var monitor = new CocoaSystemMonitor(NSApplication.SharedApplication.Object, () => displays++);
         var first = monitor.Preferences;
-        var heard = new List<SystemNoticeKind>();
-        var expected = new List<SystemNoticeKind>();
-        using var watching = monitor.Notices.Subscribe(notice => heard.Add(notice.Kind));
-        foreach (var (call, kind) in calls)
+        var heard = new List<int>();
+        using var sleeping = monitor.Suspending.Subscribe(_ => heard.Add(Suspend));
+        using var waking = monitor.Resumed.Subscribe(_ => heard.Add(Resume));
+        using var leaving = monitor.SessionEnding.Subscribe(_ => heard.Add(EndSession));
+        foreach (var call in calls)
         {
             switch (call)
             {
@@ -72,15 +79,26 @@ public sealed class CocoaSystemMonitorFuzzTests
                     break;
                 }
 
+                case Suspend:
+                {
+                    monitor.Suspend();
+                    break;
+                }
+
+                case Resume:
+                {
+                    monitor.Resume();
+                    break;
+                }
+
                 default:
                 {
-                    _ = monitor.Raise((SystemNoticeKind)kind);
-                    expected.Add((SystemNoticeKind)kind);
+                    _ = monitor.EndSession();
                     break;
                 }
             }
         }
 
-        return monitor.Preferences == first && heard.SequenceEqual(expected) && displays == expectedDisplays;
+        return monitor.Preferences == first && heard.SequenceEqual(calls.Where(static call => call >= Suspend)) && displays == expectedDisplays;
     }
 }

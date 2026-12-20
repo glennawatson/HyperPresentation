@@ -34,10 +34,10 @@ public sealed class ComposedTextTests
     /// <summary>How many characters are selected.</summary>
     private const int Selected = 3;
 
-    /// <summary>The fields\x27 text.</summary>
+    /// <summary>The fields' text.</summary>
     private const string Letters = "abcdefg";
 
-    /// <summary>The text with the composition in the selection\x27s place.</summary>
+    /// <summary>The text with the composition in the selection's place.</summary>
     private const string Replaced = "abXYfg";
 
     /// <summary>A short composition.</summary>
@@ -206,7 +206,7 @@ public sealed class ComposedTextTests
         Focus(ui, window, name);
         window.Compose(new(Short, 0, 0));
         name.IsReadOnly = true;
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
 
         await Assert.That(left).IsFalse();
         await Assert.That(refused).IsFalse();
@@ -226,12 +226,12 @@ public sealed class ComposedTextTests
         using var ui = Open(window, field);
         Focus(ui, window, field);
         window.Compose(new("a long composition", 0, 0));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
         var x = (int)field.Bounds.Right - 1;
         var y = (int)field.Bounds.Y + (ui.Host.Look.Metrics.ControlHeight >> 1);
 
-        window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+        window.PointerDown.OnNext(new(x, y, PointerButtons.Left, KeyModifiers.None));
+        window.PointerUp.OnNext(new(x, y, PointerButtons.Left, KeyModifiers.None));
 
         await Assert.That(field.Caret).IsEqualTo(SelectedFrom);
     }
@@ -262,7 +262,7 @@ public sealed class ComposedTextTests
                     field.Text = text;
                     field.Select(selection.Item1, selection.Item2);
                     window.Compose(new(preedit, cursor.Item1, cursor.Item2));
-                    window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+                    window.Exposed.OnNext(default);
                     return InRange(field, preedit);
                 },
                 iter: FuzzCounts.CostlyIterations,
@@ -301,7 +301,7 @@ public sealed class ComposedTextTests
             window.Compose(composition);
         }
 
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
         return [.. window.Cpu.FramePixels];
     }
 
@@ -327,7 +327,7 @@ public sealed class ComposedTextTests
     private static void Focus(UiWindow ui, FakeWindow window, IElement control)
     {
         ui.Host.Focus(control);
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
     }
 
     /// <summary>What a composed text shows.</summary>

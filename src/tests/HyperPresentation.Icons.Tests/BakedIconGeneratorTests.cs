@@ -98,7 +98,7 @@ public sealed class BakedIconGeneratorTests
         _ = folder.Write(IconSamples.MarkFile, IconSamples.Svg(IconSamples.Red));
         _ = folder.Write(IconFolder.HubLayout, IconSamples.Hub("Plain", IconSamples.Mark, IconSamples.MarkFile, string.Empty));
         _ = folder.Bake(IconSamples.Linux);
-        const string source = "public sealed partial class Plain { private static partial global::HyperPresentation.Controls.Icons.BakedScreen BakedIcons(); }";
+        const string source = "public sealed partial class Plain { public static global::HyperPresentation.Controls.Icons.BakedScreen Screen() => BakedIcons(); }";
 
         var run = IconGeneratorRun.Run(BakeTarget.Vulkan, folder.Files(), IconGeneratorRun.Compile(source));
 

@@ -113,5 +113,5 @@ public sealed class X11WindowScaleTests
     /// <summary>Counts the reports of a new size, which is how the window says its scale changed.</summary>
     /// <param name="harness">The harness.</param>
     /// <returns>The number of reports.</returns>
-    private static int Resizes(X11WindowHarness harness) => harness.Events.Count(static found => found.Kind == WindowEventKind.Resized);
+    private static int Resizes(X11WindowHarness harness) => harness.Events.Count(static found => found.Name == nameof(IPlatformWindow.Resized));
 }

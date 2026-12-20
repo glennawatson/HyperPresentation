@@ -251,23 +251,6 @@ public sealed class BindingRuntimeTests
         await Assert.That(model.IsFollowed).IsFalse();
     }
 
-    /// <summary>Verifies that a report reaching a subscription after it ends changes nothing.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task PropertySubscription_IgnoresLateReports()
-    {
-        var model = new ReportingModel();
-        var values = new List<int>();
-        var observer = new ObserverList(values);
-        var subscription = new PropertySubscription<ReportingModel, int>(model, nameof(ReportingModel.Value), observer, static source => source.Value);
-        subscription.Start();
-        subscription.Dispose();
-
-        subscription.OnChanged(model, new(nameof(ReportingModel.Value)));
-
-        await Assert.That(values).IsEquivalentTo([0]);
-    }
-
     /// <summary>Verifies that an element outside any dialog finds none, and a dialog action on it does nothing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

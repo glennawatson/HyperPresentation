@@ -5,7 +5,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -18,9 +17,6 @@ public sealed partial class ColorPicker : IKeyboardElement, IGenerated
 {
     /// <summary>The swatches in a row when none are asked for.</summary>
     private const int DefaultColumns = 6;
-
-    /// <summary>Signals each colour the user chooses.</summary>
-    private readonly Signal<uint> _colorChanged = new();
 
     /// <summary>What ends the watch on the custom colour's editor, once it is made.</summary>
     private IDisposable? _customWatch;
@@ -79,7 +75,7 @@ public sealed partial class ColorPicker : IKeyboardElement, IGenerated
     }
 
     /// <summary>Gets the colours the user chooses.</summary>
-    public IObservable<uint> SelectedColorChanged => _colorChanged;
+    public partial IObservable<uint> SelectedColorChanged { get; }
 
     /// <summary>Gets the chosen colour's place in the set, or -1.</summary>
     [Range(-1, int.MaxValue)]
@@ -131,7 +127,7 @@ public sealed partial class ColorPicker : IKeyboardElement, IGenerated
         }
 
         SelectedColor = argb;
-        _colorChanged.OnNext(argb);
+        _selectedColorChanged.OnNext(argb);
     }
 
     /// <summary>Makes the editor of a custom colour and the popover that holds it, and has the editor's choices become the picker's.</summary>
@@ -151,7 +147,5 @@ public sealed partial class ColorPicker : IKeyboardElement, IGenerated
     {
         _customWatch?.Dispose();
         CustomPopover?.Dispose();
-        _colorChanged.OnCompleted();
-        _colorChanged.Dispose();
     }
 }

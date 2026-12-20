@@ -4,9 +4,9 @@
 
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using HyperCodecs.Imaging;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Shapes;
-using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Core.Rendering;
@@ -189,51 +189,58 @@ public static class ElementColorEditors
         }
     }
 
-    /// <summary>Takes an input event aimed at one part: a press or drag moves its handle, a release finishes the drag, an arrow key nudges it.</summary>
+    /// <summary>Nudges a part's handle with an arrow key.</summary>
     /// <param name="content">The part's content.</param>
-    /// <param name="windowEvent">The event.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the part used the key.</returns>
+    public static bool KeyDown(ColorEditorContent content, in KeyInput key) => HostOf(content) is not null && Nudge(content, key.Key, key.Held);
+
+    /// <summary>Moves a part's handle to a press and holds it.</summary>
+    /// <param name="content">The part's content.</param>
+    /// <param name="pointer">The pointer.</param>
     /// <param name="bounds">The part's box.</param>
-    /// <returns><see langword="true"/> when the part used the event.</returns>
-    public static bool Handle(ColorEditorContent content, in WindowEvent windowEvent, in LayoutRect bounds)
+    /// <returns><see langword="true"/> when the part used the press.</returns>
+    public static bool PointerDown(ColorEditorContent content, in PointerInput pointer, in LayoutRect bounds)
     {
-        ArgumentNullException.ThrowIfNull(content);
-        if (content.Part == ColorEditorPart.Preview || ElementChanges.Owner(content.Editor) is not { } host)
+        if (HostOf(content) is not { } host || (pointer.Buttons & PointerButtons.Left) == 0 || !bounds.Contains(pointer.X, pointer.Y))
         {
             return false;
         }
 
-        switch (windowEvent.Kind)
+        content.IsDragging = true;
+        Place(host.Look, content, pointer.X, pointer.Y, bounds);
+        return true;
+    }
+
+    /// <summary>Moves a held handle with the pointer.</summary>
+    /// <param name="content">The part's content.</param>
+    /// <param name="pointer">The pointer.</param>
+    /// <param name="bounds">The part's box.</param>
+    /// <returns><see langword="true"/> when the part was held.</returns>
+    public static bool PointerMoved(ColorEditorContent content, in PointerInput pointer, in LayoutRect bounds)
+    {
+        if (HostOf(content) is not { } host || !content.IsDragging)
         {
-            case WindowEventKind.KeyDown:
-            {
-                return Nudge(content, windowEvent.Key, windowEvent.Held);
-            }
-
-            case WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 && bounds.Contains(windowEvent.X, windowEvent.Y):
-            {
-                content.IsDragging = true;
-                Place(host.Look, content, windowEvent.X, windowEvent.Y, bounds);
-                return true;
-            }
-
-            case WindowEventKind.PointerMoved when content.IsDragging:
-            {
-                Place(host.Look, content, windowEvent.X, windowEvent.Y, bounds);
-                return true;
-            }
-
-            case WindowEventKind.PointerUp or WindowEventKind.PointerCancelled when content.IsDragging:
-            {
-                content.IsDragging = false;
-                content.Editor.Refresh();
-                return true;
-            }
-
-            default:
-            {
-                return false;
-            }
+            return false;
         }
+
+        Place(host.Look, content, pointer.X, pointer.Y, bounds);
+        return true;
+    }
+
+    /// <summary>Lets a held handle go.</summary>
+    /// <param name="content">The part's content.</param>
+    /// <returns><see langword="true"/> when the part was held.</returns>
+    public static bool Release(ColorEditorContent content)
+    {
+        if (HostOf(content) is null || !content.IsDragging)
+        {
+            return false;
+        }
+
+        content.IsDragging = false;
+        content.Editor.Refresh();
+        return true;
     }
 
     /// <summary>Gets how far along a run a point is, kept to where a handle's centre can go.</summary>
@@ -246,6 +253,15 @@ public static class ElementColorEditors
     {
         var travel = length - handle;
         return travel <= 0 ? 0 : Math.Clamp((position - start - (handle * Painting.Ink.Half)) / travel, 0, 1);
+    }
+
+    /// <summary>Gets the host of a part that takes input.</summary>
+    /// <param name="content">The part's content.</param>
+    /// <returns>The host, or <see langword="null"/> for the preview and for a part in no window.</returns>
+    private static ElementHost? HostOf(ColorEditorContent content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        return content.Part == ColorEditorPart.Preview ? null : ElementChanges.Owner(content.Editor);
     }
 
     /// <summary>Gets the height of everything but the area: the bars, the hex row and the space between rows.</summary>

@@ -2,10 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace HyperPresentation.Controls.Generator.Tests;
 
@@ -68,20 +66,6 @@ public sealed class PatternGeneratorTests
         await Assert.That(source).Contains("partial record struct Outer<T>");
     }
 
-    /// <summary>Verifies an unsupported pattern is warned about, and only that one.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task UnsupportedPattern_IsWarnedAbout()
-    {
-        var (compilation, _) = Generate(Source);
-
-        var found = await compilation.WithAnalyzers([new ApiUsageAnalyzer()]).GetAnalyzerDiagnosticsAsync();
-
-        await Assert.That(found.Length).IsEqualTo(1);
-        await Assert.That(found[0].Id).IsEqualTo("HUI104");
-        await Assert.That(found[0].GetMessage(CultureInfo.InvariantCulture)).Contains("lookaround");
-    }
-
     /// <summary>Verifies only a static partial get-only pattern property with no body is written.</summary>
     /// <param name="member">The member.</param>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -106,9 +90,7 @@ public sealed class PatternGeneratorTests
     /// <returns>The compilation with what was written, and how many files that was.</returns>
     private static (Compilation Compilation, int Written) Generate(string source)
     {
-        // The generator's assembly holds its own copy of the matcher's types, which no program that uses it references.
         var compilation = GeneratorRun.Compile(source);
-        compilation = compilation.RemoveReferences(compilation.References.Where(static reference => reference.Display!.EndsWith("Controls.Generator.dll", StringComparison.Ordinal)));
         var driver = CSharpGeneratorDriver
             .Create([new PatternGenerator().AsSourceGenerator()], parseOptions: (CSharpParseOptions)compilation.SyntaxTrees[0].Options)
             .RunGeneratorsAndUpdateCompilation(compilation, out var after, out _);

@@ -4,6 +4,7 @@
 
 using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
@@ -26,23 +27,23 @@ public static class CocoaText
 
     /// <summary>Reports the characters a key press types.</summary>
     /// <param name="characters">The characters of the key event, or <see langword="null"/> when it has none.</param>
-    /// <param name="modifiers">The modifier keys held.</param>
-    /// <param name="events">Receives one text event for each character.</param>
+    /// <param name="held">The modifier keys held.</param>
+    /// <param name="typed">Receives each character.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Report(string? characters, uint modifiers, IObserver<WindowEvent> events) => Report(characters.AsSpan(), modifiers, events);
+    public static void Report(string? characters, KeyModifiers held, IObserver<TypedCharacter> typed) => Report(characters.AsSpan(), held, typed);
 
     /// <summary>Reports the characters a key press types, read into a buffer so a key press allocates nothing.</summary>
     /// <param name="characters">The characters of the key event; empty when it has none.</param>
-    /// <param name="modifiers">The modifier keys held.</param>
-    /// <param name="events">Receives one text event for each character.</param>
-    public static void Report(ReadOnlySpan<char> characters, uint modifiers, IObserver<WindowEvent> events)
+    /// <param name="held">The modifier keys held.</param>
+    /// <param name="typed">Receives each character.</param>
+    public static void Report(ReadOnlySpan<char> characters, KeyModifiers held, IObserver<TypedCharacter> typed)
     {
-        ArgumentNullException.ThrowIfNull(events);
+        ArgumentNullException.ThrowIfNull(typed);
         foreach (var rune in characters.EnumerateRunes())
         {
             if (IsText(rune.Value))
             {
-                events.OnNext(new(WindowEventKind.TextInput, 0, 0, (uint)rune.Value, modifiers));
+                typed.OnNext(new(rune, held));
             }
         }
     }

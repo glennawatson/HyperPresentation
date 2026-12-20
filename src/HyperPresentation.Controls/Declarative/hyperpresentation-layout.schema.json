@@ -9038,7 +9038,7 @@
       }
     },
     "PropertyGrid": {
-      "description": "Lists properties under their category headings with an editor beside each name, as a settings sheet or a property grid does: a text field, a number box, a switch or a combo box by the property's PropertyKind. Its children are made from Properties; each editor keeps its own keyboard and is read with the property's name. Edits come out as Edited; the grid does not change Properties itself.",
+      "description": "Lists the properties of an object under their category headings with an editor beside each name, as a settings sheet does. Give it the object as its Target: the build writes how to read and write the object's properties, taking their names, headings and limits from the ComponentModel and DataAnnotations attributes on them. Edits are written to the object, and an object that reports its changes is followed. Add editors of your own with Editors.",
       "properties": {
         "contextMenu": {
           "type": "array",
@@ -9106,7 +9106,11 @@
         },
         "edited": {
           "$ref": "#/$defs/signal",
-          "description": "The edits the user makes, with the property's name and new value."
+          "description": "Each property the user edits, once its new value is written."
+        },
+        "editors": {
+          "$ref": "#/$defs/binding",
+          "description": "The app's own editors, which come before those the grid comes with. Add them to the set before giving it to the grid."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -9150,8 +9154,8 @@
           "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
         },
         "properties": {
-          "$ref": "#/$defs/objectList",
-          "description": "The properties shown; setting a new list makes the editors again."
+          "$ref": "#/$defs/binding",
+          "description": "The properties shown; setting a new list makes the editors again. Target sets it from an object."
         },
         "spacing": {
           "$ref": "#/$defs/number",
@@ -9161,6 +9165,17 @@
         "style": {
           "$ref": "#/$defs/text",
           "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/binding"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The object whose properties are shown, or null for none. Setting it sets Properties. Register the properties of a type the build did not see with PropertySources."
         },
         "toolTip": {
           "$ref": "#/$defs/text",

@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Controls.KeyBindings;
 
 namespace HyperPresentation.Controls.Elements;
@@ -38,6 +39,7 @@ public sealed partial class KeyBindingEditor : IGenerated, IComposedControl
 
             field = value;
             Show(value);
+            ElementState.RaisePropertyChanged(this, nameof(Registry));
         }
     }
 
@@ -57,7 +59,7 @@ public sealed partial class KeyBindingEditor : IGenerated, IComposedControl
             return;
         }
 
-        var state = new KeyBindingEditorState(this, registry, KeyBindingEditorBuilder.BuildParts(this), SynchronizationContext.Current);
+        var state = new KeyBindingEditorState(this, registry, KeyBindingEditorBuilder.BuildParts(this), ContextSequencer.Current);
         KeyBindingEditorActions.Wire(state);
         KeyBindingEditorBuilder.BuildRows(state);
         KeyBindingEditorView.Refresh(state);

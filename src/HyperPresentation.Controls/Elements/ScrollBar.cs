@@ -4,7 +4,6 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -21,9 +20,6 @@ public sealed partial class ScrollBar : IGenerated
     /// <summary>The whole the bar covers unless told otherwise.</summary>
     private const double DefaultMaximum = 100;
 
-    /// <summary>Signals each move the user makes.</summary>
-    private readonly Signal<double> _valueChanged = new();
-
     /// <summary>Where the view starts.</summary>
     private double _value;
 
@@ -36,7 +32,7 @@ public sealed partial class ScrollBar : IGenerated
         {
             if (SetPaint(ref field, double.IsFinite(value) ? Math.Max(0, value) : 0))
             {
-                _value = Clamp(_value);
+                _ = SetValue(ref _value, Clamp(_value), nameof(Value));
             }
         }
     } = DefaultMaximum;
@@ -50,7 +46,7 @@ public sealed partial class ScrollBar : IGenerated
         {
             if (SetPaint(ref field, double.IsFinite(value) ? Math.Max(0, value) : 0))
             {
-                _value = Clamp(_value);
+                _ = SetValue(ref _value, Clamp(_value), nameof(Value));
             }
         }
     }
@@ -60,7 +56,7 @@ public sealed partial class ScrollBar : IGenerated
     public double Step
     {
         get;
-        set => field = double.IsFinite(value) && value > 0 ? value : 1;
+        set => SetValue(ref field, double.IsFinite(value) && value > 0 ? value : 1);
     } = 1;
 
     /// <summary>Gets or sets where the view starts, kept from 0 to <see cref="Maximum"/> less <see cref="ViewportSize"/>. Setting it from code signals nothing.</summary>
@@ -79,7 +75,7 @@ public sealed partial class ScrollBar : IGenerated
     }
 
     /// <summary>Gets the moves the user makes, with where the view now starts.</summary>
-    public IObservable<double> ValueChanged => _valueChanged;
+    public partial IObservable<double> ValueChanged { get; }
 
     /// <summary>Gets the furthest the view can start.</summary>
     public double Most => Math.Max(0, Maximum - ViewportSize);
@@ -101,19 +97,12 @@ public sealed partial class ScrollBar : IGenerated
     /// <param name="value">Where the view starts, kept within the bar.</param>
     public void Change(double value)
     {
-        if (!IsEnabled || !SetPaint(ref _value, Clamp(value)))
+        if (!IsEnabled || !SetPaint(ref _value, Clamp(value), nameof(Value)))
         {
             return;
         }
 
         _valueChanged.OnNext(_value);
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _valueChanged.OnCompleted();
-        _valueChanged.Dispose();
     }
 
     /// <summary>Keeps a start within the bar.</summary>

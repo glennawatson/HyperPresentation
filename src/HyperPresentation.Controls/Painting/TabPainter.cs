@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using HyperCodecs.Imaging;
 using HyperPresentation.Controls.Icons;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Layout;
@@ -112,7 +113,7 @@ public static class TabPainter
         }
         else if (Shades.Has(state, ControlState.Hovered))
         {
-            pass.FillRect(bounds, Theming.ColorMath.Mix(palette.Header.Background, palette.Header.HoverDecoration, Shades.HoverMix));
+            pass.FillRect(bounds, ColorMath.Mix(palette.Header.Background, palette.Header.HoverDecoration, Shades.HoverMix));
             pass.FillRect(new(bounds.X, bounds.Bottom - look.Metrics.Line, bounds.Width, look.Metrics.Line), palette.Header.HoverDecoration);
         }
 

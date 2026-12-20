@@ -55,13 +55,13 @@ public class KeyBindingBenchmarks
     private KeyChord _hosted;
 
     /// <summary>The key event of an arrow key no binding changes.</summary>
-    private WindowEvent _plainKey;
+    private KeyInput _plainKey;
 
     /// <summary>The key event of the rebound chord.</summary>
-    private WindowEvent _reboundKey;
+    private KeyInput _reboundKey;
 
     /// <summary>The key event of the host action's chord.</summary>
-    private WindowEvent _hostedKey;
+    private KeyInput _hostedKey;
 
     /// <summary>Builds the registry, the host and the key events.</summary>
     [GlobalSetup]
@@ -78,9 +78,9 @@ public class KeyBindingBenchmarks
         _snapshot = _registry.Snapshot;
         _unbound = new(Key.F9, KeyModifiers.None);
         _hosted = new(Key.A, KeyModifiers.Shift);
-        _plainKey = KeyEvent(new(Key.Right, KeyModifiers.None));
-        _reboundKey = KeyEvent(_rebound);
-        _hostedKey = KeyEvent(_hosted);
+        _plainKey = new(Key.Right, KeyModifiers.None);
+        _reboundKey = new(_rebound.Key, _rebound.Modifiers);
+        _hostedKey = new(_hosted.Key, _hosted.Modifiers);
         _cpu = new(static (_, _, _) => { });
         _cpu.Resize(new(Side, Side));
         _shapes = new(_cpu.Surfaces);
@@ -126,20 +126,15 @@ public class KeyBindingBenchmarks
     /// <summary>Sends a key event no binding changes through the host to the focused control.</summary>
     /// <returns>Whether a control used it.</returns>
     [Benchmark]
-    public bool HandledPlainKey() => ElementInput.Handle(_host, _plainKey);
+    public bool HandledPlainKey() => ElementInput.KeyDown(_host, _plainKey);
 
     /// <summary>Sends the key event of a rebound command through the host.</summary>
     /// <returns>Whether a control used it.</returns>
     [Benchmark]
-    public bool HandledReboundKey() => ElementInput.Handle(_host, _reboundKey);
+    public bool HandledReboundKey() => ElementInput.KeyDown(_host, _reboundKey);
 
     /// <summary>Sends the key event of a host action through the host, which signals the action.</summary>
     /// <returns>Whether it was used.</returns>
     [Benchmark]
-    public bool HandledHostKey() => ElementInput.Handle(_host, _hostedKey);
-
-    /// <summary>Makes the key event of a chord.</summary>
-    /// <param name="chord">The chord.</param>
-    /// <returns>The event.</returns>
-    private static WindowEvent KeyEvent(KeyChord chord) => new(WindowEventKind.KeyDown, 0, 0, (uint)chord.Key, (uint)chord.Modifiers);
+    public bool HandledHostKey() => ElementInput.KeyDown(_host, _hostedKey);
 }

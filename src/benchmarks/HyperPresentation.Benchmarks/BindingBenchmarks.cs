@@ -10,7 +10,7 @@ namespace HyperPresentation.Benchmarks;
 
 /// <summary>
 /// Measures a view with many bindings to the object a path gives, as a window has to the document it shows: showing another
-/// object, and one change to one property. A subscription for each binding is measured beside the shared one a layout's view uses.
+/// object, and one change to one property.
 /// </summary>
 public class BindingBenchmarks
 {
@@ -23,17 +23,11 @@ public class BindingBenchmarks
     /// <summary>The property that changes.</summary>
     private const string Changed = "Property7";
 
-    /// <summary>The window, whose view follows each object separately for each binding.</summary>
-    private readonly Window _separate = new();
+    /// <summary>The window the bindings start at.</summary>
+    private readonly Window _window = new();
 
-    /// <summary>The window, whose view follows each object once.</summary>
-    private readonly Window _shared = new();
-
-    /// <summary>The two documents the first window shows in turn.</summary>
-    private readonly Document[] _separateDocuments = [new(), new()];
-
-    /// <summary>The two documents the second window shows in turn.</summary>
-    private readonly Document[] _sharedDocuments = [new(), new()];
+    /// <summary>The two documents the window shows in turn.</summary>
+    private readonly Document[] _documents = [new(), new()];
 
     /// <summary>The bindings.</summary>
     private readonly List<IDisposable> _links = [];
@@ -41,20 +35,16 @@ public class BindingBenchmarks
     /// <summary>The document shown.</summary>
     private int _shown;
 
-    /// <summary>Makes the bindings of both views.</summary>
+    /// <summary>Makes the bindings.</summary>
     [GlobalSetup]
     public void Setup()
     {
-        _separate.Document = _separateDocuments[0];
-        _shared.Document = _sharedDocuments[0];
-        var properties = new FollowedProperties();
+        _window.Document = _documents[0];
         for (var i = 0; i < Bindings; i++)
         {
             var name = $"Property{i % Properties}";
-            var separate = PropertyChanges.Observe(_separate, nameof(Window.Document), static w => w.Document);
-            _links.Add(BindingPaths.Then(separate, document => PropertyChanges.Observe(document, name, static d => d.Value), 0).Subscribe(new Sink()));
-            var shared = properties.Observe(_shared, nameof(Window.Document), static w => w.Document);
-            _links.Add(properties.Then(shared, name, static d => d.Value, 0).Subscribe(new Sink()));
+            var document = PropertyChanges.Observe(_window, nameof(Window.Document), static w => w.Document);
+            _links.Add(PropertyChanges.Then(document, name, static d => d.Value, 0).Subscribe(new Sink()));
         }
     }
 
@@ -68,30 +58,17 @@ public class BindingBenchmarks
         }
     }
 
-    /// <summary>Shows the other document with a subscription for each binding.</summary>
-    [Benchmark(Baseline = true)]
-    public void ShowOther_SeparateSubscriptions() => Show(_separate, _separateDocuments);
-
-    /// <summary>Shows the other document with one subscription to each object.</summary>
+    /// <summary>Shows the other document, which every binding follows.</summary>
     [Benchmark]
-    public void ShowOther_SharedSubscription() => Show(_shared, _sharedDocuments);
-
-    /// <summary>Reports a change of one property with a subscription for each binding.</summary>
-    [Benchmark]
-    public void ChangeOne_SeparateSubscriptions() => _separate.Document!.Report(Changed);
-
-    /// <summary>Reports a change of one property with one subscription to each object.</summary>
-    [Benchmark]
-    public void ChangeOne_SharedSubscription() => _shared.Document!.Report(Changed);
-
-    /// <summary>Shows the other document.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="documents">Its documents.</param>
-    private void Show(Window window, Document[] documents)
+    public void ShowOtherDocument()
     {
         _shown = 1 - _shown;
-        window.Document = documents[_shown];
+        _window.Document = _documents[_shown];
     }
+
+    /// <summary>Reports a change of one property, which a few of the bindings follow.</summary>
+    [Benchmark]
+    public void ChangeOneProperty() => _window.Document!.Report(Changed);
 
     /// <summary>Something that takes the values.</summary>
     private sealed class Sink : IObserver<int>

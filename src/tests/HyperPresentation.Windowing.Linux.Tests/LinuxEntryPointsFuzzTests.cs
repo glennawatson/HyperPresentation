@@ -96,7 +96,7 @@ public sealed class LinuxEntryPointsFuzzTests
                 0 => (int)DBusMessageType.Invalid == 0,
                 1 => (int)DmabufEvent.Handled == 1,
                 1 + 1 => (int)LinuxWindowSystem.X11 == 1,
-                _ => X11ErrorHandler.ProcessKey == 0 && X11ErrorHandler.RegistrationTag != 0,
+                _ => X11ErrorHandler.RegistrationTag != 0,
             },
             iter: FuzzCounts.Iterations);
 

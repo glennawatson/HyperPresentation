@@ -4,28 +4,26 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>
 /// Carries what the playback worker finds to the thread that owns the player. The worker leaves the latest values here and sets a flag; at
-/// most one post to the owner's context is waiting at a time, so a video that moves the place many times a second queues nothing more
-/// than a single call, and the call allocates nothing. With no context the owner is told on the worker's own thread.
+/// most one telling waits on the owner's sequencer at a time, so a video that moves the place many times a second queues nothing more
+/// than a single call, and the call allocates nothing.
 /// </summary>
 [DebuggerDisplay("MediaMailbox: {Position} ticks, buffering {IsBuffering}")]
-public sealed class MediaMailbox
+public sealed class MediaMailbox : IWorkItem
 {
     /// <summary>How far the place moves before the owner is told, in ticks: a tenth of a second.</summary>
     private const long PositionStep = TimeSpan.TicksPerSecond / 10;
 
-    /// <summary>The context of the owner's thread, or <see langword="null"/> to tell the owner on the worker's thread.</summary>
-    private readonly SynchronizationContext? _context;
+    /// <summary>Runs the telling on the owner's thread.</summary>
+    private readonly ISequencer _sequencer;
 
     /// <summary>What the owner does with the events.</summary>
     private readonly Action<MediaEvents> _apply;
-
-    /// <summary>The call that tells the owner, made once and posted each time.</summary>
-    private readonly SendOrPostCallback _tell;
 
     /// <summary>The events not yet told, as <see cref="MediaEvents"/> bits.</summary>
     private int _events;
@@ -52,13 +50,14 @@ public sealed class MediaMailbox
     private string _error = string.Empty;
 
     /// <summary>Initializes a new instance of the <see cref="MediaMailbox"/> class.</summary>
-    /// <param name="context">The context of the owner's thread, or <see langword="null"/> to tell the owner on the worker's thread.</param>
+    /// <param name="sequencer">The sequencer of the owner's thread; <see cref="ImmediateSequencer"/> tells the owner on the worker's own thread.</param>
     /// <param name="apply">What the owner does with the events, on its own thread.</param>
-    public MediaMailbox(SynchronizationContext? context, Action<MediaEvents> apply)
+    public MediaMailbox(ISequencer sequencer, Action<MediaEvents> apply)
     {
-        _context = context;
+        ArgumentNullException.ThrowIfNull(sequencer);
+        ArgumentNullException.ThrowIfNull(apply);
+        _sequencer = sequencer;
         _apply = apply;
-        _tell = Tell;
     }
 
     /// <summary>Gets the latest place in the media.</summary>
@@ -126,6 +125,19 @@ public sealed class MediaMailbox
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Detach() => Volatile.Write(ref _detached, 1);
 
+    /// <summary>Tells the owner what happened since it was last told. The sequencer calls this.</summary>
+    public void Execute()
+    {
+        Volatile.Write(ref _posted, 0);
+        var raised = (MediaEvents)Interlocked.Exchange(ref _events, 0);
+
+        // A telling can find nothing when an earlier one took what was raised just after the flag was cleared; the owner takes that as nothing to do.
+        if (Volatile.Read(ref _detached) == 0)
+        {
+            _apply(raised);
+        }
+    }
+
     /// <summary>Sets an event and arranges for the owner to be told.</summary>
     /// <param name="raised">The event.</param>
     private void Raise(MediaEvents raised)
@@ -141,26 +153,6 @@ public sealed class MediaMailbox
             return;
         }
 
-        if (_context is null)
-        {
-            Tell(null);
-            return;
-        }
-
-        _context.Post(_tell, null);
-    }
-
-    /// <summary>Tells the owner what happened since it was last told.</summary>
-    /// <param name="state">Not used.</param>
-    private void Tell(object? state)
-    {
-        Volatile.Write(ref _posted, 0);
-        var raised = (MediaEvents)Interlocked.Exchange(ref _events, 0);
-
-        // A telling can find nothing when an earlier one took what was raised just after the flag was cleared; the owner takes that as nothing to do.
-        if (Volatile.Read(ref _detached) == 0)
-        {
-            _apply(raised);
-        }
+        _sequencer.Schedule(this);
     }
 }

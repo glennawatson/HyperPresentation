@@ -9,6 +9,8 @@ using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Diagnostics;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Concurrency;
+using ReactiveUI.Primitives.Disposables;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
@@ -52,42 +54,20 @@ public sealed class UiaEvents : IDisposable
     /// <summary>Guards <see cref="_changedParents"/>.</summary>
     private readonly Lock _gate = new();
 
-    /// <summary>Stops listening to the tree; set once the events object is complete, so no change reaches a half-built one.</summary>
-    private IDisposable? _subscription;
+    /// <summary>Holds the wait before the gathered structure changes are sent, so disposing ends it.</summary>
+    private readonly SingleReplaceableDisposable _sending = new();
 
-    /// <summary>Sends the gathered structure changes; set once the events object is complete.</summary>
-    private Timer? _flush;
+    /// <summary>Stops listening to the tree.</summary>
+    private readonly IDisposable _subscription;
 
-    /// <summary>Initializes a new instance of the <see cref="UiaEvents"/> class.</summary>
+    /// <summary>Initializes a new instance of the <see cref="UiaEvents"/> class, which raises events for the changes of a tree until it is disposed.</summary>
     /// <param name="elements">The elements events are raised for.</param>
-    private UiaEvents(UiaElements elements) => _elements = elements;
-
-    /// <summary>Starts raising events for the changes of a tree.</summary>
-    /// <param name="elements">The elements events are raised for.</param>
-    /// <returns>The events, to dispose when the elements are no longer served.</returns>
-    public static UiaEvents Start(UiaElements elements)
+    public UiaEvents(UiaElements elements)
     {
-        var events = new UiaEvents(elements);
-        events._flush = new(Flush, events, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-
-        // The step reads the elements held here; Primitives has no state-passing SubscribeSafe yet.
-        events._subscription = elements.Tree.Changes.SubscribeSafe(events.Apply, LogMessages.SignalFailures(elements.Logger));
-        return events;
+        ArgumentNullException.ThrowIfNull(elements);
+        _elements = elements;
+        _subscription = elements.Tree.Changes.SubscribeSafe(Apply, LogMessages.SignalFailures(elements.Logger));
     }
-
-    /// <summary>Stops listening to the tree and sending structure changes, for whichever of the two was started.</summary>
-    /// <param name="subscription">The subscription to the tree, or <see langword="null"/>.</param>
-    /// <param name="flush">The timer that sends structure changes, or <see langword="null"/>.</param>
-    public static void Stop(IDisposable? subscription, IDisposable? flush)
-    {
-        subscription?.Dispose();
-        flush?.Dispose();
-    }
-
-    /// <summary>Starts the wait before the gathered structure changes are sent, once the timer is made.</summary>
-    /// <param name="flush">The timer, or <see langword="null"/>.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Gather(Timer? flush) => _ = flush?.Change(GatherPeriod, Timeout.InfiniteTimeSpan);
 
     /// <summary>Raises a notification, unless this version of Windows has no way to.</summary>
     /// <typeparam name="TState">The type of what the raise needs.</typeparam>
@@ -108,14 +88,12 @@ public sealed class UiaEvents : IDisposable
         }
     }
 
-    /// <summary>Sends the structure changes gathered by the events a timer carries.</summary>
-    /// <param name="state">The timer's state.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Flush(object? state) => (state as UiaEvents)?.SendStructureChanges();
-
     /// <inheritdoc/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose() => Stop(_subscription, _flush);
+    public void Dispose()
+    {
+        _subscription.Dispose();
+        _sending.Dispose();
+    }
 
     /// <summary>Sends the events for one change, given whether a client is listening.</summary>
     /// <param name="change">The change.</param>
@@ -320,12 +298,12 @@ public sealed class UiaEvents : IDisposable
         {
             if (_changedParents.Add(parentId) && _changedParents.Count == 1)
             {
-                Gather(_flush);
+                _sending.Create(ThreadPoolSequencer.Instance.Schedule(this, GatherPeriod, static events => events.SendStructureChanges()));
             }
         }
     }
 
-    /// <summary>Sends the gathered structure changes. It runs on a timer thread.</summary>
+    /// <summary>Sends the gathered structure changes. It runs on a thread pool thread.</summary>
     private void SendStructureChanges()
     {
         int[] parents;

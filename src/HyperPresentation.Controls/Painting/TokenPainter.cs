@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using System.Text;
+using HyperCodecs.Imaging;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Theming;

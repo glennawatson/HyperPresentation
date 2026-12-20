@@ -6,7 +6,6 @@ using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -22,13 +21,10 @@ public sealed class MediaPictureContentFuzzTests
     /// <summary>The most events in a run.</summary>
     private const int MostEvents = 10;
 
-    /// <summary>Gets one event: a press, a move, a release or a key, at any point.</summary>
-    private static Gen<WindowEvent> Events { get; } = Gen.Select(
-        Gen.OneOf(WindowEventKind.PointerDown, WindowEventKind.PointerMoved, WindowEventKind.PointerUp, WindowEventKind.KeyDown),
-        Gen.Int[-Far, Far],
-        Gen.Int[-Far, Far],
-        Gen.OneOf((uint)PointerButtons.Left, (uint)PointerButtons.Right, 0U),
-        static (kind, x, y, buttons) => new WindowEvent(kind, x, y, buttons, 0));
+    /// <summary>Gets one input: a press, a move, a release or a key, at any point.</summary>
+    private static Gen<InputStep<Canvas>> Events { get; } = Gen.OneOf(
+        InputSteps.ToContent(Gen.Int[-Far, Far], Gen.Int[-Far, Far]),
+        InputSteps.Key<Canvas>(nameof(ICanvasContent.KeyDown), static (canvas, key) => canvas.Content!.KeyDown(in key, canvas.Bounds)));
 
     /// <summary>Verifies the picture area draws in any window size and takes no pointer event other than a left press, and a disabled player takes nothing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -45,13 +41,12 @@ public sealed class MediaPictureContentFuzzTests
                 using var driver = new ElementDriver(player, width, height);
                 driver.Paint();
                 var picture = PictureOf(player);
-                var content = picture.Content!;
-                foreach (var windowEvent in events)
+                foreach (var step in events)
                 {
-                    var taken = content.Handle(windowEvent, picture.Bounds);
-                    var pointer = windowEvent.Kind is WindowEventKind.PointerMoved or WindowEventKind.PointerUp;
-                    var left = (windowEvent.Buttons & PointerButtons.Left) != 0;
-                    var pressRule = windowEvent.Kind != WindowEventKind.PointerDown || left || !taken;
+                    var taken = step.Send(picture);
+                    var pointer = step.Name is nameof(ICanvasContent.PointerMoved) or nameof(ICanvasContent.PointerUp);
+                    var left = step.Input.Contains(nameof(PointerButtons.Left), StringComparison.Ordinal);
+                    var pressRule = step.Name != nameof(ICanvasContent.PointerDown) || left || !taken;
                     if ((pointer && taken) || !pressRule || (!enabled && taken))
                     {
                         return false;

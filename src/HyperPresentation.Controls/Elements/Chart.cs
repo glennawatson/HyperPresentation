@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Layout;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -20,9 +19,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("Chart {Name}: {Kind}, {Series.Count} series")]
 public sealed partial class Chart : IKeyboardElement, IGenerated
 {
-    /// <summary>Signals each value the user chooses.</summary>
-    private readonly Signal<ChartPoint> _pointChosen = new();
-
     /// <summary>The data version the derived numbers were worked out for.</summary>
     private int _fitVersion = -1;
 
@@ -153,10 +149,14 @@ public sealed partial class Chart : IKeyboardElement, IGenerated
     public ChartPoint Selected { get; private set; } = ChartPoint.None;
 
     /// <summary>Gets the values the user chooses, with a press or the keyboard.</summary>
-    public IObservable<ChartPoint> PointChosen => _pointChosen;
+    public partial IObservable<ChartPoint> PointChosen { get; }
 
     /// <summary>Gets or sets the value under the pointer, or <see cref="ChartPoint.None"/>.</summary>
-    public ChartPoint HoverPoint { get; set; } = ChartPoint.None;
+    public ChartPoint HoverPoint
+    {
+        get;
+        set => SetValue(ref field, value);
+    } = ChartPoint.None;
 
     /// <summary>Gets a number that changes whenever the data, or anything the picture is drawn from, changes.</summary>
     public int Version { get; private set; }
@@ -165,10 +165,18 @@ public sealed partial class Chart : IKeyboardElement, IGenerated
     public ChartLayout Layout { get; } = new();
 
     /// <summary>Gets or sets where the plot was last drawn, in the window's device pixels.</summary>
-    public LayoutRect Plot { get; set; }
+    public LayoutRect Plot
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets the room a line keeps at either end of the plot for its width, as last drawn.</summary>
-    public double Edge { get; set; }
+    public double Edge
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets how many places the series run along: the longest series.</summary>
     public int PointCount
@@ -240,12 +248,8 @@ public sealed partial class Chart : IKeyboardElement, IGenerated
     public bool Holds(ChartPoint point) => (uint)point.Series < (uint)Series.Count && (uint)point.Index < (uint)PointCount;
 
     /// <summary>Completes the element's change signals and lets the picture go once it is disposed.</summary>
-    private void Release()
-    {
-        _pointChosen.OnCompleted();
-        _pointChosen.Dispose();
-        Raster.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => Raster.Dispose();
 
     /// <summary>Makes the summary and read-outs again after a word of them changed; the picture stays as it is.</summary>
     /// <param name="changed">Whether the word changed.</param>

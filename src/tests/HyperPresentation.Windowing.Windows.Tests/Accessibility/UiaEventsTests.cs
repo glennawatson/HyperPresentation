@@ -143,7 +143,7 @@ public sealed class UiaEventsTests
         using var tree = new ScriptedUiaTree();
         var elements = new UiaElements(tree);
         var button = elements.Get(ScriptedUiaTree.ButtonId);
-        using var events = UiaEvents.Start(elements);
+        using var events = new UiaEvents(elements);
 
         events.Apply(new(AccessibleChangeKind.Name, ScriptedUiaTree.ButtonId, null, null), listening: false);
         var keptWhileQuiet = ReferenceEquals(elements.Get(ScriptedUiaTree.ButtonId), button);
@@ -163,23 +163,21 @@ public sealed class UiaEventsTests
         await Assert.That(tree.LookupsOf(ScriptedUiaTree.ButtonId)).IsEqualTo(0);
     }
 
-    /// <summary>Verifies that stopping and gathering skip what was never made, and act on what was.</summary>
+    /// <summary>Verifies that disposed events no longer follow the tree, and that events need elements.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task StopAndGather_ActOnlyOnWhatWasMade()
+    public async Task Dispose_StopsFollowingTheTree()
     {
-        var subscription = new MemoryStream();
-        var flush = new Timer(static _ => { }, null, System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite);
+        using var tree = new ScriptedUiaTree();
+        var elements = new UiaElements(tree);
+        var button = elements.Get(ScriptedUiaTree.ButtonId);
+        var events = new UiaEvents(elements);
 
-        UiaEvents.Gather(null);
-        UiaEvents.Gather(flush);
-        UiaEvents.Stop(null, null);
-        UiaEvents.Stop(subscription, flush);
+        events.Dispose();
+        Publish(tree, AccessibleChangeKind.Removed, ScriptedUiaTree.ButtonId);
 
-        await Assert.That(subscription.CanRead).IsFalse();
-
-        // A disposed timer refuses to be changed.
-        await Assert.That(flush.Change(System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite)).IsFalse();
+        await Assert.That(elements.Get(ScriptedUiaTree.ButtonId)).IsSameReferenceAs(button);
+        await Assert.That(static () => new UiaEvents(null!)).Throws<ArgumentNullException>();
     }
 
     /// <summary>Verifies that a notification this Windows cannot raise is skipped, and that one it can is raised.</summary>

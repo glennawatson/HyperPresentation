@@ -38,31 +38,34 @@ internal sealed class X11Press
     /// <summary>Gets a value indicating whether a press or a drag waits to be taken up again.</summary>
     internal bool IsLost => _lost;
 
-    /// <summary>Follows an event of the window.</summary>
-    /// <param name="windowEvent">The event.</param>
-    /// <param name="calls">The connection\x27s pointer calls.</param>
-    internal void Follow(in WindowEvent windowEvent, X11PressCalls calls)
+    /// <summary>Notes where the pointer moved to.</summary>
+    /// <param name="pointer">The pointer.</param>
+    internal void Move(in PointerInput pointer)
     {
-        if (windowEvent.Kind is not (WindowEventKind.PointerDown or WindowEventKind.PointerUp or WindowEventKind.PointerMoved))
-        {
-            return;
-        }
+        _x = pointer.X;
+        _y = pointer.Y;
+    }
 
-        _x = windowEvent.X;
-        _y = windowEvent.Y;
-        if (windowEvent.Kind == WindowEventKind.PointerDown)
-        {
-            _held |= windowEvent.Buttons;
-        }
-        else if (windowEvent.Kind == WindowEventKind.PointerUp)
-        {
-            Release(windowEvent.Buttons, calls);
-        }
+    /// <summary>Notes a button going down.</summary>
+    /// <param name="pointer">The pointer.</param>
+    internal void Press(in PointerInput pointer)
+    {
+        Move(in pointer);
+        _held |= pointer.Buttons;
+    }
+
+    /// <summary>Notes a button coming up.</summary>
+    /// <param name="pointer">The pointer.</param>
+    /// <param name="calls">The connection's pointer calls.</param>
+    internal void Release(in PointerInput pointer, X11PressCalls calls)
+    {
+        Move(in pointer);
+        Release(pointer.Buttons, calls);
     }
 
     /// <summary>Notes that buttons were let go, and lets the pointer go once none is held.</summary>
     /// <param name="buttons">The buttons.</param>
-    /// <param name="calls">The connection\x27s pointer calls.</param>
+    /// <param name="calls">The connection's pointer calls.</param>
     internal void Release(PointerButtons buttons, X11PressCalls calls)
     {
         _held &= ~buttons;
@@ -88,9 +91,10 @@ internal sealed class X11Press
     /// Takes the press up again on the rebuilt window, once it shows. A drag to other windows starts again while its button is
     /// still held, and the control that began it lets go; any other press keeps the pointer until its button is released.
     /// </summary>
-    /// <param name="calls">The new connection\x27s pointer calls.</param>
-    /// <param name="events">Receives the events.</param>
-    internal void Resume(X11PressCalls calls, IObserver<WindowEvent> events)
+    /// <param name="calls">The new connection's pointer calls.</param>
+    /// <param name="moved">Told where the pointer of a press taken up again is.</param>
+    /// <param name="cancelled">Told of a press that could not be.</param>
+    internal void Resume(X11PressCalls calls, IObserver<PointerInput> moved, IObserver<PointerInput> cancelled)
     {
         if (!_lost)
         {
@@ -106,11 +110,11 @@ internal sealed class X11Press
             _grabbed = true;
             _x = pointer.X;
             _y = pointer.Y;
-            events.OnNext(new(WindowEventKind.PointerMoved, _x, _y, (uint)_held, 0));
+            moved.OnNext(new(_x, _y, _held, KeyModifiers.None));
             return;
         }
 
-        Cancel(events);
+        Cancel(cancelled);
         if (drag is null || !still)
         {
             return;
@@ -120,8 +124,8 @@ internal sealed class X11Press
     }
 
     /// <summary>Gives the press up: the app is told it was cancelled, if it knew of one.</summary>
-    /// <param name="events">Receives the event.</param>
-    internal void Cancel(IObserver<WindowEvent> events)
+    /// <param name="cancelled">Told of the press.</param>
+    internal void Cancel(IObserver<PointerInput> cancelled)
     {
         var held = _held;
         _held = PointerButtons.None;
@@ -132,6 +136,6 @@ internal sealed class X11Press
             return;
         }
 
-        events.OnNext(new(WindowEventKind.PointerCancelled, _x, _y, (uint)held, 0));
+        cancelled.OnNext(new(_x, _y, held, KeyModifiers.None));
     }
 }

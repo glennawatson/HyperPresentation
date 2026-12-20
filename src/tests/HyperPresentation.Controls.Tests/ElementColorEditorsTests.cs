@@ -5,7 +5,6 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -386,10 +385,10 @@ public sealed class ElementColorEditorsTests
         var y = (int)middle.Y;
         var content = Content(editor.Square);
 
-        var right = ElementColorEditors.Handle(content, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Right, 0), square);
-        var outside = ElementColorEditors.Handle(content, new(WindowEventKind.PointerDown, -1, -1, (uint)PointerButtons.Left, 0), square);
-        var moved = ElementColorEditors.Handle(content, new(WindowEventKind.PointerMoved, x, y, 0, 0), square);
-        var released = ElementColorEditors.Handle(content, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0), square);
+        var right = ElementColorEditors.PointerDown(content, new(x, y, PointerButtons.Right, KeyModifiers.None), square);
+        var outside = ElementColorEditors.PointerDown(content, new(-1, -1, PointerButtons.Left, KeyModifiers.None), square);
+        var moved = ElementColorEditors.PointerMoved(content, new(x, y, PointerButtons.None, KeyModifiers.None), square);
+        var released = content.PointerUp(new(x, y, PointerButtons.Left, KeyModifiers.None), square);
 
         using (Assert.Multiple())
         {
@@ -425,7 +424,7 @@ public sealed class ElementColorEditorsTests
         using var driver = Show(editor);
         var preview = editor.Preview.Bounds;
 
-        var taken = ElementColorEditors.Handle(Content(editor.Preview), new(WindowEventKind.PointerDown, (int)preview.X + 1, (int)preview.Y + 1, (uint)PointerButtons.Left, 0), preview);
+        var taken = ElementColorEditors.PointerDown(Content(editor.Preview), new((int)preview.X + 1, (int)preview.Y + 1, PointerButtons.Left, KeyModifiers.None), preview);
 
         await Assert.That(taken).IsFalse();
     }
@@ -437,7 +436,7 @@ public sealed class ElementColorEditorsTests
     {
         using var editor = new ColorEditor();
 
-        var taken = ElementColorEditors.Handle(Content(editor.Square), new(WindowEventKind.PointerDown, Near, Near, (uint)PointerButtons.Left, 0), new(0, 0, Side, Side));
+        var taken = ElementColorEditors.PointerDown(Content(editor.Square), new(Near, Near, PointerButtons.Left, KeyModifiers.None), new(0, 0, Side, Side));
 
         await Assert.That(taken).IsFalse();
     }
@@ -483,15 +482,13 @@ public sealed class ElementColorEditorsTests
 
         _ = driver.Key(Key.Right, KeyModifiers.Shift);
         _ = driver.Key(Key.Down, KeyModifiers.Shift);
-        var other = ElementColorEditors.Handle(Content(editor.Square), new(WindowEventKind.KeyDown, 0, 0, (uint)Key.A, 0), editor.Square.Bounds);
-        var keyUp = ElementColorEditors.Handle(Content(editor.Square), new(WindowEventKind.KeyUp, 0, 0, (uint)Key.Right, 0), editor.Square.Bounds);
+        var other = ElementColorEditors.KeyDown(Content(editor.Square), new(Key.A, KeyModifiers.None));
 
         using (Assert.Multiple())
         {
             await Assert.That(editor.Hsv.Saturation).IsEqualTo(1F);
             await Assert.That(editor.Hsv.Value).IsEqualTo(0F);
             await Assert.That(other).IsFalse();
-            await Assert.That(keyUp).IsFalse();
         }
     }
 

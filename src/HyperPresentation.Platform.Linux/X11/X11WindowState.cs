@@ -82,7 +82,7 @@ public static class X11WindowState
         }
 
         var maximized = states.Longs.Contains((nint)atoms.MaximizedHorizontal) && states.Longs.Contains((nint)atoms.MaximizedVertical);
-        return WindowStateEvents.Of(maximized, states.Longs.Contains((nint)atoms.FullScreen), false, states.Longs.Contains((nint)atoms.Hidden));
+        return WindowStateFlags.Of(maximized, states.Longs.Contains((nint)atoms.FullScreen), false, states.Longs.Contains((nint)atoms.Hidden));
     }
 
     /// <summary>Asks the window manager to make a window the active one and bring it to the front.</summary>

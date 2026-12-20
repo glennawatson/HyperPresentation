@@ -6,7 +6,6 @@ using HyperPresentation.Controls.Blocks;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HyperPresentation.Controls.Tests;
@@ -105,7 +104,7 @@ public sealed class BlockApiGuardTests
         await Assert.That(static () => BlockListScroll.ScrollTo(null!, 0)).Throws<ArgumentNullException>();
         await Assert.That(static () => BlockListScroll.Reveal(null!, 0)).Throws<ArgumentNullException>();
         await Assert.That(static () => BlockListScroll.AnchorAt(null!, 0)).Throws<ArgumentNullException>();
-        await Assert.That(() => BlockListInput.Handle(null!, default(WindowEvent), view)).Throws<ArgumentNullException>();
+        await Assert.That(() => BlockListInput.PointerDown(null!, default, view)).Throws<ArgumentNullException>();
         await Assert.That(static () => BlockListInput.Move(null!, 0)).Throws<ArgumentNullException>();
         await Assert.That(static () => BlockListInput.SetCurrent(null!, 0)).Throws<ArgumentNullException>();
         await Assert.That(static () => BlockListInput.Choose(null!, 0)).Throws<ArgumentNullException>();

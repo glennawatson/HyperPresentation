@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.Versioning;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Windows.Win32;
 
 namespace HyperPresentation.Windowing.Tests;
@@ -34,14 +35,14 @@ public sealed class Win32CursorsModifiersTests
         var none = ModifiersWith(false);
         var all = ModifiersWith(true);
 
-        await Assert.That(none).IsEqualTo(0U);
-        await Assert.That(all).IsNotEqualTo(0U);
+        await Assert.That(none).IsEqualTo(KeyModifiers.None);
+        await Assert.That(all).IsEqualTo(KeyModifiers.Shift | KeyModifiers.Control | KeyModifiers.Alt);
     }
 
-    /// <summary>Reads the modifier bits while the three modifier keys are all down or all up, and puts the key states back.</summary>
+    /// <summary>Reads the modifiers while the three modifier keys are all down or all up, and puts the key states back.</summary>
     /// <param name="down">Whether the keys are down.</param>
-    /// <returns>The modifier bits.</returns>
-    private static unsafe uint ModifiersWith(bool down)
+    /// <returns>The modifiers.</returns>
+    private static unsafe KeyModifiers ModifiersWith(bool down)
     {
         byte* saved = stackalloc byte[TableSize];
         byte* edited = stackalloc byte[TableSize];

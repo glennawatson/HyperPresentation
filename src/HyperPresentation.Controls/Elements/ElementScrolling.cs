@@ -4,7 +4,6 @@
 
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -24,7 +23,7 @@ public static class ElementScrolling
     /// <param name="host">The host.</param>
     /// <param name="amount">The amount, in wheel units: 120 a notch, positive to scroll up.</param>
     /// <returns><see langword="true"/> when something scrolled.</returns>
-    public static bool Wheel(ElementHost host, int amount)
+    public static bool Wheel(ElementHost host, double amount)
     {
         ArgumentNullException.ThrowIfNull(host);
         for (var at = host.Hovered ?? ScrolledAt(host.InputRoot, host.PointerAt.X, host.PointerAt.Y); at is not null; at = at.Parent)
@@ -43,7 +42,7 @@ public static class ElementScrolling
     /// <param name="amount">The wheel's movement.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when anything scrolled.</returns>
-    public static bool Wheel(ElementHost host, int amount, KeyModifiers held)
+    public static bool Wheel(ElementHost host, double amount, KeyModifiers held)
     {
         ArgumentNullException.ThrowIfNull(host);
         if ((held & KeyModifiers.Shift) == 0)
@@ -232,9 +231,9 @@ public static class ElementScrolling
     /// <summary>Gets how far a wheel movement scrolls an element: its own step for one notch when it has one, otherwise a few rows.</summary>
     /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
-    /// <param name="amount">The wheel's movement, 120 a notch.</param>
+    /// <param name="amount">The wheel's movement in notches.</param>
     /// <returns>The distance, in device pixels.</returns>
-    private static double Step(ElementHost host, IElement element, int amount)
+    private static double Step(ElementHost host, IElement element, double amount)
     {
         var notch = element switch
         {
@@ -243,7 +242,7 @@ public static class ElementScrolling
             IRowView { RowViewState.ScrollStep: > 0 } rows => rows.RowViewState.ScrollStep,
             _ => (double)host.Look.Metrics.RowHeight * RowsPerNotch,
         };
-        return amount * notch / WindowEvent.ScrollNotch;
+        return amount * notch;
     }
 
     /// <summary>Scrolls a view across.</summary>

@@ -108,11 +108,13 @@ public sealed class PickerPainterFuzzTests
     public async Task CarouselPainter_AnyCountAndPoint_NamesAPartOfTheStrip()
     {
         var checkedCases = 0;
-        var texts = new NumberTexts(MostCount);
         Gen.Select(PainterRuns.Boxes, Gen.Int[0, MostCount], Gen.Int[-MostCount, MostCount], Gen.Double[-Farthest, Farthest], Gen.Bool, PainterRuns.States).Sample(
             (room, count, index, x, loops, state) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
+
+                // The kept texts belong to one control on one thread, and cases run on several.
+                var texts = new NumberTexts(MostCount);
                 using var scope = new FrameScope();
                 var look = TestLook.For(scope.Shapes);
                 var strip = CarouselPainter.StripBounds(look, room);
@@ -135,11 +137,11 @@ public sealed class PickerPainterFuzzTests
     public async Task ChoicePainter_AnyCountsAndPoint_HitsOnlyWhatItShows()
     {
         var checkedCases = 0;
-        var texts = new NumberTexts(MostCount);
         Gen.Select(PainterRuns.Boxes, Gen.Int[-2, MostCount], Gen.Int[0, MostCount], Gen.Double[-Farthest, Farthest], PainterRuns.Words, PainterRuns.States).Sample(
             (bounds, stars, count, x, item, state) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
+                var texts = new NumberTexts(MostCount);
                 using var scope = new FrameScope();
                 var look = TestLook.For(scope.Shapes);
                 var rating = ChoicePainter.MeasureRating(look, stars);

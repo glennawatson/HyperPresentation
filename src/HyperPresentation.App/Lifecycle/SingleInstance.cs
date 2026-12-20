@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.App.Lifecycle;
 
@@ -15,7 +14,7 @@ namespace HyperPresentation.App.Lifecycle;
 /// its arguments over and ends. The same on Linux, Windows and macOS; the pipe takes the running person alone.
 /// </summary>
 [DebuggerDisplay("SingleInstance")]
-public sealed class SingleInstance : IAsyncDisposable
+public sealed partial class SingleInstance : IAsyncDisposable
 {
     /// <summary>The most bytes one launch may hand over.</summary>
     private const int MostBytes = 64 * 1024;
@@ -28,9 +27,6 @@ public sealed class SingleInstance : IAsyncDisposable
 
     /// <summary>The lock that makes this launch the first; releasing it lets a later one take over.</summary>
     private readonly FileStream _lock;
-
-    /// <summary>Signals each later launch.</summary>
-    private readonly Signal<string[]> _launches = new();
 
     /// <summary>Ends the listening.</summary>
     private readonly CancellationTokenSource _ended = new();
@@ -51,7 +47,7 @@ public sealed class SingleInstance : IAsyncDisposable
     /// Gets the arguments of each later launch. They are signalled on a thread of the pool: move to the window's thread through
     /// its synchronization context before touching the window.
     /// </summary>
-    public IObservable<string[]> Launches => _launches;
+    public partial IObservable<string[]> Launches { get; }
 
     /// <summary>Makes this launch the running one among those using a folder, or hands its arguments to the one that runs.</summary>
     /// <param name="applicationId">The app's id.</param>
@@ -94,8 +90,7 @@ public sealed class SingleInstance : IAsyncDisposable
     {
         await _ended.CancelAsync().ConfigureAwait(false);
         await _listening.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        _launches.OnCompleted();
-        _launches.Dispose();
+        CompleteObservables();
         _ended.Dispose();
         await _lock.DisposeAsync().ConfigureAwait(false);
     }

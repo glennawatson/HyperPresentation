@@ -5,7 +5,6 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -84,7 +83,7 @@ public sealed class CanvasScrollTests
         var wheel = canvas.Scroll;
         _ = driver.Wheel(-1, KeyModifiers.Shift);
         var shifted = canvas.Scroll;
-        _ = driver.Send(WindowEventKind.Scrolled, -WindowEvent.ScrollNotch, 0, 0, KeyModifiers.None);
+        _ = ElementInput.Scrolled(driver.Host, new(-1, 0, KeyModifiers.None));
         var horizontal = canvas.Scroll;
         driver.Host.Focus(canvas);
         _ = driver.Key(Key.PageDown);

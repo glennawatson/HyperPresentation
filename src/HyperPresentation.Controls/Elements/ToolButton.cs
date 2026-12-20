@@ -5,7 +5,6 @@
 using System.Diagnostics;
 using HyperPresentation.Controls.Shapes;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -13,12 +12,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("ToolButton {Name}: {Text}")]
 public sealed partial class ToolButton : IKeyboardElement, IGenerated
 {
-    /// <summary>Signals each press.</summary>
-    private readonly Signal<RxVoid> _clicked = new();
-
-    /// <summary>Signals each change the user makes to a toggle.</summary>
-    private readonly Signal<bool> _checkedChanged = new();
-
     /// <summary>Gets or sets the label; empty for a glyph alone, which then needs a tool tip.</summary>
     [System.ComponentModel.Localizable(true)]
     public string Text
@@ -59,7 +52,11 @@ public sealed partial class ToolButton : IKeyboardElement, IGenerated
     } = true;
 
     /// <summary>Gets or sets a value indicating whether the button stays pressed while on, as an option.</summary>
-    public bool IsToggle { get; set; }
+    public bool IsToggle
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets a value indicating whether a toggle is on. Setting it from code signals nothing.</summary>
     public bool IsChecked
@@ -69,10 +66,10 @@ public sealed partial class ToolButton : IKeyboardElement, IGenerated
     }
 
     /// <summary>Gets the presses.</summary>
-    public IObservable<RxVoid> Clicked => _clicked;
+    public partial IObservable<RxVoid> Clicked { get; }
 
     /// <summary>Gets the changes the user makes to a toggle.</summary>
-    public IObservable<bool> IsCheckedChanged => _checkedChanged;
+    public partial IObservable<bool> IsCheckedChanged { get; }
 
     /// <summary>Gets the label drawn beside the icon.</summary>
     public string VisibleText => ShowText ? Text : string.Empty;
@@ -102,18 +99,9 @@ public sealed partial class ToolButton : IKeyboardElement, IGenerated
         if (IsToggle)
         {
             IsChecked = !IsChecked;
-            _checkedChanged.OnNext(IsChecked);
+            _isCheckedChanged.OnNext(IsChecked);
         }
 
         _clicked.OnNext(RxVoid.Default);
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _clicked.OnCompleted();
-        _clicked.Dispose();
-        _checkedChanged.OnCompleted();
-        _checkedChanged.Dispose();
     }
 }

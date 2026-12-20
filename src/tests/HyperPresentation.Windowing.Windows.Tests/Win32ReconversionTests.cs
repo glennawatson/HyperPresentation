@@ -86,7 +86,7 @@ public sealed class Win32ReconversionTests
         await Assert.That(offered).IsEqualTo(Cursor - Anchor);
         await Assert.That(confirmed).IsTrue();
         await Assert.That((int)result).IsEqualTo(1);
-        await Assert.That(run.Events.Single()).IsEqualTo(new(WindowEventKind.SurroundingSelected, 1, 1 + Cursor, 0, 0));
+        await Assert.That(run.Selected.Single()).IsEqualTo(new(1, 1 + Cursor));
     }
 
     /// <summary>Nothing is answered without a control's text, to an unknown request, into a small buffer, or for a range outside the text.</summary>
@@ -110,7 +110,7 @@ public sealed class Win32ReconversionTests
         var untold = run.Method.TryAnswer(Win32InputMethod.DocumentFeedRequest, run.Buffer, out _);
 
         await Assert.That(unknown || early || nowhere || outside || negative || small || untold).IsFalse();
-        await Assert.That(run.Events).IsEmpty();
+        await Assert.That(run.Selected).IsEmpty();
     }
 
     /// <summary>Whatever text, cursor and confirmed range arrive, nothing is written past the buffer and no selection leaves the text.</summary>
@@ -131,14 +131,14 @@ public sealed class Win32ReconversionTests
                 (text, cursor, range, reconvert) =>
                 {
                     checkedCases++;
-                    run.Events.Clear();
+                    run.Selected.Clear();
                     run.Method.Surround(Told(text, cursor.Item1, cursor.Item2));
                     Marshal.WriteInt32(run.Buffer, BufferBytes);
                     var written = run.Method.TryAnswer(reconvert ? Win32InputMethod.ReconvertRequest : Win32InputMethod.DocumentFeedRequest, run.Buffer, out var size);
                     Marshal.WriteInt32(run.Buffer, ComposedOffsetAt, range.Item1);
                     Marshal.WriteInt32(run.Buffer, ComposedLengthAt, range.Item2);
                     _ = run.Method.TryAnswer(Win32InputMethod.ConfirmReconvertRequest, run.Buffer, out _);
-                    return written && size <= BufferBytes && run.Events.TrueForAll(e => e.X >= 0 && e.X <= e.Y && e.Y <= text.Length);
+                    return written && size <= BufferBytes && run.Selected.TrueForAll(chosen => chosen.Start >= 0 && chosen.Start <= chosen.End && chosen.End <= text.Length);
                 },
                 iter: FuzzCounts.CostlyIterations,
                 threads: 1);
@@ -154,13 +154,16 @@ public sealed class Win32ReconversionTests
     private static TextInputState Told(string text, int cursor, int anchor) =>
         new(default, TextContentPurpose.Normal, TextContentHints.None) { SurroundingText = text, SurroundingCursor = cursor, SurroundingAnchor = anchor };
 
-    /// <summary>An input method bridge told of a control, the events it reports and a buffer to answer into.</summary>
+    /// <summary>An input method bridge told of a control, the selections it asks for and a buffer to answer into.</summary>
     private sealed class Run : IDisposable
     {
-        /// <summary>The events.</summary>
-        private readonly Signal<WindowEvent> _signal = new();
+        /// <summary>What is typed.</summary>
+        private readonly Signal<TypedCharacter> _typed = new();
 
-        /// <summary>The watch on the events.</summary>
+        /// <summary>What is chosen to type over.</summary>
+        private readonly Signal<SurroundingSelection> _selected = new();
+
+        /// <summary>The watch on the selections.</summary>
         private readonly IDisposable _watch;
 
         /// <summary>Initializes a new instance of the <see cref="Run"/> class.</summary>
@@ -169,8 +172,8 @@ public sealed class Win32ReconversionTests
         /// <param name="anchor">The anchor.</param>
         internal Run(string text, int cursor, int anchor)
         {
-            _watch = _signal.SubscribeSafe(Events.Add);
-            Method = new(_signal, static (_, _) => null, static _ => -1);
+            _watch = _selected.SubscribeSafe(Selected.Add);
+            Method = new(_typed, _selected, static (_, _) => null, static _ => -1);
             Method.Surround(Told(text, cursor, anchor));
             Buffer = Marshal.AllocHGlobal(BufferBytes);
             Marshal.WriteInt32(Buffer, BufferBytes);
@@ -179,8 +182,8 @@ public sealed class Win32ReconversionTests
         /// <summary>Gets the bridge.</summary>
         internal Win32InputMethod Method { get; }
 
-        /// <summary>Gets the reported events.</summary>
-        internal List<WindowEvent> Events { get; } = [];
+        /// <summary>Gets the selections asked for.</summary>
+        internal List<SurroundingSelection> Selected { get; } = [];
 
         /// <summary>Gets the buffer, whose first number is its size.</summary>
         internal nint Buffer { get; }
@@ -191,7 +194,8 @@ public sealed class Win32ReconversionTests
             Marshal.FreeHGlobal(Buffer);
             Method.Dispose();
             _watch.Dispose();
-            _signal.Dispose();
+            _typed.Dispose();
+            _selected.Dispose();
         }
 
         /// <summary>Reads the text written after the numbers.</summary>

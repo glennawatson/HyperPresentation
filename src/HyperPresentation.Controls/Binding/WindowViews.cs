@@ -4,8 +4,8 @@
 
 using HyperPresentation.Controls.Elements;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Disposables;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Binding;
 
@@ -26,7 +26,7 @@ public static class WindowViews
     {
         ArgumentNullException.ThrowIfNull(anchor);
         ArgumentNullException.ThrowIfNull(create);
-        return Signal.Create<bool>(observer => Open(anchor, create, observer));
+        return new CreateSignal<bool>(observer => Open(anchor, create, observer));
     }
 
     /// <summary>Builds the view and opens it for one subscriber.</summary>

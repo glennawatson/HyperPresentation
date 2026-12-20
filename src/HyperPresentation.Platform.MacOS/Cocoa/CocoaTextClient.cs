@@ -133,7 +133,7 @@ public sealed class CocoaTextClient : IDisposable
         }
     }
 
-    /// <summary>Makes the autoreleased string AppKit is given for a range of the control\x27s text.</summary>
+    /// <summary>Makes the autoreleased string AppKit is given for a range of the control's text.</summary>
     /// <param name="client">The client.</param>
     /// <param name="proposed">The range asked for.</param>
     /// <param name="actual">The range given.</param>

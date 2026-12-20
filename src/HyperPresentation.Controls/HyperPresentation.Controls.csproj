@@ -7,13 +7,15 @@
   <ItemGroup>
     <PackageReference Include="HyperCodecs.Managed" />
     <ProjectReference Include="..\HyperPresentation.Text\HyperPresentation.Text.csproj" />
-    <!-- Built first so the package can carry it; nothing here references its types. -->
+    <!-- Built first so the package can carry them; nothing here references their types. -->
     <ProjectReference Include="..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="..\HyperPresentation.Controls.Analyzers\HyperPresentation.Controls.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- The layout generator and analyzer ship in the package, with the props that hand every *.ui.json layout to them. -->
+  <!-- The layout generator and the analyzers ship in the package, with the props that hand every *.ui.json layout to them. -->
   <ItemGroup>
     <None Include="..\HyperPresentation.Controls.Generator\bin\$(Configuration)\netstandard2.0\HyperPresentation.Controls.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="..\HyperPresentation.Controls.Analyzers\bin\$(Configuration)\netstandard2.0\HyperPresentation.Controls.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <None Include="buildTransitive\HyperPresentation.Controls.props" Pack="true" PackagePath="buildTransitive;build" />
     <None Include="Declarative\hyperpresentation-layout.schema.json" Pack="true" PackagePath="schema" />
   </ItemGroup>

@@ -171,7 +171,7 @@ var delete = new Button { Text = "Delete", Style = "careful" };
 
 ### Make a colour from other numbers
 
-Every colour in C# is one number, `0xAARRGGBB`. `Argb` makes it from the numbers design tools and graphics code use:
+Every colour in C# is one number, `0xAARRGGBB`. `Argb`, in the `HyperCodecs.Imaging` namespace that comes with HyperPresentation, makes it from the numbers design tools and graphics code use:
 
 ```csharp
 var blue = Argb.FromRgb(0.11F, 0.44F, 0.65F);

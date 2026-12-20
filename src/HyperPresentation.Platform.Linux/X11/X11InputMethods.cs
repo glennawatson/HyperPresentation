@@ -4,6 +4,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Platform.Linux.X11;
@@ -22,11 +23,9 @@ internal static class X11InputMethods
 
     /// <summary>Publishes each character of committed UTF-8 text, leaving out control codes.</summary>
     /// <param name="utf8">The text.</param>
-    /// <param name="x">The pointer's left.</param>
-    /// <param name="y">The pointer's top.</param>
-    /// <param name="modifiers">The modifiers held.</param>
-    /// <param name="events">Receives the events.</param>
-    internal static void Report(ReadOnlySpan<byte> utf8, int x, int y, uint modifiers, IObserver<WindowEvent> events)
+    /// <param name="held">The modifiers held.</param>
+    /// <param name="typed">Receives the characters.</param>
+    internal static void Report(ReadOnlySpan<byte> utf8, KeyModifiers held, IObserver<TypedCharacter> typed)
     {
         while (!utf8.IsEmpty)
         {
@@ -34,7 +33,7 @@ internal static class X11InputMethods
             utf8 = utf8[consumed..];
             if (rune.Value >= FirstPrinting && rune.Value != Delete)
             {
-                events.OnNext(new(WindowEventKind.TextInput, x, y, (uint)rune.Value, modifiers));
+                typed.OnNext(new(rune, held));
             }
         }
     }

@@ -23,6 +23,9 @@ public sealed class MediaClockFuzzTests
     /// <summary>The widest difference, in seconds, that is only partly corrected.</summary>
     private const double SmallDifference = 0.1;
 
+    /// <summary>The seconds at which a correction starts to jump.</summary>
+    private const double Limit = 0.05;
+
     /// <summary>The kinds of step.</summary>
     private enum ClockAction
     {
@@ -89,6 +92,12 @@ public sealed class MediaClockFuzzTests
         await Assert.That(checkedCases).IsGreaterThan(0);
     }
 
+    /// <summary>Verifies a correction of exactly the limit agrees with the model, whichever side rounding puts it on.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CorrectionAtTheLimit_AgreesWithTheModel() =>
+        await Assert.That(Follows([new(ClockAction.Hold, Limit, 0), new(ClockAction.Start, 0, 0), new(ClockAction.Advance, 0, Limit + Limit), new(ClockAction.Correct, Limit + Limit, 0)])).IsTrue();
+
     /// <summary>Runs the steps against the clock and the model, comparing after each.</summary>
     /// <param name="steps">The steps.</param>
     /// <returns><see langword="true"/> when they agree after every step.</returns>
@@ -143,7 +152,7 @@ public sealed class MediaClockFuzzTests
             case ClockAction.Correct:
             {
                 clock.Correct(step.Seconds);
-                model.Correct(step.Seconds);
+                model.Correct(step.Seconds, clock.Position);
                 return true;
             }
 
@@ -159,9 +168,6 @@ public sealed class MediaClockFuzzTests
     /// <summary>The plain model of the clock: a place, and whether time moves it.</summary>
     private sealed class ClockModel
     {
-        /// <summary>The seconds the place may differ from the sound before a correction jumps to it.</summary>
-        private const double JumpSeconds = 0.05;
-
         /// <summary>The share of a small difference one correction removes.</summary>
         private const double Gain = 0.25;
 
@@ -173,7 +179,8 @@ public sealed class MediaClockFuzzTests
 
         /// <summary>Moves a running place toward what is heard: all the way for a big difference, part of the way for a small one.</summary>
         /// <param name="heard">The place heard.</param>
-        internal void Correct(double heard)
+        /// <param name="corrected">The place the clock went to.</param>
+        internal void Correct(double heard, double corrected)
         {
             if (!Running)
             {
@@ -181,7 +188,11 @@ public sealed class MediaClockFuzzTests
             }
 
             var difference = heard - Place;
-            Place += Math.Abs(difference) > JumpSeconds ? difference : difference * Gain;
+            var size = Math.Abs(difference);
+
+            // At the limit itself, rounding decides which side the clock is on. Both answers are right there, so the model goes the way the clock went.
+            var jumps = Math.Abs(size - Limit) < Slack ? Math.Abs(corrected - heard) < Slack : size > Limit;
+            Place += jumps ? difference : difference * Gain;
         }
     }
 

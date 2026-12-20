@@ -5,7 +5,6 @@
 using HyperPresentation.Platform.Linux.Wayland;
 using HyperPresentation.Rendering.Vulkan;
 using HyperPresentation.Windowing.Rendering;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Windowing.Tests;
@@ -89,8 +88,8 @@ public sealed class WaylandWindowFrameTests
         const uint Added = 99;
         using var harness = WaylandWindowHarness.Start();
         var told = 0;
-        using var following = harness.Window.Events.SubscribeSafe(
-            found => told += found.Kind == WindowEventKind.DisplaysChanged ? 1 : 0,
+        using var following = harness.Window.DisplaysChanged.SubscribeSafe(
+            _ => told++,
             static error => throw new InvalidOperationException("A window signal failed.", error));
 
         harness.Compositor.SendGlobal(Added, "wl_output", 1 + 1);

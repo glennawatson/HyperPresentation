@@ -57,12 +57,6 @@ public sealed class X11InputMethod : IDisposable
     /// <summary>The offset of the key code in an XKeyEvent.</summary>
     private const int InputKeyCodeOffset = 84;
 
-    /// <summary>The offset of x in an XKeyEvent.</summary>
-    private const int InputXOffset = 64;
-
-    /// <summary>The offset of y in an XKeyEvent.</summary>
-    private const int InputYOffset = 68;
-
     /// <summary>The offset of the modifier state in an XKeyEvent.</summary>
     private const int InputStateOffset = 80;
 
@@ -110,7 +104,7 @@ public sealed class X11InputMethod : IDisposable
     /// <summary>Initializes a new instance of the <see cref="X11InputMethod"/> class for a watched window.</summary>
     /// <param name="display">The display.</param>
     /// <param name="window">The window.</param>
-    /// <param name="link">The window\x27s connection.</param>
+    /// <param name="link">The window's connection.</param>
     internal X11InputMethod(nint display, nint window, X11Link link)
         : this(X11InputMethods.OpenMethod, display, window, link)
     {
@@ -120,7 +114,7 @@ public sealed class X11InputMethod : IDisposable
     /// <param name="open">Opens the input method.</param>
     /// <param name="display">The display.</param>
     /// <param name="window">The window.</param>
-    /// <param name="link">The window\x27s connection.</param>
+    /// <param name="link">The window's connection.</param>
     private X11InputMethod(Func<nint, nint> open, nint display, nint window, X11Link link)
     {
         _link = link;
@@ -213,12 +207,12 @@ public sealed class X11InputMethod : IDisposable
 
     /// <summary>Reports the text a key press types, from the input method, or from Xlib's key symbol when none is open.</summary>
     /// <param name="raw">The key press event.</param>
-    /// <param name="events">Receives the text.</param>
-    internal void Type(ReadOnlySpan<byte> raw, IObserver<WindowEvent> events)
+    /// <param name="typed">Receives the text.</param>
+    internal void Type(ReadOnlySpan<byte> raw, IObserver<TypedCharacter> typed)
     {
-        if (!TryType(raw, events) && X11EventReader.TryReadText(raw, out var typed))
+        if (!TryType(raw, typed) && X11EventReader.TryReadText(raw, out var character))
         {
-            events.OnNext(typed);
+            typed.OnNext(character);
         }
     }
 
@@ -253,11 +247,11 @@ public sealed class X11InputMethod : IDisposable
         return taken;
     }
 
-    /// <summary>Reads the text a key press commits, when the input method is open, and publishes each character as a typed text event.</summary>
+    /// <summary>Reads the text a key press commits, when the input method is open, and publishes each character.</summary>
     /// <param name="raw">The XEvent bytes of a key press.</param>
-    /// <param name="events">Receives the text events.</param>
+    /// <param name="typed">Receives the characters.</param>
     /// <returns><see langword="true"/> when the input method is open, so the text it gives is the text the window types.</returns>
-    internal bool TryType(ReadOnlySpan<byte> raw, IObserver<WindowEvent> events)
+    internal bool TryType(ReadOnlySpan<byte> raw, IObserver<TypedCharacter> typed)
     {
         if (!IsOpen || _hatch.IsOpen)
         {
@@ -277,15 +271,13 @@ public sealed class X11InputMethod : IDisposable
             return true;
         }
 
-        var x = MemoryMarshal.Read<int>(raw[InputXOffset..]);
-        var y = MemoryMarshal.Read<int>(raw[InputYOffset..]);
         var buffer = ArrayPool<byte>.Shared.Rent(TextRoom);
         try
         {
             _link.EnterInput();
             var count = LookUp(raw, ref buffer);
             _link.LeaveInput();
-            X11InputMethods.Report(buffer.AsSpan(0, count), x, y, (uint)modifiers, events);
+            X11InputMethods.Report(buffer.AsSpan(0, count), modifiers, typed);
         }
         finally
         {

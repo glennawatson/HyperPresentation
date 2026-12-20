@@ -86,46 +86,78 @@ A control is a `sealed partial` class in a namespace, with a public constructor 
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using HyperPresentation.Controls.Elements;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives;
 
 namespace Acme.Controls;
 
 public sealed partial class LevelPicker : IGenerated, IHorizontal, IComposedControl
 {
-    private readonly Signal<int> _levelChanged = new();
     private readonly Label _caption = new();
-    private readonly Meter _meter = new() { Maximum = 10, Grow = 1 };
+    private readonly Slider _slider = new() { Maximum = 10, Grow = 1 };
 
     public LevelPicker()
     {
         Add(_caption);
-        Add(_meter);
+        Add(_slider);
+        _ = _slider.ValueChanged.SubscribeSafe(Choose);
     }
+
+    public partial IObservable<int> LevelChanged { get; }
 
     [Required]
     [Localizable(true)]
     public string Caption
     {
-        get => _caption.Text;
-        set => _caption.Text = value;
-    }
+        get;
+        set
+        {
+            if (SetLayout(ref field, value))
+            {
+                _caption.Text = value;
+            }
+        }
+    } = string.Empty;
 
     [Range(0, 10)]
     public int Level
     {
-        get => (int)_meter.Value;
-        set => _meter.Value = value;
+        get;
+        set
+        {
+            if (SetPaint(ref field, value))
+            {
+                _slider.Value = value;
+            }
+        }
     }
 
-    public IObservable<int> LevelChanged => _levelChanged;
-
-    private void Release() => _levelChanged.Dispose();
+    private void Choose(double value)
+    {
+        Level = (int)value;
+        _levelChanged.OnNext(Level);
+    }
 }
 ```
 
-`Release`, when you declare it, runs once when the control is disposed. The parts are disposed for you.
+Declare each signal as a `partial` property with only a getter, such as `LevelChanged`. The build writes `_levelChanged` behind it, and ends it when the control is disposed. [Your other classes can do this too](source-generator.md#observables-in-any-class).
+
+The parts are disposed for you. If you hold something else, such as a timer, declare `private void Release()` and let it go there. It runs once, when the control is disposed.
 
 The project that declares controls needs the HyperPresentation.Controls package, which brings the build step.
+
+## Tell others when a property changes
+
+The build gives your control three methods. Use one in each setter. It stores the value, and when the value is new it raises `PropertyChanged` and returns `true`.
+
+| Method | Use it when the property changes |
+| --- | --- |
+| `SetLayout` | The size of the control or where its parts are |
+| `SetPaint` | Only how the control looks |
+| `SetValue` | Neither |
+
+The build then writes an observable for the property. Here, `picker.WhenLevelChanged` gives the level now and each new one. See [follow a control's properties](property-changes.md).
+
+`LevelChanged` is different: raise it only for what the user does. A layout can then bind `level` two ways.
 
 ## Named places for other controls
 

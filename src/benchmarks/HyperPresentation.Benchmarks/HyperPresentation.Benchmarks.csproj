@@ -23,6 +23,12 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.6.0" />
   </ItemGroup>
 
+  <!-- The generator and analyzers the package carries, so the settings the property grid benchmarks show have their properties listed. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\HyperPresentation.Controls.Analyzers\HyperPresentation.Controls.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
   <!-- The sources the icon load tests bake, and a file embedded as the build embeds a baked icon, so reading a resource is measured. -->
   <ItemGroup>
     <Compile Include="..\..\tests\Shared\BakedIconSources.cs" Link="Icons\BakedIconSources.cs" />

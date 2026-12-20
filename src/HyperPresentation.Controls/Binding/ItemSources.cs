@@ -48,7 +48,7 @@ public static class ItemSources
     /// <returns>The items, which whatever shows them ends.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IEnumerable<TItem?>? Arriving<TItem>(IObservable<TItem>? source) =>
-        source is null ? null : new OwnedItems<TItem>(new ArrivingItems<TItem>(source));
+        source is null ? null : new OwnedItems<TItem>(new LazyItems<TItem>(source));
 
     /// <summary>Gets the collection a binding gave, and what to end with it.</summary>
     /// <typeparam name="TItem">The item type.</typeparam>
@@ -64,7 +64,7 @@ public static class ItemSources
 
         items.PropertyChanged += (_, change) =>
         {
-            if (change.PropertyName == nameof(GrowingItems<>.Error) && items.Error is { } error)
+            if (change.PropertyName == nameof(LazyItems<>.Error) && items.Error is { } error)
             {
                 onError?.Invoke(error);
             }

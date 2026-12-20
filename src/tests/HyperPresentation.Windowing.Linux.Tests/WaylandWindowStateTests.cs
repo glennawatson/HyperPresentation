@@ -170,7 +170,7 @@ public sealed class WaylandWindowStateTests
         harness.Window.SetSize(ResizedWidth, ResizedHeight);
 
         await Assert.That(harness.Events.Count).IsEqualTo(1);
-        await Assert.That(harness.Events[0].Kind).IsEqualTo(WindowEventKind.Resized);
+        await Assert.That(harness.Events[0].Name).IsEqualTo(nameof(IPlatformWindow.Resized));
         await Assert.That(harness.Window.ClientSize.Width).IsEqualTo(ResizedWidth);
         await Assert.That(harness.Window.ClientSize.Height).IsEqualTo(ResizedHeight);
     }
@@ -217,7 +217,7 @@ public sealed class WaylandWindowStateTests
         await Task.Run(() => harness.Window.PumpEvents(LongWaitMilliseconds)).WaitAsync(TimeSpan.FromSeconds(WakeSeconds));
 
         await Assert.That(harness.Events.Count).IsEqualTo(1);
-        await Assert.That(harness.Events[0].Kind).IsEqualTo(WindowEventKind.Exposed);
+        await Assert.That(harness.Events[0].Name).IsEqualTo(nameof(IPlatformWindow.Exposed));
     }
 
     /// <summary>Verifies closing and disposing a window can be done again, and that the bridge is let go.</summary>
@@ -243,7 +243,7 @@ public sealed class WaylandWindowStateTests
         harness.Window.AskToClose();
 
         await Assert.That(harness.Events.Count).IsEqualTo(1);
-        await Assert.That(harness.Events[0].Kind).IsEqualTo(WindowEventKind.CloseRequested);
+        await Assert.That(harness.Events[0].Name).IsEqualTo(nameof(IPlatformWindow.CloseRequested));
     }
 
     /// <summary>Verifies a close asked for while the window is still opening, before anything can follow it, is reported once something does.</summary>
@@ -254,15 +254,15 @@ public sealed class WaylandWindowStateTests
         using var compositor = new FakeWaylandCompositor(new() { ClosesWhileOpening = true });
         using var display = new EnvironmentVariableScope(WaylandDisplay, compositor.SocketPath);
         using var window = new WaylandWindow(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), ApplicationId);
-        List<WindowEvent> events = [];
+        var closes = 0;
 
         // Nothing follows the window yet, so a pump must not use the close up.
         window.PumpEvents(0);
-        using var following = window.Events.SubscribeSafe(events.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
+        using var following = window.CloseRequested.SubscribeSafe(_ => closes++, static error => throw new InvalidOperationException("A window signal failed.", error));
         window.PumpEvents(0);
         window.PumpEvents(0);
 
-        await Assert.That(events.Count(static found => found.Kind == WindowEventKind.CloseRequested)).IsEqualTo(1);
+        await Assert.That(closes).IsEqualTo(1);
     }
 
     /// <summary>Verifies a close asked for, or a compositor that goes away, before anything follows the window is not lost.</summary>
@@ -276,7 +276,7 @@ public sealed class WaylandWindowStateTests
         using var compositor = new FakeWaylandCompositor(new());
         using var display = new EnvironmentVariableScope(WaylandDisplay, compositor.SocketPath);
         using var window = new WaylandWindow(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), ApplicationId);
-        List<WindowEvent> events = [];
+        var closes = 0;
 
         if (compositorGoes)
         {
@@ -289,10 +289,10 @@ public sealed class WaylandWindowStateTests
 
         // A pump while nothing follows must not use the close up. It waits only when there is a hang-up to read.
         window.PumpEvents(compositorGoes ? LongWaitMilliseconds : 0);
-        using var following = window.Events.SubscribeSafe(events.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
+        using var following = window.CloseRequested.SubscribeSafe(_ => closes++, static error => throw new InvalidOperationException("A window signal failed.", error));
         window.PumpEvents(0);
 
-        await Assert.That(events.Count(static found => found.Kind == WindowEventKind.CloseRequested)).IsEqualTo(1);
+        await Assert.That(closes).IsEqualTo(1);
     }
 
     /// <summary>Verifies a window on a compositor with no decoration protocol, or with the own frame variable set, asks for no frame.</summary>
@@ -322,7 +322,7 @@ public sealed class WaylandWindowStateTests
         await Assert.That(harness.Flush()).IsTrue();
 
         await Assert.That(harness.Window.HasSystemFrame).IsFalse();
-        await Assert.That(harness.Events[0].Kind).IsEqualTo(WindowEventKind.Resized);
+        await Assert.That(harness.Events[0].Name).IsEqualTo(nameof(IPlatformWindow.Resized));
     }
 
     /// <summary>Verifies the portal parent comes from the exported window and the file chooser is offered with a session bus.</summary>
@@ -487,11 +487,11 @@ public sealed class WaylandWindowStateTests
         harness.Compositor.SendPing(1);
         harness.Compositor.Disconnect();
         harness.Window.RequestFrame();
-        var closed = harness.PumpUntil(() => harness.Events.Any(static e => e.Kind == WindowEventKind.CloseRequested));
+        var closed = harness.PumpUntil(() => harness.Events.Any(static e => e.Name == nameof(IPlatformWindow.CloseRequested)));
         harness.Window.PumpEvents(0);
         harness.Window.Dispose();
 
         await Assert.That(closed).IsTrue();
-        await Assert.That(harness.Events.Skip(first).Select(static e => e.Kind)).IsEquivalentTo([WindowEventKind.CloseRequested]);
+        await Assert.That(harness.Events.Skip(first).Select(static e => e.Name)).IsEquivalentTo([nameof(IPlatformWindow.CloseRequested)]);
     }
 }

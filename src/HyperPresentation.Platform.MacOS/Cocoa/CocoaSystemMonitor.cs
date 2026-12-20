@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using HyperPresentation.Rendering.Metal.ObjectiveC;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
@@ -53,7 +54,16 @@ public sealed class CocoaSystemMonitor : ISystemMonitor
     public SystemPreferences Preferences => _notices.Preferences;
 
     /// <inheritdoc/>
-    public IObservable<SystemNotice> Notices => _notices.Notices;
+    public IObservable<SystemPreferences> PreferencesChanged => _notices.PreferencesChanged;
+
+    /// <inheritdoc/>
+    public IObservable<SystemNotice> Suspending => _notices.Suspending;
+
+    /// <inheritdoc/>
+    public IObservable<RxVoid> Resumed => _notices.Resumed;
+
+    /// <inheritdoc/>
+    public IObservable<SystemNotice> SessionEnding => _notices.SessionEnding;
 
     /// <summary>Starts hearing the system. Only the first call does anything.</summary>
     /// <param name="holds">Gives objects back.</param>
@@ -95,11 +105,17 @@ public sealed class CocoaSystemMonitor : ISystemMonitor
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void DisplaysChanged() => _displaysChanged();
 
-    /// <summary>Sends a notice.</summary>
-    /// <param name="kind">What happened.</param>
+    /// <summary>Passes on that the computer is about to sleep.</summary>
+    public void Suspend() => _ = _notices.Suspend(null);
+
+    /// <summary>Passes on that the computer woke.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Resume() => _notices.Resume();
+
+    /// <summary>Passes on that the system wants the app to end.</summary>
     /// <returns>The notice, which holds the app's answer.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public SystemNotice Raise(SystemNoticeKind kind) => _notices.Raise(kind, null);
+    public SystemNotice EndSession() => _notices.EndSession(null);
 
     /// <inheritdoc/>
     public void Dispose()

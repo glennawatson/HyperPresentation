@@ -2,8 +2,10 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Hosting;
+using HyperPresentation.Testing;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -17,15 +19,16 @@ public sealed class MediaMailboxTests
     {
         var told = new List<MediaEvents>();
         var context = new QueuedContext();
-        var mailbox = new MediaMailbox(context, told.Add);
+        var mailbox = new MediaMailbox(new ContextSequencer(context), told.Add);
 
         mailbox.Waiting(true);
         mailbox.Resized();
         mailbox.Ended();
-        context.RunAll();
+        var posted = context.Waiting;
+        context.Run();
 
         await Assert.That(told).IsEquivalentTo([MediaEvents.Buffering | MediaEvents.Resized | MediaEvents.Ended]);
-        await Assert.That(context.Posts).IsEqualTo(1);
+        await Assert.That(posted).IsEqualTo(1);
     }
 
     /// <summary>Verifies that something told after the owner moved on is dropped, whether it was posted before or after.</summary>
@@ -35,58 +38,35 @@ public sealed class MediaMailboxTests
     {
         var told = new List<MediaEvents>();
         var context = new QueuedContext();
-        var mailbox = new MediaMailbox(context, told.Add);
+        var mailbox = new MediaMailbox(new ContextSequencer(context), told.Add);
 
         mailbox.Resized();
         mailbox.Detach();
         mailbox.Ended();
-        context.RunAll();
+        context.Run();
 
         await Assert.That(told).IsEmpty();
     }
 
-    /// <summary>Verifies that a mailbox with no context tells the owner at once.</summary>
+    /// <summary>Verifies that a mailbox on the immediate sequencer tells the owner at once.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task NoContext_TellsAtOnce()
+    public async Task ImmediateSequencer_TellsAtOnce()
     {
         var told = new List<MediaEvents>();
-        var mailbox = new MediaMailbox(null, told.Add);
+        var mailbox = new MediaMailbox(ImmediateSequencer.Instance, told.Add);
 
         mailbox.Resized();
 
         await Assert.That(told).IsEquivalentTo([MediaEvents.Resized]);
     }
 
-    /// <summary>A context that holds what is posted until the test runs it. Derives from <see cref="SynchronizationContext"/>, which .NET asks of a context.</summary>
-    [DebuggerDisplay("QueuedContext: {Posts} posts")]
-    private sealed class QueuedContext : SynchronizationContext
+    /// <summary>Verifies that a mailbox needs a sequencer and something to tell.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Constructor_WithoutWhatItNeeds_Throws()
     {
-        /// <summary>The posts that have not run.</summary>
-        private readonly Queue<Held> _queue = [];
-
-        /// <summary>Gets how many posts were made.</summary>
-        internal int Posts { get; private set; }
-
-        /// <inheritdoc/>
-        public override void Post(SendOrPostCallback d, object? state)
-        {
-            Posts++;
-            _queue.Enqueue(new(d, state));
-        }
-
-        /// <summary>Runs every post that waits.</summary>
-        internal void RunAll()
-        {
-            while (_queue.TryDequeue(out var post))
-            {
-                post.Callback(post.State);
-            }
-        }
-
-        /// <summary>A post that waits to run.</summary>
-        /// <param name="Callback">What to run.</param>
-        /// <param name="State">What it is given.</param>
-        private sealed record Held(SendOrPostCallback Callback, object? State);
+        await Assert.That(static () => new MediaMailbox(null!, static _ => { })).Throws<ArgumentNullException>();
+        await Assert.That(static () => new MediaMailbox(ImmediateSequencer.Instance, null!)).Throws<ArgumentNullException>();
     }
 }

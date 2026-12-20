@@ -9,7 +9,7 @@ using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Windowing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives.Advanced;
 
 namespace HyperPresentation.Platform.MacOS;
 
@@ -40,14 +40,14 @@ public static class MacOSPlatform
     /// <summary>
     /// Gets the files and links macOS asks the app to open: from Finder, the Dock icon, the <c>open</c> command and other apps. Each batch
     /// holds the path of each file and the text of each link, as launch arguments do, so <c>Activation.Parse</c> reads them. A batch that
-    /// arrived before the first subscriber is given to it. The app's Info.plist must declare the document and link types, which
+    /// arrived before a subscriber is given to it. The app's Info.plist must declare the document and link types, which
     /// <c>HyperPresentation.Icons.Baking</c> writes from the app description.
     /// </summary>
     /// <returns>The batches, which come on the main thread. It tells nothing when the app set a delegate of its own.</returns>
     /// <exception cref="PlatformNotSupportedException">The process is not arm64.</exception>
     public static IObservable<string[]> OpenedItems() =>
         RuntimeInformation.ProcessArchitecture == Architecture.Arm64
-            ? (IObservable<string[]>?)CocoaApplicationDelegate.Shared()?.Opened ?? new Signal<string[]>()
+            ? CocoaApplicationDelegate.Shared()?.Opened ?? ImmutableNeverSignal<string[]>.Instance
             : throw new PlatformNotSupportedException(NeedsArm64);
 
     /// <summary>

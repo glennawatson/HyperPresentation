@@ -4,7 +4,6 @@
 
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Linux.X11;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Windowing.Tests;
 
@@ -204,12 +203,10 @@ public sealed class X11InputTests
     [Test]
     public async Task ToWheel_ScrollsOneNotchForEachWheelButton()
     {
-        var notch = WindowEvent.ScrollNotch;
-
-        await Assert.That(X11Input.ToWheel(WheelUp).Upward).IsEqualTo(notch);
-        await Assert.That(X11Input.ToWheel(WheelDown).Upward).IsEqualTo(-notch);
-        await Assert.That(X11Input.ToWheel(WheelLeft).Sideways).IsEqualTo(notch);
-        await Assert.That(X11Input.ToWheel(WheelRight).Sideways).IsEqualTo(-notch);
+        await Assert.That(X11Input.ToWheel(WheelUp).Upward).IsEqualTo(1);
+        await Assert.That(X11Input.ToWheel(WheelDown).Upward).IsEqualTo(-1);
+        await Assert.That(X11Input.ToWheel(WheelLeft).Sideways).IsEqualTo(1);
+        await Assert.That(X11Input.ToWheel(WheelRight).Sideways).IsEqualTo(-1);
         await Assert.That(X11Input.ToWheel(1).Upward).IsEqualTo(0);
         await Assert.That(X11Input.ToWheel(1).Sideways).IsEqualTo(0);
     }

@@ -16,29 +16,23 @@ using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>
-/// A native X11 window that draws the app's canvas through a render backend and reports its input as <see cref="WindowEvent"/> values.
+/// A native X11 window that draws the app's canvas through a render backend and reports its input as observables.
 /// Dispose the window to close its connection to the X server. A window that is never disposed keeps the connection open until the process ends,
 /// because closing it from a finalizer could free the display before the Vulkan surface that was made on it.
 /// </summary>
 [DebuggerDisplay("X11Window: {ClientSize}")]
-public sealed class X11Window : IPlatformWindow
+public sealed partial class X11Window : IPlatformWindow
 {
     /// <summary>The X11 event type for a changed property.</summary>
     private const int PropertyNotifyType = 28;
 
-    /// <summary>The XEvent type of a released pointer button.</summary>
-    private const int ButtonReleaseType = 5;
-
     /// <summary>The offset of the key code in an XKeyEvent.</summary>
     private const int KeyCodeOffset = 84;
-
-    /// <summary>The XEvent type of pointer movement.</summary>
-    private const int MotionNotifyType = 6;
 
     /// <summary>The offset of the window in an XPropertyEvent.</summary>
     private const int PropertyWindowOffset = 32;
@@ -64,7 +58,7 @@ public sealed class X11Window : IPlatformWindow
     /// <summary>Where the gravity is in an XSizeHints.</summary>
     private const int GravityPlace = 18;
 
-    /// <summary>The gravity that places a window\x27s drawing area, not its frame, where it is asked.</summary>
+    /// <summary>The gravity that places a window's drawing area, not its frame, where it is asked.</summary>
     private const int StaticGravity = 10;
 
     /// <summary>The size of an XEvent union in bytes.</summary>
@@ -79,20 +73,8 @@ public sealed class X11Window : IPlatformWindow
     /// <summary>Makes the backend that replaces a lost one.</summary>
     private readonly BackendRecovery _recovery = new();
 
-    /// <summary>Carries the window's events to whoever follows the window.</summary>
-    private readonly Signal<WindowEvent> _events = new();
-
-    /// <summary>Carries the files dropped on the window, on the thread that pumps it.</summary>
-    private readonly Signal<string[]> _drops = new();
-
-    /// <summary>Carries the files dropped on the window with the place they were dropped, on the thread that pumps it.</summary>
-    private readonly Signal<DroppedFiles> _droppedFiles = new();
-
     /// <summary>The wake-up that ends a wait for events.</summary>
     private readonly EventWake _wake;
-
-    /// <summary>Carries the input method's compositions, whichever session made them.</summary>
-    private readonly Signal<TextComposition> _compositions = new();
 
     /// <summary>The app's id, which names the class of each session's window.</summary>
     private readonly string _applicationId;
@@ -317,19 +299,67 @@ public sealed class X11Window : IPlatformWindow
     public IAccessibilityBridge Accessibility { get; }
 
     /// <inheritdoc/>
-    public IObservable<WindowEvent> Events => _events;
-
-    /// <inheritdoc/>
     public ISystemMonitor SystemMonitor => _systemMonitor ??= LinuxSystemMonitor.ForSession();
 
     /// <inheritdoc/>
-    public IObservable<string[]> FileDrops => _drops;
+    public partial IObservable<RxVoid> Exposed { get; }
 
     /// <inheritdoc/>
-    public IObservable<DroppedFiles> Drops => _droppedFiles;
+    public partial IObservable<SurfaceSize> Resized { get; }
 
     /// <inheritdoc/>
-    public IObservable<TextComposition> Compositions => _compositions;
+    public partial IObservable<RxVoid> CloseRequested { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<WindowStates> StateChanged { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<SurfaceSize> Reconnected { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<RxVoid> DisplaysChanged { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<KeyInput> KeyDown { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<KeyInput> KeyUp { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<TypedCharacter> TextInput { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<PointerInput> PointerDown { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<PointerInput> PointerUp { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<PointerInput> PointerMoved { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<PointerInput> PointerCancelled { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<RxVoid> PointerLeft { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<ScrollInput> Scrolled { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<SurroundingDeletion> SurroundingDeleted { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<SurroundingSelection> SurroundingSelected { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<string[]> FileDrops { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<DroppedFiles> Drops { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<TextComposition> Compositions { get; }
 
     /// <summary>Gets what is on the current connection.</summary>
     internal X11Session Session => _session;
@@ -479,7 +509,7 @@ public sealed class X11Window : IPlatformWindow
 
         if (Interlocked.Exchange(ref _frameWanted, 0) != 0)
         {
-            _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+            _exposed.OnNext(default);
         }
 
         TakeEvents();
@@ -553,13 +583,10 @@ public sealed class X11Window : IPlatformWindow
         Interlocked.Exchange(ref _gpu, null)?.Dispose();
         Accessibility.Dispose();
         _systemMonitor?.Dispose();
-        _events.Dispose();
-        _drops.Dispose();
-        _droppedFiles.Dispose();
         _composing.Dispose();
+        CompleteObservables();
         _session.Dispose();
         _wake.Dispose();
-        _compositions.Dispose();
     }
 
     /// <summary>Puts a window that is not yet shown where the one before it was. Static gravity places the drawing area there, not the frame.</summary>
@@ -618,7 +645,7 @@ public sealed class X11Window : IPlatformWindow
 
         Backend = _recovery.Replace(Backend, this, static window => window.StartGpu(), static window => new CpuRenderBackend(window.Present));
         Backend.Resize(_size);
-        _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        _exposed.OnNext(default);
     }
 
     /// <summary>Starts the Vulkan backend on the context the window was given, or on a new one.</summary>
@@ -721,15 +748,15 @@ public sealed class X11Window : IPlatformWindow
         if (_states != WindowStates.None)
         {
             _states = WindowStates.None;
-            _events.OnNext(WindowStateEvents.Changed(_states));
+            _stateChanged.OnNext(_states);
         }
 
-        _events.OnNext(new(WindowEventKind.Reconnected, _size.Width, _size.Height, 0, 0));
+        _reconnected.OnNext(_size);
 
         // A window that is not shown gets no pointer, so the press ends here.
         if (!_shown)
         {
-            _press.Cancel(_events);
+            _press.Cancel(_pointerCancelled);
         }
 
         // Whoever drew with the old backend has let go of its surfaces by now, and it goes while its display is still open.
@@ -781,7 +808,7 @@ public sealed class X11Window : IPlatformWindow
     private void ReportLoss()
     {
         _lossReported = true;
-        _events.OnNext(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+        _closeRequested.OnNext(default);
     }
 
     /// <summary>Handles the events that have arrived.</summary>
@@ -831,24 +858,107 @@ public sealed class X11Window : IPlatformWindow
             return;
         }
 
-        if (!X11EventReader.TryRead(raw, (nint)_session.Ids.CloseAtom, out var windowEvent))
+        if (type is X11EventReader.ButtonPressType or X11EventReader.ButtonReleaseType or X11EventReader.MotionNotifyType)
+        {
+            TakePointer(type, raw);
+            return;
+        }
+
+        TakeWindowChange(type, raw);
+    }
+
+    /// <summary>Reports a key, a new size, a request to close, or the window needing to be drawn.</summary>
+    /// <param name="type">The event's type.</param>
+    /// <param name="raw">The XEvent bytes.</param>
+    private void TakeWindowChange(int type, ReadOnlySpan<byte> raw)
+    {
+        switch (type)
+        {
+            case X11EventReader.KeyPressType:
+            {
+                PressKey(raw);
+                break;
+            }
+
+            case X11EventReader.KeyReleaseType:
+            {
+                _keyUp.OnNext(X11EventReader.ReadKey(raw, false));
+                break;
+            }
+
+            case X11EventReader.LeaveNotifyType:
+            {
+                _pointerLeft.OnNext(default);
+                break;
+            }
+
+            case X11EventReader.ExposeType:
+            {
+                // A rebuilt window takes its press up again once it shows.
+                _press.Resume(_session.Pointer, _pointerMoved, _pointerCancelled);
+                _exposed.OnNext(default);
+                break;
+            }
+
+            case X11EventReader.ConfigureNotifyType when TryResize(X11EventReader.ReadSize(raw)):
+            {
+                _resized.OnNext(_size);
+                break;
+            }
+
+            case X11EventReader.ClientMessageType when X11EventReader.IsCloseRequest(raw, (nint)_session.Ids.CloseAtom):
+            {
+                _closeRequested.OnNext(default);
+                break;
+            }
+
+            default:
+            {
+                // The app has no use for any other event.
+                break;
+            }
+        }
+    }
+
+    /// <summary>Reports a pointer button, a move or the wheel.</summary>
+    /// <param name="type">The event's type.</param>
+    /// <param name="raw">The XEvent bytes.</param>
+    private void TakePointer(int type, ReadOnlySpan<byte> raw)
+    {
+        if (type == X11EventReader.MotionNotifyType)
+        {
+            var moved = X11EventReader.ReadMotion(raw);
+            _press.Move(in moved);
+            _pointerMoved.OnNext(moved);
+            return;
+        }
+
+        var pressed = type == X11EventReader.ButtonPressType;
+        if (X11EventReader.TryReadWheel(raw, out var scroll))
+        {
+            // Each notch comes as a press and a release of a button, and only the press counts.
+            if (pressed)
+            {
+                _scrolled.OnNext(scroll);
+            }
+
+            return;
+        }
+
+        if (!X11EventReader.TryReadButton(raw, out var pointer))
         {
             return;
         }
 
-        if (windowEvent.Kind == WindowEventKind.Resized && !TryResize(windowEvent.X, windowEvent.Y))
+        if (pressed)
         {
+            _press.Press(in pointer);
+            _pointerDown.OnNext(pointer);
             return;
         }
 
-        if (windowEvent.Kind == WindowEventKind.KeyDown)
-        {
-            PressKey(raw, in windowEvent);
-            return;
-        }
-
-        FollowPress(in windowEvent);
-        _events.OnNext(windowEvent);
+        _press.Release(in pointer, _session.Pointer);
+        _pointerUp.OnNext(pointer);
     }
 
     /// <summary>Follows an event of a drag or of the clipboard.</summary>
@@ -857,34 +967,20 @@ public sealed class X11Window : IPlatformWindow
     /// <returns><see langword="true"/> when the event was one of theirs.</returns>
     private bool TryFollowExchange(int type, ReadOnlySpan<byte> raw) => TryFollowDrag(type, raw) || TryFollowClipboard(type, raw);
 
-    /// <summary>Follows the pointer press, and takes it up again once a rebuilt window shows.</summary>
-    /// <param name="windowEvent">The event.</param>
-    private void FollowPress(in WindowEvent windowEvent)
-    {
-        _press.Follow(in windowEvent, _session.Pointer);
-        if (windowEvent.Kind != WindowEventKind.Exposed)
-        {
-            return;
-        }
-
-        _press.Resume(_session.Pointer, _events);
-    }
-
     /// <summary>Takes the size a configure event reports.</summary>
-    /// <param name="width">The width in pixels.</param>
-    /// <param name="height">The height in pixels.</param>
+    /// <param name="size">The size in pixels.</param>
     /// <returns><see langword="false"/> when no window can have that size.</returns>
-    private bool TryResize(int width, int height)
+    private bool TryResize(SurfaceSize size)
     {
         // Any program may send this event, so a size no window can have is ignored.
-        if (!WindowSizes.CanDraw(width, height))
+        if (!WindowSizes.CanDraw(size.Width, size.Height))
         {
             return false;
         }
 
         // The server reports a move with the same event as a new size.
         _origin = ReadOrigin();
-        _size = new(width, height);
+        _size = size;
         _restoreSize = _wanted == WindowStates.None ? _size : _restoreSize;
         _restorePosition = _wanted == WindowStates.None ? _origin : _restorePosition;
         Backend.Resize(_size);
@@ -905,16 +1001,21 @@ public sealed class X11Window : IPlatformWindow
 
     /// <summary>Reports a key press and then the text it types, which the input method gives when one is open.</summary>
     /// <param name="raw">The XKeyEvent bytes.</param>
-    /// <param name="press">The key event.</param>
-    private void PressKey(ReadOnlySpan<byte> raw, in WindowEvent press)
+    private void PressKey(ReadOnlySpan<byte> raw)
     {
         // The input method commits text as a press of no key, which is no key event of its own.
         if (MemoryMarshal.Read<uint>(raw[KeyCodeOffset..]) != 0)
         {
-            _events.OnNext(press);
+            _keyDown.OnNext(X11EventReader.ReadKey(raw, true));
         }
 
-        _session.InputMethod.Type(raw, _events);
+        // The key may have closed the window, which then types nothing.
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        _session.InputMethod.Type(raw, _textInput);
     }
 
     /// <summary>Takes a step of the drag and drop protocol, and ignores any other event.</summary>
@@ -940,8 +1041,8 @@ public sealed class X11Window : IPlatformWindow
 
         if (dropped.Length > 0)
         {
-            _drops.OnNext(dropped);
-            _droppedFiles.OnNext(new(dropped, _dropPoint));
+            _fileDrops.OnNext(dropped);
+            _drops.OnNext(new(dropped, _dropPoint));
         }
 
         return true;
@@ -965,13 +1066,13 @@ public sealed class X11Window : IPlatformWindow
             return false;
         }
 
-        if (type == MotionNotifyType)
+        if (type == X11EventReader.MotionNotifyType)
         {
             _session.Drag.Move(x, y);
             return true;
         }
 
-        if (type != ButtonReleaseType)
+        if (type != X11EventReader.ButtonReleaseType)
         {
             return _session.Drag.TryHandle(raw);
         }
@@ -1012,7 +1113,7 @@ public sealed class X11Window : IPlatformWindow
             return false;
         }
 
-        _events.OnNext(new(WindowEventKind.DisplaysChanged, 0, 0, 0, 0));
+        _displaysChanged.OnNext(default);
         return true;
     }
 
@@ -1049,7 +1150,7 @@ public sealed class X11Window : IPlatformWindow
 
         _states = states;
         _wanted = states & (WindowStates.Maximized | WindowStates.FullScreen);
-        _events.OnNext(WindowStateEvents.Changed(states));
+        _stateChanged.OnNext(states);
     }
 
     /// <summary>Copies a finished frame to the window.</summary>
@@ -1098,7 +1199,7 @@ public sealed class X11Window : IPlatformWindow
 
         // The window keeps its size in pixels; the app reads the new scale when it lays out again.
         _scale = scale;
-        _events.OnNext(new(WindowEventKind.Resized, _size.Width, _size.Height, 0, 0));
+        _resized.OnNext(_size);
     }
 
     /// <summary>Asks the server where the top left of the window is on the screen.</summary>

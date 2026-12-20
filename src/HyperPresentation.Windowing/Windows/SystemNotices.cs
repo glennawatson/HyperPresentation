@@ -3,24 +3,23 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Windowing.Windows;
 
-/// <summary>Holds the preferences last read and sends notices, for an <see cref="ISystemMonitor"/> to build on.</summary>
+/// <summary>Holds the preferences last read and signals what the system says, for an <see cref="ISystemMonitor"/> to build on.</summary>
 [DebuggerDisplay("SystemNotices: {Preferences}")]
-public sealed class SystemNotices : ISystemMonitor
+public sealed partial class SystemNotices : ISystemMonitor
 {
-    /// <summary>Sends the notices.</summary>
-    private readonly Signal<SystemNotice> _notices = new();
-
     /// <summary>Guards the preferences, which are read and written on different threads.</summary>
     private readonly Lock _gate = new();
 
     /// <summary>The preferences as last read.</summary>
     private SystemPreferences _preferences;
 
-    /// <summary>Whether no more notices are sent.</summary>
+    /// <summary>Whether the monitor is closed.</summary>
     private bool _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="SystemNotices"/> class.</summary>
@@ -44,9 +43,18 @@ public sealed class SystemNotices : ISystemMonitor
     }
 
     /// <inheritdoc/>
-    public IObservable<SystemNotice> Notices => _notices;
+    public partial IObservable<SystemPreferences> PreferencesChanged { get; }
 
-    /// <summary>Takes newly read preferences, and sends <see cref="SystemNoticeKind.PreferencesChanged"/> when they differ.</summary>
+    /// <inheritdoc/>
+    public partial IObservable<SystemNotice> Suspending { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<RxVoid> Resumed { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<SystemNotice> SessionEnding { get; }
+
+    /// <summary>Takes newly read preferences, and signals them when they differ.</summary>
     /// <param name="preferences">The preferences.</param>
     public void Update(SystemPreferences preferences)
     {
@@ -61,21 +69,30 @@ public sealed class SystemNotices : ISystemMonitor
             _preferences = preferences;
         }
 
-        _notices.OnNext(new(SystemNoticeKind.PreferencesChanged, preferences, null));
+        Raise(_preferencesChanged, preferences);
     }
 
-    /// <summary>Sends a notice.</summary>
-    /// <param name="kind">What happened.</param>
+    /// <summary>Signals that the computer is about to sleep.</summary>
+    /// <param name="answered">Called when the app answers, or <see langword="null"/>.</param>
+    /// <returns>The notice.</returns>
+    public SystemNotice Suspend(Action<SystemNotice>? answered)
+    {
+        var notice = new SystemNotice(answered);
+        Raise(_suspending, notice);
+        return notice;
+    }
+
+    /// <summary>Signals that the computer woke.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Resume() => Raise(_resumed, RxVoid.Default);
+
+    /// <summary>Signals that the system wants the app to end.</summary>
     /// <param name="answered">Called when the app answers, or <see langword="null"/>.</param>
     /// <returns>The notice, whose <see cref="SystemNotice.Cancel"/> holds the answer of subscribers that ran during the call.</returns>
-    public SystemNotice Raise(SystemNoticeKind kind, Action<SystemNotice>? answered)
+    public SystemNotice EndSession(Action<SystemNotice>? answered)
     {
-        var notice = new SystemNotice(kind, Preferences, answered);
-        if (!Volatile.Read(ref _disposed))
-        {
-            _notices.OnNext(notice);
-        }
-
+        var notice = new SystemNotice(answered);
+        Raise(_sessionEnding, notice);
         return notice;
     }
 
@@ -92,7 +109,20 @@ public sealed class SystemNotices : ISystemMonitor
             _disposed = true;
         }
 
-        _notices.OnCompleted();
-        _notices.Dispose();
+        CompleteObservables();
+    }
+
+    /// <summary>Raises a signal, unless the monitor is closed.</summary>
+    /// <typeparam name="T">The type of value it gives.</typeparam>
+    /// <param name="signal">The signal.</param>
+    /// <param name="value">The value.</param>
+    private void Raise<T>(Signal<T> signal, T value)
+    {
+        if (Volatile.Read(ref _disposed))
+        {
+            return;
+        }
+
+        signal.OnNext(value);
     }
 }

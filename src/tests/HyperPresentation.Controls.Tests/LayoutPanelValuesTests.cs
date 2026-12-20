@@ -85,12 +85,12 @@ public sealed class LayoutPanelValuesTests
         using var model = new ElementValuesModel();
         using var bindings = view.Bind(model);
         var editor = view.ColorEditor;
-        var property = view.PropertyGrid.Properties[0];
 
         await Assert.That(SetValues.Line(editor.Color, editor.ShowAlpha, editor.Model, editor.Area)).IsEqualTo($"{0x80102030U} True Rgb Wheel");
         await Assert.That(view.KeyBindingEditor.Registry).IsSameReferenceAs(model.Registry);
-        await Assert.That(SetValues.Line(property.Category, property.Name, property.Kind, property.Value, property.Choices, property.IsReadOnly))
-            .IsEqualTo("General Name Choice a [a,b] True");
+        await Assert.That(view.PropertyGrid.Target).IsSameReferenceAs(model.Settings);
+        await Assert.That(view.PropertyGrid.Editors).IsSameReferenceAs(model.Editors);
+        await Assert.That(view.PropertyGrid.Properties.Select(static property => property.Name)).Contains(nameof(LayoutSettings.Volume));
     }
 
     /// <summary>Verifies the properties of the media bar and media player.</summary>
@@ -109,7 +109,7 @@ public sealed class LayoutPanelValuesTests
         await Assert.That(SetValues.Line(player.Source, player.AutoPlay, player.Loop, player.Volume, player.Muted, player.Acceleration)).IsEqualTo("missing.mp4 True True 0.5 True Cpu");
         await Assert.That(SetValues.Line(player.Description, player.PlayingText, player.PausedText, player.BufferingText, player.EndedText)).IsEqualTo("a b c d e");
         await Assert.That(player.Time).IsSameReferenceAs(model.Time);
-        await Assert.That(player.Marshal).IsSameReferenceAs(model.Marshal);
+        await Assert.That(player.Sequencer).IsSameReferenceAs(model.Sequencer);
     }
 
     /// <summary>Verifies the properties of the block list.</summary>

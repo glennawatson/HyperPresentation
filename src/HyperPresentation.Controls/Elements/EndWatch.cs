@@ -4,22 +4,18 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Says once, for each length of an element's content, that the person is near its end. The element that has it ends it.</summary>
 [DebuggerDisplay("EndWatch: told at {ToldAt}")]
-public sealed class EndWatch : IDisposable
+public sealed partial class EndWatch : IDisposable
 {
     /// <summary>The length that stands for not having told.</summary>
     private const double Untold = -1;
 
-    /// <summary>Signals how many items there are each time the end is near, made when something first listens.</summary>
-    private Signal<int>? _neared;
-
-    /// <summary>Gets a signal of how many items there are, each time the person nears the end of them.</summary>
-    public IObservable<int> Neared => _neared ??= new();
+    /// <summary>Gets how many items there are, each time the person nears the end of them.</summary>
+    public partial IObservable<int> Neared { get; }
 
     /// <summary>Gets the content's length when it was last told, or -1 when the end is not near.</summary>
     internal double ToldAt { get; private set; } = Untold;
@@ -28,11 +24,8 @@ public sealed class EndWatch : IDisposable
     internal int Items { get; private set; }
 
     /// <inheritdoc/>
-    public void Dispose()
-    {
-        _neared?.OnCompleted();
-        _neared?.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => CompleteObservables();
 
     /// <summary>Forgets what was told, as the content is now another.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -47,7 +40,7 @@ public sealed class EndWatch : IDisposable
     internal bool IsDue(double left, double ahead, double length, int items)
     {
         // Nothing is told before something listens, so a listener that comes late still hears of an end that is near already.
-        if (_neared is null || left > ahead)
+        if (!_neared.HasObservers || left > ahead)
         {
             ToldAt = Untold;
             return false;
@@ -65,5 +58,5 @@ public sealed class EndWatch : IDisposable
 
     /// <summary>Tells that the end is near.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void Tell() => _neared?.OnNext(Items);
+    internal void Tell() => _neared.OnNext(Items);
 }

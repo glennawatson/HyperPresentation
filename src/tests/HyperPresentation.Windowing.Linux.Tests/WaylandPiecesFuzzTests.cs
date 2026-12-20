@@ -215,7 +215,7 @@ public sealed class WaylandPiecesFuzzTests
             static input =>
             {
                 var scalar = EvdevInput.ToScalar(input.Value, input.Shift);
-                var scroll = EvdevInput.ToScroll(input.Amount);
+                var scroll = EvdevInput.ToNotches(input.Amount);
                 return Enum.IsDefined(EvdevInput.ToKey(input.Value)) && Enum.IsDefined(EvdevInput.ToButton(input.Value))
                     && (scalar == 0 || scalar is >= ' ' and < 0x7F) && (double.IsNaN(input.Amount) || scroll * input.Amount <= 0);
             },
@@ -371,10 +371,11 @@ public sealed class WaylandPiecesFuzzTests
             static run =>
             {
                 using var raw = new WaylandRawPeer();
-                var typed = new List<WindowEvent>();
-                using var keys = new Signal<WindowEvent>();
-                using var recording = keys.SubscribeSafe(typed.Add);
-                using var input = new WaylandTextInput(raw.Connection, keys);
+                var deletions = 0;
+                using var typed = new Signal<TypedCharacter>();
+                using var deleted = new Signal<SurroundingDeletion>();
+                using var recording = deleted.SubscribeSafe(_ => deletions++);
+                using var input = new WaylandTextInput(raw.Connection, typed, deleted);
                 var compositions = new List<string>();
                 using var watching = input.Compositions.SubscribeSafe(composition => compositions.Add(composition.Text));
                 var writer = new WaylandMessageWriter();
@@ -410,7 +411,7 @@ public sealed class WaylandPiecesFuzzTests
                     showing = text.Length != 0;
                 }
 
-                return typed.TrueForAll(static found => found.Kind == WindowEventKind.TextInput) && input.CommitCount <= (uint)run.Length;
+                return deletions == 0 && input.CommitCount <= (uint)run.Length;
             },
             iter: FuzzCounts.CostlyIterations,
             threads: 1);

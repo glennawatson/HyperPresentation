@@ -220,7 +220,7 @@ public sealed class SheetReadingsTests
         fixture.View.Reader = reader;
         var context = new WindowSynchronizationContext(window);
         using var tree = ElementAccessibility.Attach(fixture.Host);
-        tree.Context = context;
+        tree.Sequencer = context.Sequencer;
         fixture.Paint();
         var id = tree.IdOf(fixture.View);
         AccessibleNode? asked = null;

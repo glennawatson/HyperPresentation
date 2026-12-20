@@ -5,7 +5,6 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Text;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -100,40 +99,30 @@ internal sealed class ElementDriver : IDisposable
         ElementPainter.Paint(pass, Host);
     }
 
-    /// <summary>Sends an event to the host.</summary>
-    /// <param name="kind">The kind.</param>
-    /// <param name="x">The x.</param>
-    /// <param name="y">The y.</param>
-    /// <param name="code">The code.</param>
-    /// <param name="held">The modifiers.</param>
-    /// <returns>Whether the tree used it.</returns>
-    internal bool Send(WindowEventKind kind, int x, int y, uint code, KeyModifiers held) =>
-        ElementInput.Handle(Host, new(kind, x, y, code, (uint)held));
-
     /// <summary>Presses the left button at a point.</summary>
     /// <param name="x">The x.</param>
     /// <param name="y">The y.</param>
     /// <returns>Whether the tree used it.</returns>
-    internal bool Down(double x, double y) => Send(WindowEventKind.PointerDown, (int)x, (int)y, (uint)PointerButtons.Left, KeyModifiers.None);
+    internal bool Down(double x, double y) => Down(x, y, KeyModifiers.None);
 
     /// <summary>Presses the left button at a point with modifiers held.</summary>
     /// <param name="x">The x.</param>
     /// <param name="y">The y.</param>
     /// <param name="held">The modifiers.</param>
     /// <returns>Whether the tree used it.</returns>
-    internal bool Down(double x, double y, KeyModifiers held) => Send(WindowEventKind.PointerDown, (int)x, (int)y, (uint)PointerButtons.Left, held);
+    internal bool Down(double x, double y, KeyModifiers held) => ElementInput.PointerDown(Host, new((int)x, (int)y, PointerButtons.Left, held));
 
     /// <summary>Releases the left button at a point.</summary>
     /// <param name="x">The x.</param>
     /// <param name="y">The y.</param>
     /// <returns>Whether the tree used it.</returns>
-    internal bool Up(double x, double y) => Send(WindowEventKind.PointerUp, (int)x, (int)y, (uint)PointerButtons.Left, KeyModifiers.None);
+    internal bool Up(double x, double y) => ElementInput.PointerUp(Host, new((int)x, (int)y, PointerButtons.Left, KeyModifiers.None));
 
     /// <summary>Moves the pointer to a point.</summary>
     /// <param name="x">The x.</param>
     /// <param name="y">The y.</param>
     /// <returns>Whether anything changed.</returns>
-    internal bool Move(double x, double y) => Send(WindowEventKind.PointerMoved, (int)x, (int)y, 0, KeyModifiers.None);
+    internal bool Move(double x, double y) => ElementInput.PointerMoved(Host, new((int)x, (int)y, PointerButtons.None, KeyModifiers.None));
 
     /// <summary>Clicks at a point.</summary>
     /// <param name="x">The x.</param>
@@ -160,7 +149,7 @@ internal sealed class ElementDriver : IDisposable
 
     /// <summary>Takes the pointer out of the window.</summary>
     /// <returns>Whether a control was under it.</returns>
-    internal bool Leave() => Send(WindowEventKind.PointerLeft, 0, 0, 0, KeyModifiers.None);
+    internal bool Leave() => ElementInput.PointerLeft(Host);
 
     /// <summary>Presses a key.</summary>
     /// <param name="key">The key.</param>
@@ -171,26 +160,26 @@ internal sealed class ElementDriver : IDisposable
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers.</param>
     /// <returns>Whether the tree used it.</returns>
-    internal bool Key(Key key, KeyModifiers held) => Send(WindowEventKind.KeyDown, 0, 0, (uint)key, held);
+    internal bool Key(Key key, KeyModifiers held) => ElementInput.KeyDown(Host, new(key, held));
 
     /// <summary>Types text a character at a time.</summary>
     /// <param name="text">The text.</param>
     internal void Type(string text)
     {
-        foreach (var character in text)
+        foreach (var character in text.EnumerateRunes())
         {
-            _ = Send(WindowEventKind.TextInput, 0, 0, character, KeyModifiers.None);
+            _ = ElementInput.TextInput(Host, new(character, KeyModifiers.None));
         }
     }
 
     /// <summary>Turns the wheel over the window.</summary>
     /// <param name="notches">The notches, positive to scroll up.</param>
     /// <returns>Whether the tree used it.</returns>
-    internal bool Wheel(int notches) => Send(WindowEventKind.Scrolled, 0, notches * WindowEvent.ScrollNotch, 0, KeyModifiers.None);
+    internal bool Wheel(int notches) => Wheel(notches, KeyModifiers.None);
 
     /// <summary>Turns the wheel with modifiers held.</summary>
     /// <param name="notches">The notches, positive to scroll up.</param>
     /// <param name="held">The modifiers.</param>
     /// <returns>Whether the tree used it.</returns>
-    internal bool Wheel(int notches, KeyModifiers held) => Send(WindowEventKind.Scrolled, 0, notches * WindowEvent.ScrollNotch, 0, held);
+    internal bool Wheel(int notches, KeyModifiers held) => ElementInput.Scrolled(Host, new(0, notches, held));
 }

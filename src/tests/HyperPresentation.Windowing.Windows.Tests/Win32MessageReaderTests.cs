@@ -10,14 +10,14 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Windowing.Tests;
 
 /// <summary>
-/// Checks how a Win32 window message becomes a window event. The reader is plain managed code, so these run on every system; the class
+/// Checks what is read from a Win32 window message. The reader is plain managed code, so these run on every system; the class
 /// carries the Windows annotation only because the assembly it tests does.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class Win32MessageReaderTests
 {
-    /// <summary>The modifiers passed through to the events that carry them.</summary>
-    private const uint Held = (uint)KeyModifiers.Shift;
+    /// <summary>The modifiers passed through to the input that carries them.</summary>
+    private const KeyModifiers Held = KeyModifiers.Shift;
 
     /// <summary>The WM_KEYDOWN message.</summary>
     private const uint KeyDown = 0x0100;
@@ -64,7 +64,7 @@ public sealed class Win32MessageReaderTests
     /// <summary>The WM_MOUSELEAVE message.</summary>
     private const uint MouseLeave = 0x02A3;
 
-    /// <summary>A message no window event comes from.</summary>
+    /// <summary>A message that is no button.</summary>
     private const uint Unknown = 0x7777;
 
     /// <summary>The virtual key of the left arrow.</summary>
@@ -115,92 +115,63 @@ public sealed class Win32MessageReaderTests
     /// <summary>Half of a surrogate pair, which is not a whole character.</summary>
     private const nuint HighSurrogate = 0xD83D;
 
-    /// <summary>Verifies that the close, paint and size messages become their events and a minimise is ignored.</summary>
+    /// <summary>Verifies that a size message carries the new size, and a minimise is not a size.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task WindowMessages_BecomeWindowEvents()
+    public async Task SizeMessages_CarryTheSizeUnlessMinimised()
     {
-        await Assert.That(Win32MessageReader.Read(Win32MessageReader.Close, 0, 0, Held)).IsEqualTo(Expect(WindowEventKind.CloseRequested, 0, 0, 0, 0));
-        await Assert.That(Win32MessageReader.Read(Win32MessageReader.Paint, 0, 0, Held)).IsEqualTo(Expect(WindowEventKind.Exposed, 0, 0, 0, 0));
-        await Assert.That(Win32MessageReader.Read(Win32MessageReader.Size, 0, Position, Held)).IsEqualTo(Expect(WindowEventKind.Resized, PositionX, PositionY, 0, 0));
-        await Assert.That(Win32MessageReader.Read(Win32MessageReader.Size, Minimized, Position, Held).Kind).IsEqualTo(WindowEventKind.None);
+        await Assert.That(Win32MessageReader.HasSize(0)).IsTrue();
+        await Assert.That(Win32MessageReader.HasSize(Minimized)).IsFalse();
+        await Assert.That(Win32MessageReader.ReadSize(Position)).IsEqualTo(new(PositionX, PositionY));
     }
 
-    /// <summary>Verifies that key presses and releases, normal and system, carry the key and the held modifiers.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task KeyMessages_CarryTheKeyAndModifiers()
-    {
-        var down = Expect(WindowEventKind.KeyDown, 0, 0, (uint)Key.Left, Held);
-        var up = Expect(WindowEventKind.KeyUp, 0, 0, (uint)Key.Left, Held);
-
-        await Assert.That(Win32MessageReader.Read(KeyDown, LeftArrow, 0, Held)).IsEqualTo(down);
-        await Assert.That(Win32MessageReader.Read(SysKeyDown, LeftArrow, 0, Held)).IsEqualTo(down);
-        await Assert.That(Win32MessageReader.Read(KeyUp, LeftArrow, 0, Held)).IsEqualTo(up);
-        await Assert.That(Win32MessageReader.Read(SysKeyUp, LeftArrow, 0, Held)).IsEqualTo(up);
-    }
-
-    /// <summary>Verifies that whole printing characters become typed text and control codes and surrogate halves do not.</summary>
+    /// <summary>Verifies that whole printing characters are typed text and control codes and surrogate halves are not.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task CharacterMessages_BecomeTypedText()
     {
-        await Assert.That(Win32MessageReader.Read(Character, Letter, 0, Held)).IsEqualTo(Expect(WindowEventKind.TextInput, 0, 0, Letter, Held));
-        await Assert.That(Win32MessageReader.Read(Character, Backspace, 0, Held).Kind).IsEqualTo(WindowEventKind.None);
-        await Assert.That(Win32MessageReader.Read(Character, HighSurrogate, 0, Held).Kind).IsEqualTo(WindowEventKind.None);
+        var isText = Win32MessageReader.TryReadText(Letter, Held, out var typed);
+
+        await Assert.That(isText).IsTrue();
+        await Assert.That(typed).IsEqualTo(new(new(Letter), Held));
+        await Assert.That(Win32MessageReader.TryReadText(Backspace, Held, out _)).IsFalse();
+        await Assert.That(Win32MessageReader.TryReadText(HighSurrogate, Held, out _)).IsFalse();
     }
 
-    /// <summary>Verifies that a mouse move carries its signed position and the held buttons, and that leaving the window is reported.</summary>
+    /// <summary>Verifies that a mouse move carries its signed position and the held buttons.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task MouseMoves_CarryPositionAndButtons()
-    {
-        var moved = Expect(WindowEventKind.PointerMoved, NegativeX, NegativeY, (uint)(PointerButtons.Left | PointerButtons.Right), Held);
+    public async Task MouseMoves_CarryPositionAndButtons() =>
+        await Assert.That(Win32MessageReader.ReadMove(LeftAndRightHeld, NegativePosition, Held))
+            .IsEqualTo(new(NegativeX, NegativeY, PointerButtons.Left | PointerButtons.Right, Held));
 
-        await Assert.That(Win32MessageReader.Read(MouseMove, LeftAndRightHeld, NegativePosition, Held)).IsEqualTo(moved);
-        await Assert.That(Win32MessageReader.Read(MouseLeave, 0, 0, Held)).IsEqualTo(Expect(WindowEventKind.PointerLeft, 0, 0, 0, 0));
-    }
-
-    /// <summary>Verifies that each button press and release carries the button and where it happened.</summary>
+    /// <summary>Verifies that each button message is a press or a release of its own button, and carries where it happened.</summary>
+    /// <param name="message">The message.</param>
+    /// <param name="pressed">The button it presses.</param>
+    /// <param name="released">The button it releases.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task ButtonMessages_CarryTheButton()
+    [Arguments(LeftDown, PointerButtons.Left, PointerButtons.None)]
+    [Arguments(LeftUp, PointerButtons.None, PointerButtons.Left)]
+    [Arguments(RightDown, PointerButtons.Right, PointerButtons.None)]
+    [Arguments(RightUp, PointerButtons.None, PointerButtons.Right)]
+    [Arguments(MiddleDown, PointerButtons.Middle, PointerButtons.None)]
+    [Arguments(MiddleUp, PointerButtons.None, PointerButtons.Middle)]
+    [Arguments(Unknown, PointerButtons.None, PointerButtons.None)]
+    public async Task ButtonMessages_CarryTheButton(uint message, PointerButtons pressed, PointerButtons released)
     {
-        await Assert.That(Win32MessageReader.Read(LeftDown, 0, Position, Held)).IsEqualTo(Button(WindowEventKind.PointerDown, PointerButtons.Left));
-        await Assert.That(Win32MessageReader.Read(LeftUp, 0, Position, Held)).IsEqualTo(Button(WindowEventKind.PointerUp, PointerButtons.Left));
-        await Assert.That(Win32MessageReader.Read(RightDown, 0, Position, Held)).IsEqualTo(Button(WindowEventKind.PointerDown, PointerButtons.Right));
-        await Assert.That(Win32MessageReader.Read(RightUp, 0, Position, Held)).IsEqualTo(Button(WindowEventKind.PointerUp, PointerButtons.Right));
-        await Assert.That(Win32MessageReader.Read(MiddleDown, 0, Position, Held)).IsEqualTo(Button(WindowEventKind.PointerDown, PointerButtons.Middle));
-        await Assert.That(Win32MessageReader.Read(MiddleUp, 0, Position, Held)).IsEqualTo(Button(WindowEventKind.PointerUp, PointerButtons.Middle));
+        await Assert.That(Win32MessageReader.Pressed(message)).IsEqualTo(pressed);
+        await Assert.That(Win32MessageReader.Released(message)).IsEqualTo(released);
+        await Assert.That(Win32MessageReader.ReadPointer(Position, pressed | released, Held)).IsEqualTo(new(PositionX, PositionY, pressed | released, Held));
     }
 
     /// <summary>Verifies that the wheels scroll by their signed notch, and the sideways wheel scrolls the opposite way.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task WheelMessages_CarryTheSignedDelta()
+    public async Task WheelMessages_CarryTheSignedNotches()
     {
-        await Assert.That(Win32MessageReader.Read(MouseWheel, NotchUp, 0, Held)).IsEqualTo(Expect(WindowEventKind.Scrolled, 0, Notch, 0, Held));
-        await Assert.That(Win32MessageReader.Read(MouseWheel, NotchDown, 0, Held)).IsEqualTo(Expect(WindowEventKind.Scrolled, 0, -Notch, 0, Held));
-        await Assert.That(Win32MessageReader.Read(MouseHorizontalWheel, NotchUp, 0, Held)).IsEqualTo(Expect(WindowEventKind.Scrolled, -Notch, 0, 0, Held));
+        await Assert.That(Win32MessageReader.ReadWheel(MouseWheel, NotchUp, Held)).IsEqualTo(new(0, 1, Held));
+        await Assert.That(Win32MessageReader.ReadWheel(MouseWheel, NotchDown, Held)).IsEqualTo(new(0, -1, Held));
+        await Assert.That(Win32MessageReader.ReadWheel(MouseHorizontalWheel, NotchUp, Held)).IsEqualTo(new(-1, 0, Held));
     }
-
-    /// <summary>Verifies that a message the reader does not know gives no event.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task UnknownMessage_GivesNoEvent() => await Assert.That(Win32MessageReader.Read(Unknown, 0, 0, Held).Kind).IsEqualTo(WindowEventKind.None);
-
-    /// <summary>Makes the event a message is expected to give.</summary>
-    /// <param name="kind">The kind.</param>
-    /// <param name="x">The first number.</param>
-    /// <param name="y">The second number.</param>
-    /// <param name="code">The key, button or character.</param>
-    /// <param name="modifiers">The held modifiers.</param>
-    /// <returns>The event.</returns>
-    private static WindowEvent Expect(WindowEventKind kind, int x, int y, uint code, uint modifiers) => new(kind, x, y, code, modifiers);
-
-    /// <summary>Makes the event a button message at the packed position is expected to give.</summary>
-    /// <param name="kind">The kind.</param>
-    /// <param name="button">The button.</param>
-    /// <returns>The event.</returns>
-    private static WindowEvent Button(WindowEventKind kind, PointerButtons button) => Expect(kind, PositionX, PositionY, (uint)button, Held);
 }

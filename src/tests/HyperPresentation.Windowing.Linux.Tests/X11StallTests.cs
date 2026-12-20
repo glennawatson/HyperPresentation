@@ -9,7 +9,6 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Linux.X11;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
-using HyperPresentation.Windowing.Windows;
 using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
 
@@ -84,7 +83,7 @@ public sealed class X11StallTests
         using var proxy = await Proxy();
         var closes = 0;
         using (var window = Open(proxy.DisplayName))
-        using (window.Events.SubscribeSafe(found => closes += found.Kind == WindowEventKind.CloseRequested ? 1 : 0, static _ => { }))
+        using (window.CloseRequested.SubscribeSafe(_ => closes++, static _ => { }))
         {
             window.Show();
             window.PumpEvents(PumpMilliseconds);
@@ -233,7 +232,7 @@ public sealed class X11StallTests
         using var proxy = await Proxy();
         using var window = Open(proxy.DisplayName);
         var closes = 0;
-        using var following = window.Events.SubscribeSafe(found => closes += found.Kind == WindowEventKind.CloseRequested ? 1 : 0, static _ => { });
+        using var following = window.CloseRequested.SubscribeSafe(_ => closes++, static _ => { });
         proxy.Slow(SlowMilliseconds);
 
         var started = Stopwatch.GetTimestamp();
@@ -263,13 +262,8 @@ public sealed class X11StallTests
         var keys = 0;
         var started = Stopwatch.GetTimestamp();
         using (var window = Open(proxy.DisplayName))
-        using (window.Events.SubscribeSafe(
-            found =>
-            {
-                closes += found.Kind == WindowEventKind.CloseRequested ? 1 : 0;
-                keys += found.Kind == WindowEventKind.KeyDown ? 1 : 0;
-            },
-            static _ => { }))
+        using (window.CloseRequested.SubscribeSafe(_ => closes++, static _ => { }))
+        using (window.KeyDown.SubscribeSafe(_ => keys++, static _ => { }))
         {
             window.Show();
             window.SetTextInputArea(default);
@@ -312,7 +306,7 @@ public sealed class X11StallTests
         proxy.Stall();
         using var window = await opening.WaitAsync(TimeSpan.FromSeconds(LongestSeconds));
         var closes = 0;
-        using var following = window.Events.SubscribeSafe(found => closes += found.Kind == WindowEventKind.CloseRequested ? 1 : 0, static _ => { });
+        using var following = window.CloseRequested.SubscribeSafe(_ => closes++, static _ => { });
         proxy.Restart(0);
         var waiting = Stopwatch.GetTimestamp();
         while (closes == 0 && Stopwatch.GetElapsedTime(waiting).TotalSeconds < LongestSeconds)

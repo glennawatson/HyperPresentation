@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Platform.Linux.Wayland;
 
@@ -12,8 +13,12 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// Turns the first finger on a touchscreen into the pointer with its main button, as X11 does. Wayland sends touch apart from the pointer,
 /// so a window that does not take it cannot be used by touch.
 /// </summary>
+/// <param name="moved">Told where the finger moves.</param>
+/// <param name="pressed">Told when the finger touches.</param>
+/// <param name="released">Told when the finger lifts.</param>
+/// <param name="left">Told that nothing points at the window once the finger has lifted.</param>
 [DebuggerDisplay("WaylandTouch: finger {_finger}")]
-internal sealed class WaylandTouch
+internal sealed class WaylandTouch(IObserver<PointerInput> moved, IObserver<PointerInput> pressed, IObserver<PointerInput> released, IObserver<RxVoid> left)
 {
     /// <summary>The wl_touch.down event.</summary>
     private const int Down = 0;
@@ -40,21 +45,20 @@ internal sealed class WaylandTouch
     /// <param name="opcode">The event.</param>
     /// <param name="reader">The event arguments.</param>
     /// <param name="scale">Device pixels for each of the compositor's units.</param>
-    /// <param name="modifiers">The modifier keys held.</param>
-    /// <param name="events">Receives the pointer events.</param>
+    /// <param name="held">The modifier keys held.</param>
     /// <returns>The serial of a finger going down, which lets the window start a move or a drag; otherwise 0.</returns>
-    internal uint Handle(int opcode, ref WaylandMessageReader reader, double scale, uint modifiers, IObserver<WindowEvent> events)
+    internal uint Handle(int opcode, ref WaylandMessageReader reader, double scale, KeyModifiers held)
     {
         switch (opcode)
         {
             case Down:
                 {
-                    return Press(ref reader, scale, modifiers, events);
+                    return Press(ref reader, scale, held);
                 }
 
             case Motion:
                 {
-                    Move(ref reader, scale, modifiers, events);
+                    Move(ref reader, scale, held);
                     break;
                 }
 
@@ -62,13 +66,13 @@ internal sealed class WaylandTouch
                 {
                     _ = reader.ReadUInt();
                     _ = reader.ReadUInt();
-                    Lift(reader.ReadInt(), modifiers, events);
+                    Lift(reader.ReadInt(), held);
                     break;
                 }
 
             case Cancel:
                 {
-                    Lift(_finger ?? 0, modifiers, events);
+                    Lift(_finger ?? 0, held);
                     break;
                 }
         }
@@ -79,10 +83,9 @@ internal sealed class WaylandTouch
     /// <summary>Starts following a finger when none is followed.</summary>
     /// <param name="reader">The event arguments.</param>
     /// <param name="scale">The scale.</param>
-    /// <param name="modifiers">The modifiers.</param>
-    /// <param name="events">Receives the pointer events.</param>
+    /// <param name="held">The modifiers.</param>
     /// <returns>The serial, or 0 for a second finger.</returns>
-    private uint Press(ref WaylandMessageReader reader, double scale, uint modifiers, IObserver<WindowEvent> events)
+    private uint Press(ref WaylandMessageReader reader, double scale, KeyModifiers held)
     {
         var serial = reader.ReadUInt();
         _ = reader.ReadUInt();
@@ -96,17 +99,16 @@ internal sealed class WaylandTouch
         _finger = finger;
         _x = (int)Math.Round(reader.ReadFixed() * scale);
         _y = (int)Math.Round(reader.ReadFixed() * scale);
-        events.OnNext(new(WindowEventKind.PointerMoved, _x, _y, 0, modifiers));
-        events.OnNext(new(WindowEventKind.PointerDown, _x, _y, (uint)PointerButtons.Left, modifiers));
+        moved.OnNext(new(_x, _y, PointerButtons.None, held));
+        pressed.OnNext(new(_x, _y, PointerButtons.Left, held));
         return serial;
     }
 
     /// <summary>Moves the pointer with the followed finger.</summary>
     /// <param name="reader">The event arguments.</param>
     /// <param name="scale">The scale.</param>
-    /// <param name="modifiers">The modifiers.</param>
-    /// <param name="events">Receives the pointer events.</param>
-    private void Move(ref WaylandMessageReader reader, double scale, uint modifiers, IObserver<WindowEvent> events)
+    /// <param name="held">The modifiers.</param>
+    private void Move(ref WaylandMessageReader reader, double scale, KeyModifiers held)
     {
         _ = reader.ReadUInt();
         if (reader.ReadInt() != _finger)
@@ -116,14 +118,13 @@ internal sealed class WaylandTouch
 
         _x = (int)Math.Round(reader.ReadFixed() * scale);
         _y = (int)Math.Round(reader.ReadFixed() * scale);
-        events.OnNext(new(WindowEventKind.PointerMoved, _x, _y, (uint)PointerButtons.Left, modifiers));
+        moved.OnNext(new(_x, _y, PointerButtons.Left, held));
     }
 
     /// <summary>Lets the button go when the followed finger leaves the screen.</summary>
     /// <param name="finger">The finger that left.</param>
-    /// <param name="modifiers">The modifiers.</param>
-    /// <param name="events">Receives the pointer events.</param>
-    private void Lift(int finger, uint modifiers, IObserver<WindowEvent> events)
+    /// <param name="held">The modifiers.</param>
+    private void Lift(int finger, KeyModifiers held)
     {
         if (finger != _finger)
         {
@@ -131,7 +132,7 @@ internal sealed class WaylandTouch
         }
 
         _finger = null;
-        events.OnNext(new(WindowEventKind.PointerUp, _x, _y, (uint)PointerButtons.Left, modifiers));
-        events.OnNext(new(WindowEventKind.PointerLeft, 0, 0, 0, 0));
+        released.OnNext(new(_x, _y, PointerButtons.Left, held));
+        left.OnNext(default);
     }
 }

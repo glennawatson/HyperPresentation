@@ -16,28 +16,28 @@ public static class ElementKeyBindings
 {
     /// <summary>Routes a key going down.</summary>
     /// <param name="host">The host.</param>
-    /// <param name="windowEvent">The key event.</param>
+    /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when a control or a host action used the key.</returns>
-    public static bool Handle(ElementHost host, in WindowEvent windowEvent)
+    public static bool KeyDown(ElementHost host, in KeyInput key)
     {
         ArgumentNullException.ThrowIfNull(host);
 
         // A field that records the next chord must see the keys as they were pressed, even ones that are bound, so any chord can be chosen.
         if (host.Focused is ShortcutField { IsEnabled: true })
         {
-            return ElementInput.Route(host, in windowEvent);
+            return ElementInput.Route(host, in key);
         }
 
         var snapshot = host.KeyBindings.Snapshot;
-        var pressed = new KeyChord(windowEvent.Key, windowEvent.Held);
+        var pressed = new KeyChord(key.Key, key.Held);
         var turned = snapshot.Translate(pressed);
         if (turned == pressed)
         {
-            return ElementInput.Route(host, in windowEvent) || Invoke(host, snapshot, pressed);
+            return ElementInput.Route(host, in key) || Invoke(host, snapshot, pressed);
         }
 
         // An empty chord means the key was a control command's until it was rebound, so no control gets it.
-        var used = !turned.IsEmpty && ElementInput.Route(host, windowEvent with { Code = (uint)turned.Key, Modifiers = (uint)turned.Modifiers });
+        var used = !turned.IsEmpty && ElementInput.Route(host, new(turned.Key, turned.Modifiers));
         return used || Invoke(host, snapshot, pressed);
     }
 

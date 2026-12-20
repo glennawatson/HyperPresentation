@@ -52,11 +52,12 @@ public sealed class Direct3DRecreationTests
         await Assert.That(made).IsEqualTo(Direct3D11Devices);
     }
 
-    /// <summary>Verifies that a Direct3D 12 device can be made many times over, one at a time.</summary>
+    /// <summary>Verifies that a Direct3D 12 device can be made many times over while another is open, as windows come and go beside the main one.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task ManyDirect3D12DevicesInTurn_AllWork()
     {
+        using var main = new Direct3D12Device(0);
         var made = 0;
         for (var i = 0; i < Direct3D12Devices; i++)
         {

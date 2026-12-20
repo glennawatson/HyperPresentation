@@ -69,6 +69,7 @@ public sealed partial class ImageView : IGenerated
             ReleaseVideo();
             ShowFrame();
             Invalidate(true);
+            ElementState.RaisePropertyChanged(this, nameof(Frames));
         }
     }
 
@@ -85,6 +86,7 @@ public sealed partial class ImageView : IGenerated
 
             field = value;
             ShowFrame();
+            ElementState.RaisePropertyChanged(this, nameof(FrameVersion));
         }
     }
 

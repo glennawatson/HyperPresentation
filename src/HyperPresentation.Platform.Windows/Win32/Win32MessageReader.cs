@@ -3,12 +3,14 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.Versioning;
+using System.Text;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Platform.Windows.Win32;
 
-/// <summary>Turns a Win32 window message into a <see cref="WindowEvent"/>.</summary>
+/// <summary>Reads the parameters of Win32 window messages as typed input.</summary>
 [SupportedOSPlatform("windows")]
 public static class Win32MessageReader
 {
@@ -25,22 +27,31 @@ public static class Win32MessageReader
     internal const uint Paint = 0x000F;
 
     /// <summary>The WM_KEYDOWN message.</summary>
-    private const uint KeyDown = 0x0100;
+    internal const uint KeyDown = 0x0100;
 
     /// <summary>The WM_KEYUP message.</summary>
-    private const uint KeyUp = 0x0101;
+    internal const uint KeyUp = 0x0101;
 
     /// <summary>The WM_SYSKEYDOWN message, sent for keys pressed with Alt.</summary>
-    private const uint SysKeyDown = 0x0104;
+    internal const uint SysKeyDown = 0x0104;
 
     /// <summary>The WM_SYSKEYUP message.</summary>
-    private const uint SysKeyUp = 0x0105;
+    internal const uint SysKeyUp = 0x0105;
 
     /// <summary>The WM_MOUSEMOVE message.</summary>
-    private const uint MouseMove = 0x0200;
+    internal const uint MouseMove = 0x0200;
 
     /// <summary>The message sent once when the pointer leaves the client area.</summary>
-    private const uint MouseLeave = 0x02A3;
+    internal const uint MouseLeave = 0x02A3;
+
+    /// <summary>The WM_MOUSEWHEEL message.</summary>
+    internal const uint MouseWheel = 0x020A;
+
+    /// <summary>The WM_MOUSEHWHEEL message.</summary>
+    internal const uint MouseHorizontalWheel = 0x020E;
+
+    /// <summary>The WM_CHAR message, which carries one UTF-16 unit of typed text.</summary>
+    internal const uint Character = 0x0102;
 
     /// <summary>The WM_LBUTTONDOWN message.</summary>
     private const uint LeftDown = 0x0201;
@@ -60,26 +71,12 @@ public static class Win32MessageReader
     /// <summary>The WM_MBUTTONUP message.</summary>
     private const uint MiddleUp = 0x0208;
 
-    /// <summary>The WM_MOUSEWHEEL message.</summary>
-    private const uint MouseWheel = 0x020A;
-
-    /// <summary>The WM_MOUSEHWHEEL message.</summary>
-    private const uint MouseHorizontalWheel = 0x020E;
-
-    /// <summary>The WM_CHAR message, which carries one UTF-16 unit of typed text.</summary>
-    private const uint Character = 0x0102;
-
     /// <summary>The first character that prints. The ones below it are control codes, such as the one Control and a letter make.</summary>
     private const nuint FirstPrinting = 0x20;
 
-    /// <summary>The button reported for the left button.</summary>
-    private const uint LeftButton = (uint)PointerButtons.Left;
-
-    /// <summary>The button reported for the middle button.</summary>
-    private const uint MiddleButton = (uint)PointerButtons.Middle;
-
-    /// <summary>The button reported for the right button.</summary>
-    private const uint RightButton = (uint)PointerButtons.Right;
+    /// <summary>The amount Windows reports for one notch of the wheel.</summary>
+    /// <remarks>Source: <c>WHEEL_DELTA</c> in winuser.h.</remarks>
+    private const double NotchDelta = 120;
 
     /// <summary>The primary value of WM_SIZE when the window is minimised.</summary>
     private const nuint SizeMinimized = 1;
@@ -90,43 +87,83 @@ public static class Win32MessageReader
     /// <summary>The mask of a 16 bit half word.</summary>
     private const int HalfMask = 0xFFFF;
 
-    /// <summary>Reads one message.</summary>
-    /// <param name="message">The message number.</param>
-    /// <param name="primary">The first parameter.</param>
-    /// <param name="secondary">The second parameter.</param>
-    /// <param name="modifiers">The modifier bits at the time of the message.</param>
-    /// <returns>The event, or a default event when the app does not use the message.</returns>
-    public static WindowEvent Read(uint message, nuint primary, nint secondary, uint modifiers) => message switch
-    {
-        Close => new(WindowEventKind.CloseRequested, 0, 0, 0, 0),
-        Size when primary != SizeMinimized => new(WindowEventKind.Resized, LowWord(secondary), HighWord(secondary), 0, 0),
-        Paint => new(WindowEventKind.Exposed, 0, 0, 0, 0),
-        KeyDown or SysKeyDown => new(WindowEventKind.KeyDown, 0, 0, (uint)Win32Input.ToKey((uint)primary), modifiers),
-        KeyUp or SysKeyUp => new(WindowEventKind.KeyUp, 0, 0, (uint)Win32Input.ToKey((uint)primary), modifiers),
+    /// <summary>Gets whether a size message gives a size, as one sent for a minimised window does not.</summary>
+    /// <param name="primary">The first parameter of <c>WM_SIZE</c>.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    public static bool HasSize(nuint primary) => primary != SizeMinimized;
 
-        // Windows sends a character outside the basic plane as two halves, which no window control types yet, so only whole characters pass.
-        Character when primary >= FirstPrinting && !char.IsSurrogate((char)primary) => new(WindowEventKind.TextInput, 0, 0, (uint)primary, modifiers),
-        MouseMove => new(WindowEventKind.PointerMoved, SignedLowWord(secondary), SignedHighWord(secondary), (uint)Win32Input.ToHeldButtons(primary), modifiers),
-        MouseLeave => new(WindowEventKind.PointerLeft, 0, 0, 0, 0),
-        LeftDown => Pointer(WindowEventKind.PointerDown, secondary, LeftButton, modifiers),
-        LeftUp => Pointer(WindowEventKind.PointerUp, secondary, LeftButton, modifiers),
-        RightDown => Pointer(WindowEventKind.PointerDown, secondary, RightButton, modifiers),
-        RightUp => Pointer(WindowEventKind.PointerUp, secondary, RightButton, modifiers),
-        MiddleDown => Pointer(WindowEventKind.PointerDown, secondary, MiddleButton, modifiers),
-        MiddleUp => Pointer(WindowEventKind.PointerUp, secondary, MiddleButton, modifiers),
-        MouseWheel => new(WindowEventKind.Scrolled, 0, WheelDelta(primary), 0, modifiers),
-        MouseHorizontalWheel => new(WindowEventKind.Scrolled, SidewaysWheelDelta(primary), 0, 0, modifiers),
-        _ => default,
+    /// <summary>Reads the size of a size message, which may be one no window can have.</summary>
+    /// <param name="secondary">The second parameter of <c>WM_SIZE</c>.</param>
+    /// <returns>The size in pixels.</returns>
+    public static SurfaceSize ReadSize(nint secondary) => new(LowWord(secondary), HighWord(secondary));
+
+    /// <summary>Gets the button a message says went down.</summary>
+    /// <param name="message">The message number.</param>
+    /// <returns>The button, or <see cref="PointerButtons.None"/> for another message.</returns>
+    public static PointerButtons Pressed(uint message) => message switch
+    {
+        LeftDown => PointerButtons.Left,
+        RightDown => PointerButtons.Right,
+        MiddleDown => PointerButtons.Middle,
+        _ => PointerButtons.None,
     };
 
-    /// <summary>Builds a button event.</summary>
-    /// <param name="kind">Down or up.</param>
-    /// <param name="secondary">The position parameter.</param>
-    /// <param name="button">The button number.</param>
-    /// <param name="modifiers">The modifier bits.</param>
-    /// <returns>The event.</returns>
-    private static WindowEvent Pointer(WindowEventKind kind, nint secondary, uint button, uint modifiers) =>
-        new(kind, SignedLowWord(secondary), SignedHighWord(secondary), button, modifiers);
+    /// <summary>Gets the button a message says came up.</summary>
+    /// <param name="message">The message number.</param>
+    /// <returns>The button, or <see cref="PointerButtons.None"/> for another message.</returns>
+    public static PointerButtons Released(uint message) => message switch
+    {
+        LeftUp => PointerButtons.Left,
+        RightUp => PointerButtons.Right,
+        MiddleUp => PointerButtons.Middle,
+        _ => PointerButtons.None,
+    };
+
+    /// <summary>Reads the pointer of a button message.</summary>
+    /// <param name="secondary">The second parameter, which holds the position.</param>
+    /// <param name="button">The button that changed.</param>
+    /// <param name="held">The modifier keys held.</param>
+    /// <returns>The pointer.</returns>
+    public static PointerInput ReadPointer(nint secondary, PointerButtons button, KeyModifiers held) =>
+        new(SignedLowWord(secondary), SignedHighWord(secondary), button, held);
+
+    /// <summary>Reads the pointer of a move message.</summary>
+    /// <param name="primary">The first parameter, which holds the buttons down.</param>
+    /// <param name="secondary">The second parameter, which holds the position.</param>
+    /// <param name="held">The modifier keys held.</param>
+    /// <returns>The pointer.</returns>
+    public static PointerInput ReadMove(nuint primary, nint secondary, KeyModifiers held) =>
+        new(SignedLowWord(secondary), SignedHighWord(secondary), Win32Input.ToHeldButtons(primary), held);
+
+    /// <summary>Reads a turn of the wheel. Windows counts a tilt to the right as positive, and the app counts left as positive.</summary>
+    /// <param name="message">The wheel message.</param>
+    /// <param name="primary">The first parameter, which holds the amount.</param>
+    /// <param name="held">The modifier keys held.</param>
+    /// <returns>The scroll.</returns>
+    public static ScrollInput ReadWheel(uint message, nuint primary, KeyModifiers held)
+    {
+        var notches = WheelDelta(primary) / NotchDelta;
+        return message == MouseWheel ? new(0, notches, held) : new(-notches, 0, held);
+    }
+
+    /// <summary>Reads the character of a character message.</summary>
+    /// <param name="primary">The first parameter, which holds one UTF-16 unit.</param>
+    /// <param name="held">The modifier keys held.</param>
+    /// <param name="typed">Receives the character.</param>
+    /// <returns><see langword="true"/> for a character that prints.</returns>
+    public static bool TryReadText(nuint primary, KeyModifiers held, out TypedCharacter typed)
+    {
+        typed = default;
+
+        // Windows sends a character outside the basic plane as two halves, which no window control types yet, so only whole characters pass.
+        if (primary < FirstPrinting || !Rune.TryCreate((char)primary, out var character))
+        {
+            return false;
+        }
+
+        typed = new(character, held);
+        return true;
+    }
 
     /// <summary>Gets the low 16 bits, unsigned.</summary>
     /// <param name="value">The value.</param>
@@ -152,9 +189,4 @@ public static class Win32MessageReader
     /// <param name="primary">The first parameter.</param>
     /// <returns>The wheel amount.</returns>
     private static int WheelDelta(nuint primary) => (short)((primary >> HalfWord) & HalfMask);
-
-    /// <summary>Gets the sideways wheel amount. Windows counts a tilt to the right as positive, and the app counts left as positive.</summary>
-    /// <param name="primary">The first parameter.</param>
-    /// <returns>The wheel amount.</returns>
-    private static int SidewaysWheelDelta(nuint primary) => -WheelDelta(primary);
 }

@@ -7,7 +7,6 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -26,12 +25,6 @@ public sealed partial class CalendarView : IKeyboardElement, IAccessibleParts, I
     /// <summary>What a reader is told about a marked day.</summary>
     /// <remarks>Internal: a public constant is copied into callers, so the wording could never change.</remarks>
     internal const string MarkedDescription = "marked";
-
-    /// <summary>Signals each date the user chooses.</summary>
-    private readonly Signal<DateOnly> _dateChanged = new();
-
-    /// <summary>Signals each run of days the user finishes choosing.</summary>
-    private readonly Signal<DateSpan> _rangeChanged = new();
 
     /// <summary>The marked days, for a lookup that does not allocate.</summary>
     private readonly HashSet<DateOnly> _marked = [];
@@ -138,13 +131,17 @@ public sealed partial class CalendarView : IKeyboardElement, IAccessibleParts, I
     } = [];
 
     /// <summary>Gets the dates the user chooses.</summary>
-    public IObservable<DateOnly> SelectedDateChanged => _dateChanged;
+    public partial IObservable<DateOnly> SelectedDateChanged { get; }
 
     /// <summary>Gets each run of days the user finishes choosing, earlier day first.</summary>
-    public IObservable<DateSpan> RangeChanged => _rangeChanged;
+    public partial IObservable<DateSpan> RangeChanged { get; }
 
     /// <summary>Gets whether a run has its start and waits for its end.</summary>
-    public bool IsPending { get; internal set; }
+    public bool IsPending
+    {
+        get;
+        internal set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets the run of days chosen, or <see langword="null"/> until <see cref="IsRange"/> is on and both ends are set.</summary>
     public DateSpan? Range => IsRange && SelectedDate is { } start && RangeEnd is { } end ? DateSpan.Between(start, end) : null;
@@ -270,7 +267,7 @@ public sealed partial class CalendarView : IKeyboardElement, IAccessibleParts, I
             SelectedDate = span.Start;
             RangeEnd = span.End;
             IsPending = false;
-            _dateChanged.OnNext(date);
+            _selectedDateChanged.OnNext(date);
             _rangeChanged.OnNext(span);
             return;
         }
@@ -282,7 +279,7 @@ public sealed partial class CalendarView : IKeyboardElement, IAccessibleParts, I
             IsPending = true;
         }
 
-        _dateChanged.OnNext(date);
+        _selectedDateChanged.OnNext(date);
     }
 
     /// <summary>Moves the keyboard's day, turning the page when it leaves the month shown. A run being chosen loses its previewed end.</summary>
@@ -326,14 +323,5 @@ public sealed partial class CalendarView : IKeyboardElement, IAccessibleParts, I
         SelectedDate = start;
         RangeEnd = end;
         IsPending = false;
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _dateChanged.OnCompleted();
-        _dateChanged.Dispose();
-        _rangeChanged.OnCompleted();
-        _rangeChanged.Dispose();
     }
 }

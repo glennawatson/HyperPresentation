@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Rendering;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -221,15 +220,15 @@ public sealed class ElementStackingTests
         await Assert.That(tabs.HoveredIndex).IsEqualTo(1);
 
         host.OpenList = combo;
-        await Assert.That(driver.Send(WindowEventKind.PointerDown, docX, tabY, (uint)PointerButtons.Middle, KeyModifiers.None)).IsFalse();
+        await Assert.That(ElementInput.PointerDown(driver.Host, new(docX, tabY, PointerButtons.Middle, KeyModifiers.None))).IsFalse();
         host.OpenList = null;
-        await Assert.That(driver.Send(WindowEventKind.PointerDown, pinnedX, tabY, (uint)PointerButtons.Middle, KeyModifiers.None)).IsFalse();
-        await Assert.That(driver.Send(WindowEventKind.PointerDown, Side - 1, tabY, (uint)PointerButtons.Middle, KeyModifiers.None)).IsFalse();
-        await Assert.That(driver.Send(WindowEventKind.PointerDown, nonPageX, tabY, (uint)PointerButtons.Middle, KeyModifiers.None)).IsFalse();
-        await Assert.That(driver.Send(WindowEventKind.PointerDown, docX, Side - 1, (uint)PointerButtons.Right, KeyModifiers.None)).IsFalse();
+        await Assert.That(ElementInput.PointerDown(driver.Host, new(pinnedX, tabY, PointerButtons.Middle, KeyModifiers.None))).IsFalse();
+        await Assert.That(ElementInput.PointerDown(driver.Host, new(Side - 1, tabY, PointerButtons.Middle, KeyModifiers.None))).IsFalse();
+        await Assert.That(ElementInput.PointerDown(driver.Host, new(nonPageX, tabY, PointerButtons.Middle, KeyModifiers.None))).IsFalse();
+        await Assert.That(ElementInput.PointerDown(driver.Host, new(docX, Side - 1, PointerButtons.Right, KeyModifiers.None))).IsFalse();
 
-        await Assert.That(driver.Send(WindowEventKind.PointerDown, docX, tabY, (uint)PointerButtons.Middle, KeyModifiers.None)).IsTrue();
-        await Assert.That(driver.Send(WindowEventKind.PointerDown, pinnedX, tabY, (uint)PointerButtons.Right, KeyModifiers.None)).IsTrue();
+        await Assert.That(ElementInput.PointerDown(driver.Host, new(docX, tabY, PointerButtons.Middle, KeyModifiers.None))).IsTrue();
+        await Assert.That(ElementInput.PointerDown(driver.Host, new(pinnedX, tabY, PointerButtons.Right, KeyModifiers.None))).IsTrue();
 
         await Assert.That(closed).IsEquivalentTo([doc]);
         await Assert.That(contexts.Count).IsEqualTo(1);

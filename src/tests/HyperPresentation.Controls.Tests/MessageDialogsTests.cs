@@ -123,7 +123,7 @@ public sealed class MessageDialogsTests
 
         using var shown = MessageDialogs.Show(ui, SaveQuestion).SubscribeSafe(answers.Add);
         List<string> defaults = [.. Buttons(ui.Host.Dialog!).Where(static button => button.IsDefault).Select(static button => button.Text)];
-        window.Raise(new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Escape, 0));
+        window.KeyDown.OnNext(new(Key.Escape, KeyModifiers.None));
 
         await Assert.That(defaults).IsEquivalentTo(["Yes"]);
         await Assert.That(answers).IsEquivalentTo([MessageResult.Cancel]);
@@ -217,7 +217,7 @@ public sealed class MessageDialogsTests
     private static UiWindow Open(FakeWindow window)
     {
         var ui = UiWindow.Attach(window, new Column(), new("Messages", 0, 0));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.Exposed.OnNext(default);
         return ui;
     }
 }

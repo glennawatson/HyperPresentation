@@ -85,6 +85,26 @@ public sealed class ItemListFuzzTests
         await Assert.That(failures.Count).IsEqualTo(1);
     }
 
+    /// <summary>Verifies that a command is asked and run with what the rows are told to give it, such as nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Opening_GivesTheCommandWhatItTakes()
+    {
+        using var view = new ListView();
+        var failures = new List<Exception>();
+        using var rows = ItemLists.Bind(view, Signal.Return<IEnumerable<string?>?>([Opened]), static item => item, failures.Add);
+        var command = new RecordingCommand(Refused);
+        using (rows.FollowActivation(Signal.Return<ICommand?>(command), static _ => null, failures.Add))
+        {
+            view.Choose(0);
+            view.Activate();
+        }
+
+        await Assert.That(command.Ran.Count).IsEqualTo(1);
+        await Assert.That(command.Ran[0]).IsNull();
+        await Assert.That(failures.Count).IsEqualTo(0);
+    }
+
     /// <summary>Verifies that opening a row gives its item to the method, and that a row with no item gives nothing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

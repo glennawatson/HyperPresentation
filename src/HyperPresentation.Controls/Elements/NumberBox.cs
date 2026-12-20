@@ -6,7 +6,6 @@ using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -35,9 +34,6 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
 
     /// <summary>How a value is written with each count of digits after the decimal point, up to <see cref="MostDecimals"/>.</summary>
     private static readonly string[] Formats = ["F0", "F1", "F2", "F3", "F4", "F5", "F6"];
-
-    /// <summary>Signals each change the user makes.</summary>
-    private readonly Signal<double> _valueChanged = new();
 
     /// <summary>The value.</summary>
     private double _value;
@@ -76,7 +72,11 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
     } = DefaultMaximum;
 
     /// <summary>Gets or sets the step of the arrows and arrow keys, which land on whole steps; 0 or less for none. A typed value is kept as it is.</summary>
-    public double Step { get; set; } = 1;
+    public double Step
+    {
+        get;
+        set => SetValue(ref field, value);
+    } = 1;
 
     /// <summary>Gets or sets the digits after the decimal point the value shows with.</summary>
     [Range(0, MostDecimals)]
@@ -114,7 +114,7 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
     }
 
     /// <summary>Gets the changes the user makes, with the new value.</summary>
-    public IObservable<double> ValueChanged => _valueChanged;
+    public partial IObservable<double> ValueChanged { get; }
 
     /// <summary>Gets the field the number is typed in; it is not in the tree.</summary>
     public TextField Editor { get; }
@@ -134,7 +134,7 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
         // Steps count from the minimum, or from 0 when the minimum is too far out to count from without losing the value's digits.
         var anchor = Math.Abs(Minimum) <= MostExact ? Minimum : 0;
         var snapped = Step > 0 ? anchor + (Math.Round((value - anchor) / Step) * Step) : value;
-        var changed = SetPaint(ref _value, Clamp(snapped));
+        var changed = SetPaint(ref _value, Clamp(snapped), nameof(Value));
         Editor.Text = Format(_value);
         if (changed)
         {
@@ -150,7 +150,7 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
             return;
         }
 
-        if (SetPaint(ref _value, typed))
+        if (SetPaint(ref _value, typed, nameof(Value)))
         {
             _valueChanged.OnNext(_value);
         }
@@ -160,7 +160,7 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
     /// <param name="value">The value.</param>
     internal void Enter(double value)
     {
-        var changed = SetPaint(ref _value, Clamp(Math.Round(value, Decimals)));
+        var changed = SetPaint(ref _value, Clamp(Math.Round(value, Decimals)), nameof(Value));
         Editor.Text = Format(_value);
         if (changed)
         {
@@ -169,12 +169,8 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        Editor.Dispose();
-        _valueChanged.OnCompleted();
-        _valueChanged.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Release() => Editor.Dispose();
 
     /// <summary>Keeps a value within the range.</summary>
     /// <param name="value">The value.</param>

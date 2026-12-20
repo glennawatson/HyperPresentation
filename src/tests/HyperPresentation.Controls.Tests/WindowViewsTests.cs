@@ -42,7 +42,7 @@ public sealed class WindowViewsTests
 
         using var shown = WindowViews.Show(anchor, () => Titled(root, bindings)).SubscribeSafe(answers.Add, static _ => { }, () => ended++);
         var title = opened[0].Title;
-        opened[0].Raise(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+        opened[0].CloseRequested.OnNext(default);
         group.PumpOnce();
 
         await Assert.That(title).IsEqualTo(ViewTitle);

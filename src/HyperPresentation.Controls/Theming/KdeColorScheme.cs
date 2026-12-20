@@ -5,6 +5,7 @@
 using System.Buffers.Text;
 using System.Runtime.CompilerServices;
 using System.Text;
+using HyperCodecs.Imaging;
 
 namespace HyperPresentation.Controls.Theming;
 

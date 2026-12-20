@@ -4,9 +4,7 @@
 
 using CsCheck;
 using HyperPresentation.Controls.Elements;
-using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -28,13 +26,8 @@ public sealed class MediaSeekContentFuzzTests
     /// <summary>The longest media in seconds.</summary>
     private const int MostSeconds = 7200;
 
-    /// <summary>Gets one pointer event: a press, a move or a release of any button, at any point.</summary>
-    private static Gen<WindowEvent> Events { get; } = Gen.Select(
-        Gen.OneOf(WindowEventKind.PointerDown, WindowEventKind.PointerMoved, WindowEventKind.PointerUp),
-        Gen.Int[-Far, Far],
-        Gen.Int[-Far, Far],
-        Gen.OneOf((uint)PointerButtons.Left, (uint)PointerButtons.Right, 0U),
-        static (kind, x, y, buttons) => new WindowEvent(kind, x, y, buttons, 0));
+    /// <summary>Gets one pointer input: a press, a move or a release of any button, at any point.</summary>
+    private static Gen<InputStep<Canvas>> Events { get; } = InputSteps.ToContent(Gen.Int[-Far, Far], Gen.Int[-Far, Far]);
 
     /// <summary>Verifies the content takes the look at its first paint, and any events after that keep the position between 0 and the length and end the seek at a release.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -58,11 +51,11 @@ public sealed class MediaSeekContentFuzzTests
                     looked = ((MediaSeekContent)content).Look is not null;
                 }
 
-                foreach (var windowEvent in events)
+                foreach (var step in events)
                 {
-                    _ = content.Handle(windowEvent, seek.Bounds);
+                    _ = step.Send(seek);
                     var inside = bar.Position >= TimeSpan.Zero && bar.Position <= bar.Duration;
-                    var ended = windowEvent.Kind != WindowEventKind.PointerUp || !bar.IsSeeking;
+                    var ended = step.Name != nameof(ICanvasContent.PointerUp) || !bar.IsSeeking;
                     if (!inside || !ended)
                     {
                         return false;

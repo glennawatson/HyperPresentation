@@ -6,8 +6,8 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Disposables;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Hosting;
 
@@ -36,7 +36,7 @@ public static class MessageDialogs
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(request);
-        return Signal.CreateWithState<MessageResult, DrawnMessage>(new(host, request), static (shown, observer) => shown.Open(observer));
+        return new CreateSignal<MessageResult, DrawnMessage>(new(host, request), static (shown, observer) => shown.Open(observer));
     }
 
     /// <summary>What a drawn message dialog shows; each subscription shows its own dialog and answers once.</summary>

@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Accessibility;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -21,12 +20,6 @@ public sealed partial class MediaBar : IGenerated, IHorizontal, IComposedControl
 {
     /// <summary>The seconds one arrow key seeks when none is set.</summary>
     private const double DefaultStepSeconds = 5;
-
-    /// <summary>Signals each change of play and pause the user asks for.</summary>
-    private readonly Signal<bool> _playToggled = new();
-
-    /// <summary>Signals each seek the user makes.</summary>
-    private readonly Signal<TimeSpan> _positionChanged = new();
 
     /// <summary>The play and pause button.</summary>
     private readonly ToolButton _play = new() { ShowText = false };
@@ -102,6 +95,7 @@ public sealed partial class MediaBar : IGenerated, IHorizontal, IComposedControl
             _ = Place(Position);
             ShowTime(false);
             _seek.Redraw();
+            ElementState.RaisePropertyChanged(this, nameof(Duration));
         }
     }
 
@@ -119,11 +113,16 @@ public sealed partial class MediaBar : IGenerated, IHorizontal, IComposedControl
             field = value;
             ShowPlaying();
             Announce();
+            ElementState.RaisePropertyChanged(this, nameof(IsPlaying));
         }
     }
 
     /// <summary>Gets or sets the seconds the arrow keys seek by; a value of 0 or less, or one that is not finite, seeks by 5.</summary>
-    public double StepSeconds { get; set; } = DefaultStepSeconds;
+    public double StepSeconds
+    {
+        get;
+        set => SetValue(ref field, value);
+    } = DefaultStepSeconds;
 
     /// <summary>Gets or sets what the button is called while it plays.</summary>
     [System.ComponentModel.Localizable(true)]
@@ -132,7 +131,7 @@ public sealed partial class MediaBar : IGenerated, IHorizontal, IComposedControl
         get;
         set
         {
-            field = value ?? string.Empty;
+            _ = SetValue(ref field, value ?? string.Empty);
             ShowPlaying();
         }
     } = "Pause";
@@ -144,7 +143,7 @@ public sealed partial class MediaBar : IGenerated, IHorizontal, IComposedControl
         get;
         set
         {
-            field = value ?? string.Empty;
+            _ = SetValue(ref field, value ?? string.Empty);
             ShowPlaying();
         }
     } = "Play";
@@ -156,7 +155,7 @@ public sealed partial class MediaBar : IGenerated, IHorizontal, IComposedControl
         get;
         set
         {
-            field = value ?? string.Empty;
+            _ = SetValue(ref field, value ?? string.Empty);
             _seek.Label = field;
         }
     } = "Seek";
@@ -168,7 +167,7 @@ public sealed partial class MediaBar : IGenerated, IHorizontal, IComposedControl
         get;
         set
         {
-            field = value ?? string.Empty;
+            _ = SetValue(ref field, value ?? string.Empty);
             _separator = field.Length == 0 ? " " : $" {field} ";
             ShowTime(true);
         }
@@ -179,7 +178,7 @@ public sealed partial class MediaBar : IGenerated, IHorizontal, IComposedControl
     public string HourText
     {
         get;
-        set => field = value ?? string.Empty;
+        set => SetValue(ref field, value ?? string.Empty);
     } = "hour";
 
     /// <summary>Gets or sets the word for a minute in <see cref="SpokenTime"/>; an "s" is added for any number but 1.</summary>
@@ -187,7 +186,7 @@ public sealed partial class MediaBar : IGenerated, IHorizontal, IComposedControl
     public string MinuteText
     {
         get;
-        set => field = value ?? string.Empty;
+        set => SetValue(ref field, value ?? string.Empty);
     } = "minute";
 
     /// <summary>Gets or sets the word for a second in <see cref="SpokenTime"/>; an "s" is added for any number but 1.</summary>
@@ -195,17 +194,17 @@ public sealed partial class MediaBar : IGenerated, IHorizontal, IComposedControl
     public string SecondText
     {
         get;
-        set => field = value ?? string.Empty;
+        set => SetValue(ref field, value ?? string.Empty);
     } = "second";
 
     /// <summary>Gets the time in words for a screen reader, such as "1 minute 23 seconds of 4 minutes 56 seconds". It is worked out when asked for.</summary>
     public string SpokenTime => CanSeek ? string.Concat(SpokenOf(Position), _separator, SpokenOf(Duration)) : SpokenOf(Position);
 
     /// <summary>Gets the changes of play and pause the user asks for, with whether to play.</summary>
-    public IObservable<bool> IsPlayingChanged => _playToggled;
+    public partial IObservable<bool> IsPlayingChanged { get; }
 
     /// <summary>Gets the seeks the user makes, with the new position.</summary>
-    public IObservable<TimeSpan> PositionChanged => _positionChanged;
+    public partial IObservable<TimeSpan> PositionChanged { get; }
 
     /// <summary>Gets the time as shown and read, such as "1:23 of 4:56".</summary>
     public string TimeText => _time.Text;
@@ -238,7 +237,7 @@ public sealed partial class MediaBar : IGenerated, IHorizontal, IComposedControl
         }
 
         IsPlaying = !IsPlaying;
-        _playToggled.OnNext(IsPlaying);
+        _isPlayingChanged.OnNext(IsPlaying);
     }
 
     /// <summary>Seeks as the user would: moves to a position within the duration and signals the new position when it moved.</summary>
@@ -284,10 +283,6 @@ public sealed partial class MediaBar : IGenerated, IHorizontal, IComposedControl
         _play.Dispose();
         _seek.Dispose();
         _time.Dispose();
-        _playToggled.OnCompleted();
-        _playToggled.Dispose();
-        _positionChanged.OnCompleted();
-        _positionChanged.Dispose();
     }
 
     /// <summary>Gives the seek bar its content, which reads and moves this bar.</summary>
@@ -312,6 +307,7 @@ public sealed partial class MediaBar : IGenerated, IHorizontal, IComposedControl
         _position = placed;
         ShowTime(false);
         _seek.Redraw();
+        ElementState.RaisePropertyChanged(this, nameof(Position));
         return true;
     }
 

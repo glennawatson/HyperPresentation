@@ -5,7 +5,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Globalization;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -33,9 +32,6 @@ public sealed partial class TimePicker : IKeyboardElement, IGenerated
 
     /// <summary>The base the digits are typed in.</summary>
     private const int Decimal = 10;
-
-    /// <summary>Signals each time the user sets.</summary>
-    private readonly Signal<TimeOnly> _timeChanged = new();
 
     /// <summary>Initializes a new instance of the <see cref="TimePicker"/> class in the current culture.</summary>
     public TimePicker()
@@ -76,7 +72,7 @@ public sealed partial class TimePicker : IKeyboardElement, IGenerated
     } = DefaultStep;
 
     /// <summary>Gets the times the user sets.</summary>
-    public IObservable<TimeOnly> TimeChanged => _timeChanged;
+    public partial IObservable<TimeOnly> TimeChanged { get; }
 
     /// <summary>Gets the time as shown, such as "14:30" or "2:30 PM", or "--:--" for none.</summary>
     public string Shown { get; private set; } = "--:--";
@@ -144,13 +140,6 @@ public sealed partial class TimePicker : IKeyboardElement, IGenerated
         Typed = done ? 0 : digit;
         Choose(Part == 0 ? new(HourOf(time, value), time.Minute) : new(time.Hour, Math.Min(value, MinutesInHour - 1)));
         Part = done ? 1 : Part;
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _timeChanged.OnCompleted();
-        _timeChanged.Dispose();
     }
 
     /// <summary>Gets the hour a typed number means: as it is on a 24 hour clock, or in the same half of the day on a 12 hour one.</summary>

@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
@@ -306,6 +307,20 @@ public sealed class SessionFuzzTests
         ui.Run();
     }
 
+    /// <summary>Drags the pointer, drawing as a window would between the moves.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="ui">The running tree.</param>
+    /// <param name="press">The press that starts the drag.</param>
+    /// <param name="to">Where the drag ends.</param>
+    private static void Drag(FakeWindow window, UiWindow ui, PointerInput press, Point to)
+    {
+        window.PointerDown.OnNext(press);
+        ui.Draw();
+        window.PointerMoved.OnNext(press with { X = to.X, Y = to.Y });
+        ui.Draw();
+        window.PointerUp.OnNext(press with { X = to.X, Y = to.Y });
+    }
+
     /// <summary>Takes one step of a session.</summary>
     /// <param name="stage">The window.</param>
     /// <param name="ui">The running tree.</param>
@@ -315,49 +330,50 @@ public sealed class SessionFuzzTests
     {
         var window = stage.Window;
         var at = Aim(window, session.Look, step.Pick, step.Other);
-        var button = (uint)(step.Odd ? PointerButtons.Right : PointerButtons.Left);
+        var button = step.Odd ? PointerButtons.Right : PointerButtons.Left;
         switch (step.Act)
         {
             case Act.Click:
             {
-                Send(window, WindowEventKind.PointerDown, at, button, step.Held);
-                Send(window, WindowEventKind.PointerUp, at, button, step.Held);
+                window.PointerDown.OnNext(new(at.X, at.Y, button, step.Held));
+                window.PointerUp.OnNext(new(at.X, at.Y, button, step.Held));
                 break;
             }
 
             case Act.Drag:
             {
-                var to = Aim(window, session.Look, step.Other, step.Pick);
-                Send(window, WindowEventKind.PointerDown, at, button, step.Held);
-                ui.Draw();
-                Send(window, WindowEventKind.PointerMoved, to, button, step.Held);
-                ui.Draw();
-                Send(window, WindowEventKind.PointerUp, to, button, step.Held);
+                Drag(window, ui, new(at.X, at.Y, button, step.Held), Aim(window, session.Look, step.Other, step.Pick));
                 break;
             }
 
             case Act.Move:
             {
-                Send(window, step.Odd ? WindowEventKind.PointerLeft : WindowEventKind.PointerMoved, at, 0, step.Held);
+                if (step.Odd)
+                {
+                    window.PointerLeft.OnNext(default);
+                    break;
+                }
+
+                window.PointerMoved.OnNext(new(at.X, at.Y, PointerButtons.None, step.Held));
                 break;
             }
 
             case Act.Scroll:
             {
-                Send(window, WindowEventKind.Scrolled, at, unchecked((uint)(((step.Other % (Notches + Notches + 1)) - Notches) * WindowEvent.ScrollNotch)), step.Held);
+                window.Scrolled.OnNext(new(0, (step.Other % (Notches + Notches + 1)) - Notches, step.Held));
                 break;
             }
 
             case Act.Key:
             {
-                Send(window, WindowEventKind.KeyDown, at, (uint)step.Key, step.Held);
-                Send(window, WindowEventKind.KeyUp, at, (uint)step.Key, step.Held);
+                window.KeyDown.OnNext(new(step.Key, step.Held));
+                window.KeyUp.OnNext(new(step.Key, step.Held));
                 break;
             }
 
             case Act.Text:
             {
-                Send(window, WindowEventKind.TextInput, at, (uint)(' ' + (step.Other % ('z' - ' '))), step.Held);
+                window.TextInput.OnNext(new(new Rune(' ' + (step.Other % ('z' - ' '))), step.Held));
                 break;
             }
 
@@ -427,14 +443,14 @@ public sealed class SessionFuzzTests
             case 0:
             {
                 window.Scale = 1 + ((step.Other % Scales) / Quarters);
-                Send(window, WindowEventKind.Resized, default, 0, step.Held);
+                window.Resized.OnNext(window.ClientSize);
                 break;
             }
 
             case 1:
             {
                 window.SwapBackend();
-                Send(window, WindowEventKind.Exposed, default, 0, step.Held);
+                window.Exposed.OnNext(default);
                 break;
             }
 
@@ -446,7 +462,11 @@ public sealed class SessionFuzzTests
 
             default:
             {
-                Send(window, step.Odd ? WindowEventKind.CloseRequested : WindowEventKind.None, default, 0, step.Held);
+                if (step.Odd)
+                {
+                    window.CloseRequested.OnNext(default);
+                }
+
                 break;
             }
         }
@@ -513,15 +533,6 @@ public sealed class SessionFuzzTests
 
         return parts;
     }
-
-    /// <summary>Sends one window event.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="kind">The kind.</param>
-    /// <param name="at">The point.</param>
-    /// <param name="code">The key, button or scroll.</param>
-    /// <param name="held">The modifiers held.</param>
-    private static void Send(FakeWindow window, WindowEventKind kind, Point at, uint code, KeyModifiers held) =>
-        window.Raise(new(kind, at.X, at.Y, code, (uint)held));
 
     /// <summary>A point in the window.</summary>
     /// <param name="X">The x.</param>

@@ -3,8 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives.Advanced;
 
 namespace HyperPresentation.Platform.Linux.DBus;
 
@@ -15,7 +14,7 @@ public static class SessionBus
     /// <returns>The connection, owned by the caller.</returns>
     /// <remarks>The address is read from the environment on each subscription, so a session started or changed later is seen.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IObservable<DBusConnection?> TryConnect() => Signal.Defer(static () => TryConnect(DBusAddress.Session()));
+    public static IObservable<DBusConnection?> TryConnect() => new DeferSignal<DBusConnection?>(static () => TryConnect(DBusAddress.Session()));
 
     /// <summary>Connects to a session bus, returning <see langword="null"/> when there is no address or the bus cannot be reached.</summary>
     /// <param name="address">The address, or <see langword="null"/>.</param>
@@ -24,19 +23,20 @@ public static class SessionBus
     {
         if (address is null)
         {
-            return Signal.Return<DBusConnection?>(null);
+            return new ImmediateReturnSignal<DBusConnection?>(null);
         }
 
         var connection = new DBusConnection(address);
-        return Signal.FromAsync(async token =>
+        return new RecoverSignal<DBusConnection?, IOException>(
+            new FromAsyncSignal<DBusConnection?>(async token =>
             {
                 await connection.ConnectAsync(token).ConfigureAwait(false);
-                return (DBusConnection?)connection;
-            })
-            .Catch<DBusConnection?, IOException>(_ =>
+                return connection;
+            }),
+            _ =>
             {
                 connection.Dispose();
-                return Signal.Return<DBusConnection?>(null);
+                return new ImmediateReturnSignal<DBusConnection?>(null);
             });
     }
 }

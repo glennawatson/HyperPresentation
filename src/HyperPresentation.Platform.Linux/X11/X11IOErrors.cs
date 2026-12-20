@@ -10,12 +10,13 @@ namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>
 /// Keeps the program alive when a connection to an X server breaks. libX11 calls a process-wide handler and then a handler of the
-/// display, and ends the process when either of its own defaults runs, so both are replaced.
+/// display. The process-wide one only returns, so what happens is up to the display: the ones opened here carry on, and one another
+/// library opened does what that library asked, or ends the process as libX11 does by default.
 /// </summary>
 internal static unsafe class X11IOErrors
 {
-    /// <summary>The context under which a display is marked as one whose loss is taken here.</summary>
-    private const int WatchedContext = 0x4850_5834;
+    /// <summary>The name of a thread that opens a display, which the process-wide handler knows it by.</summary>
+    internal const string OpeningThreadName = "X11 connect";
 
     /// <summary>The bytes of an XEvent.</summary>
     private const int EventSize = 192;
@@ -47,29 +48,20 @@ internal static unsafe class X11IOErrors
     /// <summary>The size in bits of the items of the message.</summary>
     private const int Format = 32;
 
-    /// <summary>The handler that was in place before, for displays that are not watched.</summary>
-    private static nint _previous;
-
-    /// <summary>Whether this thread is inside the call that opens a display, which cannot yet be told what to do when it breaks.</summary>
-    [ThreadStatic]
-    private static bool _opening;
-
     /// <summary>
     /// Opens a display whose loss never ends the process. Xlib asks the server questions while it opens one, and ends the process if the
-    /// server goes then unless its report never returns, so such a thread is kept for good. Callers open on a thread of their own.
+    /// server goes then unless its report never returns, so such a thread is kept for good. Callers open on a thread of their own,
+    /// named <see cref="OpeningThreadName"/>.
     /// </summary>
     /// <param name="open">Opens the display, returning 0 when the server cannot be reached.</param>
     /// <returns>The display, or 0.</returns>
     internal static nint Open(Func<nint> open)
     {
         InstallHandler();
-        _opening = true;
         var display = open();
-        _opening = false;
         if (display != 0)
         {
             // A display that nothing watches yet, or any more, is only marked lost by Xlib.
-            _ = NativeMethods.XSaveContext(display, X11ErrorHandler.ProcessKey, WatchedContext, 1);
             NativeMethods.XSetIOErrorExitHandler(display, (nint)(delegate* unmanaged[Cdecl]<nint, nint, void>)&OnLost, 0);
         }
 
@@ -87,7 +79,6 @@ internal static unsafe class X11IOErrors
     internal static nint Watch(nint display, nint window, X11Link link, nint inputMessage, nint connectMessage, nint noReply)
     {
         InstallHandler();
-        _ = NativeMethods.XSaveContext(display, X11ErrorHandler.ProcessKey, WatchedContext, 1);
 
         // The handle is released once the display is closed. A display that cannot be closed keeps it.
         var watched = GCHandle<Watched>.ToIntPtr(new(new(link, window, inputMessage, connectMessage, noReply)));
@@ -156,26 +147,17 @@ internal static unsafe class X11IOErrors
     }
 
     /// <summary>Puts the process-wide report of a broken connection in place.</summary>
-    private static void InstallHandler()
-    {
-        var handler = (nint)(delegate* unmanaged[Cdecl]<nint, int>)&OnError;
-        var previous = NativeMethods.XSetIOErrorHandler(handler);
-        if (previous != handler)
-        {
-            _previous = previous;
-        }
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void InstallHandler() => _ = NativeMethods.XSetIOErrorHandler((nint)(delegate* unmanaged[Cdecl]<nint, int>)&OnError);
 
-    /// <summary>Takes the process-wide report of a broken connection.</summary>
+    /// <summary>Takes the process-wide report of a broken connection, and leaves the rest to the display's own handler.</summary>
     /// <param name="display">The display.</param>
     /// <returns>Zero.</returns>
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int OnError(nint display)
     {
-        ParkWhile(_opening);
-        return NativeMethods.XFindContext(display, X11ErrorHandler.ProcessKey, WatchedContext, out _) == 0
-            ? 0
-            : ((delegate* unmanaged[Cdecl]<nint, int>)_previous)(display);
+        ParkWhile(string.Equals(Thread.CurrentThread.Name, OpeningThreadName, StringComparison.Ordinal));
+        return 0;
     }
 
     /// <summary>Keeps a thread for good when a display is being opened. Returning from the report would end the process, and nothing the caller holds needs the thread.</summary>

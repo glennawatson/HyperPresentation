@@ -8,7 +8,6 @@ using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives.Disposables;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
@@ -209,7 +208,7 @@ public sealed class GalleryFuzzTests
             case 1 + 1 + 1 + 1:
             {
                 ui.Host.Focused = element;
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)(step.Second % (int)Key.F12), (uint)(step.First % Kinds)));
+                _ = ElementInput.KeyDown(ui.Host, new((Key)(step.Second % (int)Key.F12), (KeyModifiers)(step.First % Kinds)));
                 break;
             }
 
@@ -287,11 +286,11 @@ public sealed class GalleryFuzzTests
         var x = (int)ElementDriver.MiddleX(element) + (step.First % Kinds) - (Kinds >> 1);
         var y = (int)ElementDriver.MiddleY(element) + (step.Second % Kinds) - (Kinds >> 1);
         var button = (uint)(step.Second % Kinds == 0 ? PointerButtons.Right : PointerButtons.Left);
-        _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, x, y, button, 0));
+        _ = ElementInput.PointerDown(ui.Host, new(x, y, (PointerButtons)button, KeyModifiers.None));
         Refusals.Allow(ui.Draw);
-        _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerMoved, x + step.First - (Choices >> 1), y + (step.Second % Kinds), button, 0));
-        _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerUp, x, y, button, 0));
-        _ = ElementInput.Handle(ui.Host, new(WindowEventKind.Scrolled, x, y, unchecked((uint)((step.Kind % (1 + 1 + 1)) - 1) * (uint)WindowEvent.ScrollNotch), 0));
+        _ = ElementInput.PointerMoved(ui.Host, new(x + step.First - (Choices >> 1), y + (step.Second % Kinds), (PointerButtons)button, KeyModifiers.None));
+        _ = ElementInput.PointerUp(ui.Host, new(x, y, (PointerButtons)button, KeyModifiers.None));
+        _ = ElementInput.Scrolled(ui.Host, new(0, (step.Kind % (1 + 1 + 1)) - 1, KeyModifiers.None));
     }
 
     /// <summary>One element of a tree.</summary>

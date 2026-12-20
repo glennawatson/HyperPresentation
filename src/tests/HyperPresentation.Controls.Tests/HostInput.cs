@@ -2,11 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -61,8 +61,8 @@ internal static class HostInput
     /// <param name="y">The y position.</param>
     internal static void Click(ElementHost host, double x, double y)
     {
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerDown, (int)x, (int)y, (uint)PointerButtons.Left, 0));
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerUp, (int)x, (int)y, (uint)PointerButtons.Left, 0));
+        _ = ElementInput.PointerDown(host, new((int)x, (int)y, PointerButtons.Left, KeyModifiers.None));
+        _ = ElementInput.PointerUp(host, new((int)x, (int)y, PointerButtons.Left, KeyModifiers.None));
     }
 
     /// <summary>Presses a key with no modifiers held.</summary>
@@ -77,7 +77,7 @@ internal static class HostInput
     /// <param name="held">The modifiers held.</param>
     /// <returns>Whether the host used the key.</returns>
     internal static bool Press(ElementHost host, Key key, KeyModifiers held) =>
-        ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)key, (uint)held));
+        ElementInput.KeyDown(host, new(key, held));
 
     /// <summary>Types text one character at a time.</summary>
     /// <param name="host">The host.</param>
@@ -86,7 +86,7 @@ internal static class HostInput
     {
         foreach (var character in text)
         {
-            _ = ElementInput.Handle(host, new(WindowEventKind.TextInput, 0, 0, character, 0));
+            _ = ElementInput.TextInput(host, new(new Rune(character), KeyModifiers.None));
         }
     }
 

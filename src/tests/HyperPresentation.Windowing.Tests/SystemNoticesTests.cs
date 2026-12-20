@@ -15,32 +15,60 @@ public sealed class SystemNoticesTests
     /// <summary>The most changes of preferences in one fuzzed case.</summary>
     private const int MostChanges = 8;
 
-    /// <summary>Verifies only a change of preferences is told, and nothing is told once disposed.</summary>
+    /// <summary>Verifies each kind of news has its own observable, only a change of preferences is told, and nothing is told once disposed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Notices_TellChangesUntilDisposed()
+    public async Task Notices_TellTheirOwnNewsUntilDisposed()
     {
         var notices = new SystemNotices(SystemPreferences.Unknown);
-        var heard = new List<SystemNotice>();
-        using var subscription = notices.Notices.Subscribe(heard.Add);
+        var preferences = new List<SystemPreferences>();
+        var suspending = new List<SystemNotice>();
+        var ending = new List<SystemNotice>();
+        var resumed = 0;
+        using var watchingPreferences = notices.PreferencesChanged.SubscribeSafe(preferences.Add);
+        using var watchingSuspending = notices.Suspending.SubscribeSafe(suspending.Add);
+        using var watchingResumed = notices.Resumed.SubscribeSafe(_ => resumed++);
+        using var watchingEnding = notices.SessionEnding.SubscribeSafe(ending.Add);
         var dark = SystemPreferences.Unknown with { Theme = SystemTheme.Dark };
 
         notices.Update(SystemPreferences.Unknown);
         notices.Update(dark);
-        var raised = notices.Raise(SystemNoticeKind.Suspending, null);
+        var sleep = notices.Suspend(null);
+        notices.Resume();
+        var end = notices.EndSession(null);
         notices.Dispose();
         notices.Dispose();
         notices.Update(SystemPreferences.Unknown);
-        _ = notices.Raise(SystemNoticeKind.Resumed, null);
+        notices.Resume();
+        _ = notices.Suspend(null);
+        _ = notices.EndSession(null);
 
         using (Assert.Multiple())
         {
-            await Assert.That(heard.Count).IsEqualTo(1 + 1);
-            await Assert.That(heard[0].Kind).IsEqualTo(SystemNoticeKind.PreferencesChanged);
-            await Assert.That(heard[1]).IsSameReferenceAs(raised);
-            await Assert.That(raised.Preferences).IsEqualTo(dark);
+            await Assert.That(preferences).IsEquivalentTo([dark]);
+            await Assert.That(suspending).IsEquivalentTo([sleep]);
+            await Assert.That(resumed).IsEqualTo(1);
+            await Assert.That(ending).IsEquivalentTo([end]);
             await Assert.That(notices.Preferences).IsEqualTo(dark);
         }
+    }
+
+    /// <summary>Verifies each observable ends when the monitor is disposed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Dispose_EndsEveryObservable()
+    {
+        var notices = new SystemNotices(SystemPreferences.Unknown);
+        var ended = new List<string>();
+        using var preferences = notices.PreferencesChanged.Subscribe(static _ => { }, static _ => { }, () => ended.Add(nameof(SystemNotices.PreferencesChanged)));
+        using var suspending = notices.Suspending.Subscribe(static _ => { }, static _ => { }, () => ended.Add(nameof(SystemNotices.Suspending)));
+        using var resumed = notices.Resumed.Subscribe(static _ => { }, static _ => { }, () => ended.Add(nameof(SystemNotices.Resumed)));
+        using var ending = notices.SessionEnding.Subscribe(static _ => { }, static _ => { }, () => ended.Add(nameof(SystemNotices.SessionEnding)));
+
+        notices.Dispose();
+
+        await Assert.That(ended).IsEquivalentTo(
+            [nameof(SystemNotices.PreferencesChanged), nameof(SystemNotices.Suspending), nameof(SystemNotices.Resumed), nameof(SystemNotices.SessionEnding)]);
     }
 
     /// <summary>Verifies a notice tells the answer once, with what the app asked.</summary>
@@ -49,7 +77,7 @@ public sealed class SystemNoticesTests
     public async Task Answer_IsToldOnce()
     {
         var answers = new List<bool>();
-        var notice = new SystemNotice(SystemNoticeKind.SessionEnding, SystemPreferences.Unknown, answered => answers.Add(answered.Cancel)) { Cancel = true };
+        var notice = new SystemNotice(answered => answers.Add(answered.Cancel)) { Cancel = true };
 
         notice.Answer();
         notice.Answer();
@@ -57,7 +85,7 @@ public sealed class SystemNoticesTests
         await Assert.That(answers).IsEquivalentTo([true]);
     }
 
-    /// <summary>Fuzzes preference changes: one notice for each that differs from the one before.</summary>
+    /// <summary>Fuzzes preference changes: one value for each that differs from the one before.</summary>
     [Test]
     [Category("Fuzz")]
     public void AnyUpdates_TellEachDifference() =>
@@ -66,7 +94,7 @@ public sealed class SystemNoticesTests
             {
                 using var notices = new SystemNotices(SystemPreferences.Unknown);
                 var heard = 0;
-                using var subscription = notices.Notices.Subscribe(_ => heard++);
+                using var subscription = notices.PreferencesChanged.SubscribeSafe(_ => heard++);
                 var last = false;
                 var expected = 0;
                 foreach (var saving in changes)
@@ -87,7 +115,7 @@ public sealed class SystemNoticesTests
         Gen.Select(Gen.Bool, Gen.Bool, Gen.Bool, Gen.Bool).Sample(
             static (maximized, fullScreen, active, hidden) =>
             {
-                var states = WindowStateEvents.Of(maximized, fullScreen, active, hidden);
+                var states = WindowStateFlags.Of(maximized, fullScreen, active, hidden);
                 return (states & WindowStates.Maximized) != 0 == maximized && (states & WindowStates.FullScreen) != 0 == fullScreen
                     && (states & WindowStates.Active) != 0 == active && (states & WindowStates.Hidden) != 0 == hidden;
             },

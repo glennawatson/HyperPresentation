@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
@@ -18,7 +19,7 @@ namespace HyperPresentation.Controls.Elements;
 public static class ElementSheets
 {
     /// <summary>A scroll change too small to see.</summary>
-    internal const double Still = 0.01;
+    public static readonly double Still = 0.01;
 
     /// <summary>Device pixels per point at a zoom of one and a display scale of one.</summary>
     private const double PixelsPerPoint = 96.0 / 72.0;
@@ -238,52 +239,82 @@ public static class ElementSheets
         return new(bounds.X, bounds.Bottom - width, Math.Max(0, bounds.Width - down), width);
     }
 
-    /// <summary>Offers an input event to the view it is aimed at before the tree sees it.</summary>
+    /// <summary>Gives a key going down to the view with the keyboard: its overlay first, then its own keys.</summary>
     /// <param name="host">The host.</param>
-    /// <param name="windowEvent">The event.</param>
+    /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the view used it.</returns>
-    public static bool Offer(ElementHost host, in WindowEvent windowEvent)
-    {
-        if (host.IsMenuOpen || host.OpenList is not null || Target(host, windowEvent) is not { } view || !ElementInput.IsUsable(view))
-        {
-            return false;
-        }
+    public static bool KeyDown(ElementHost host, in KeyInput key) =>
+        Usable(host, host.Focused) is { } view
+        && (view.Overlay?.KeyDown(in key) == true || SheetPointer.SpaceDown(view, in key) || Key(host, view, key.Key, key.Held));
 
-        return Route(host, view, windowEvent);
-    }
+    /// <summary>Gives a key coming up to the view with the keyboard.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the view used it.</returns>
+    public static bool KeyUp(ElementHost host, in KeyInput key) => Usable(host, host.Focused) is { } view && SheetPointer.SpaceUp(host, view, in key);
+
+    /// <summary>Gives a press to the view under the pointer. A right press is left to the tree, which opens the context menu.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="pointer">The pointer.</param>
+    /// <returns><see langword="true"/> when the view used it.</returns>
+    public static bool PointerDown(ElementHost host, in PointerInput pointer) =>
+        (pointer.Buttons & PointerButtons.Right) == 0
+        && Usable(host, ElementInput.HitTest(host, pointer.X, pointer.Y)) is { } view
+        && SheetPointer.Press(host, view, in pointer);
+
+    /// <summary>Gives a move to the view that holds the pointer, or else the one under it.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="pointer">The pointer.</param>
+    /// <returns><see langword="true"/> while the view drags.</returns>
+    public static bool PointerMoved(ElementHost host, in PointerInput pointer) =>
+        HeldOrUnder(host, in pointer) is { } view && SheetPointer.Move(host, view, in pointer);
+
+    /// <summary>Gives a release to the view that holds the pointer, or else the one under it.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="pointer">The pointer.</param>
+    /// <returns><see langword="true"/> when the view used it.</returns>
+    public static bool PointerUp(ElementHost host, in PointerInput pointer) =>
+        HeldOrUnder(host, in pointer) is { } view && SheetPointer.Release(host, view, in pointer);
+
+    /// <summary>Scrolls or zooms the view under the pointer.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="scroll">How far it scrolled.</param>
+    /// <returns><see langword="true"/> when the view used it.</returns>
+    public static bool Scrolled(ElementHost host, in ScrollInput scroll) =>
+        Usable(host, ElementInput.HitTest(host, host.PointerAt.X, host.PointerAt.Y)) is { } view && Wheel(host, view, in scroll);
 
     /// <summary>Scrolls a view by the wheel, across with Shift held or a sideways wheel, or zooms around the pointer with Control held.</summary>
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
-    /// <param name="windowEvent">The wheel's event.</param>
+    /// <param name="scroll">How far it scrolled.</param>
     /// <returns><see langword="true"/> when the view used it.</returns>
-    public static bool Wheel(ElementHost host, SheetView view, in WindowEvent windowEvent)
+    public static bool Wheel(ElementHost host, SheetView view, in ScrollInput scroll)
     {
-        var held = windowEvent.Held;
+        var held = scroll.Held;
         if ((held & KeyModifiers.Control) != 0)
         {
             var pointer = host.PointerAt;
-            WheelZoom(host, view, windowEvent.Y, pointer.X - view.Bounds.X, pointer.Y - view.Bounds.Y);
+            WheelZoom(host, view, scroll.Up, pointer.X - view.Bounds.X, pointer.Y - view.Bounds.Y);
             return true;
         }
 
-        var step = host.Look.Metrics.RowHeight * RowsPerNotch / (double)WindowEvent.ScrollNotch;
+        var step = host.Look.Metrics.RowHeight * (double)RowsPerNotch;
         var across = (held & KeyModifiers.Shift) != 0 || (view.Layout.IsRow && view.Layout.ExtentHeight <= view.Bounds.Height);
         return across
-            ? ScrollBy(view, -windowEvent.Y * step, 0)
-            : ScrollBy(view, -windowEvent.X * step, -windowEvent.Y * step, step * WindowEvent.ScrollNotch);
+            ? ScrollBy(view, -scroll.Up * step, 0)
+            : ScrollBy(view, -scroll.Left * step, -scroll.Up * step, step);
     }
 
     /// <summary>Starts or extends a zoom by the wheel, holding a point of the view still.</summary>
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
-    /// <param name="amount">The wheel's movement: 120 a notch, positive to zoom in.</param>
+    /// <param name="notches">The wheel's notches, positive to zoom in.</param>
     /// <param name="anchorX">The point across the view held still.</param>
     /// <param name="anchorY">The point down the view held still.</param>
-    public static void WheelZoom(ElementHost host, SheetView view, int amount, double anchorX, double anchorY)
+    public static void WheelZoom(ElementHost host, SheetView view, double notches, double anchorX, double anchorY)
     {
         var ease = view.Ease;
-        var target = Math.Clamp((ease.IsRunning ? ease.To : view.Zoom) * Math.Pow(NotchZoom, amount / (double)WindowEvent.ScrollNotch), SheetView.MinZoom, SheetView.MaxZoom);
+        var target = Math.Clamp((ease.IsRunning ? ease.To : view.Zoom) * Math.Pow(NotchZoom, notches), SheetView.MinZoom, SheetView.MaxZoom);
         view.Fit = SheetFit.None;
         if (host.Look.ReduceMotion)
         {
@@ -425,41 +456,22 @@ public static class ElementSheets
     /// <param name="view">The view.</param>
     /// <param name="sheet">The sheet.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static void KeepOnSheet(SheetView view, int sheet) => KeepOnRow(view, view.Layout.IsPaged ? view.Layout.RowOfSheet(sheet) : -1);
+    public static void KeepOnSheet(SheetView view, int sheet) => KeepOnRow(view, view.Layout.IsPaged ? view.Layout.RowOfSheet(sheet) : -1);
 
-    /// <summary>Gives an event to the part of a view that handles its kind.</summary>
+    /// <summary>Gets the view an element is, unless it cannot be used or an open menu or list has the input.</summary>
     /// <param name="host">The host.</param>
-    /// <param name="view">The view the event is aimed at.</param>
-    /// <param name="windowEvent">The event: a key press, the wheel, or the pointer's press, move or release.</param>
-    /// <returns><see langword="true"/> when the view used it.</returns>
-    private static bool Route(ElementHost host, SheetView view, in WindowEvent windowEvent)
-    {
-        // Target finds a view only for a key press, the wheel and the pointer's press, move and release, so what is left is a release.
-        var kind = windowEvent.Kind;
-        if (kind == WindowEventKind.KeyDown)
-        {
-            return view.Overlay?.Handle(windowEvent, new(-1, 0, 0)) == true
-                || SheetPointer.Space(host, view, windowEvent)
-                || Key(host, view, windowEvent.Key, windowEvent.Held);
-        }
+    /// <param name="element">The element, or <see langword="null"/>.</param>
+    /// <returns>The view, or <see langword="null"/>.</returns>
+    private static SheetView? Usable(ElementHost host, IElement? element) =>
+        !host.IsMenuOpen && host.OpenList is null && element is SheetView view && ElementInput.IsUsable(view) ? view : null;
 
-        if (kind == WindowEventKind.KeyUp)
-        {
-            return SheetPointer.Space(host, view, windowEvent);
-        }
-
-        if (kind == WindowEventKind.Scrolled)
-        {
-            return Wheel(host, view, windowEvent);
-        }
-
-        if (kind == WindowEventKind.PointerDown)
-        {
-            return SheetPointer.Press(host, view, windowEvent);
-        }
-
-        return kind == WindowEventKind.PointerMoved ? SheetPointer.Move(host, view, windowEvent) : SheetPointer.Release(host, view, windowEvent);
-    }
+    /// <summary>Gets the view that holds the pointer, or else the one under it.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="pointer">The pointer.</param>
+    /// <returns>The view, or <see langword="null"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static SheetView? HeldOrUnder(ElementHost host, in PointerInput pointer) =>
+        Usable(host, host.Pressed as SheetView ?? ElementInput.HitTest(host, pointer.X, pointer.Y));
 
     /// <summary>Moves a zoom easing one frame on, and settles it at its target once its time is up.</summary>
     /// <param name="host">The host.</param>
@@ -730,19 +742,4 @@ public static class ElementSheets
         view.Invalidate(false);
         return true;
     }
-
-    /// <summary>Finds the view an event is aimed at.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="windowEvent">The event.</param>
-    /// <returns>The view, or <see langword="null"/>.</returns>
-    private static SheetView? Target(ElementHost host, in WindowEvent windowEvent) => windowEvent.Kind switch
-    {
-        WindowEventKind.KeyDown or WindowEventKind.KeyUp => host.Focused as SheetView,
-        WindowEventKind.PointerMoved or WindowEventKind.PointerUp => host.Pressed as SheetView ?? ElementInput.HitTest(host, windowEvent.X, windowEvent.Y) as SheetView,
-
-        // A right press is left to the tree, which opens the context menu.
-        WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Right) == 0 => ElementInput.HitTest(host, windowEvent.X, windowEvent.Y) as SheetView,
-        WindowEventKind.Scrolled => ElementInput.HitTest(host, host.PointerAt.X, host.PointerAt.Y) as SheetView,
-        _ => null,
-    };
 }

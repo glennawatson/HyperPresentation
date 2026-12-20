@@ -9,7 +9,6 @@ using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -176,7 +175,7 @@ public sealed class ContainerFuzzTests
                 foreach (var key in keys)
                 {
                     _ = ElementMenus.OpenFirst(ui.Host);
-                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)key, 0));
+                    _ = ElementInput.KeyDown(ui.Host, new(key, KeyModifiers.None));
                     ui.Draw();
                 }
 
@@ -208,8 +207,8 @@ public sealed class ContainerFuzzTests
                 ui.Draw();
                 table.Resizing = resizing;
                 ElementRows.Resize(ui.Host.Look, table, moved);
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+                _ = ElementInput.PointerDown(ui.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
+                _ = ElementInput.PointerUp(ui.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
                 ui.Draw();
                 return ui.IsOpen;
             },
@@ -308,7 +307,7 @@ public sealed class ContainerFuzzTests
         ui.Host.ShowPopover(popover, new LayoutRect(0, 0, 1, 1));
         ui.Draw();
         ui.Host.Focused = combo;
-        _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, (uint)KeyModifiers.Alt));
+        _ = ElementInput.KeyDown(ui.Host, new(Key.Down, KeyModifiers.Alt));
         ui.Draw();
         var box = popover.Bounds;
 
@@ -317,16 +316,16 @@ public sealed class ContainerFuzzTests
         inner.Add(new Label { Text = "Inner" });
         ui.Host.ShowPopover(inner, beside);
         ui.Draw();
-        _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, (int)box.X + (x % Math.Max(1, (int)box.Width)), (int)box.Y + 1, (uint)PointerButtons.Left, 0));
+        _ = ElementInput.PointerDown(ui.Host, new((int)box.X + (x % Math.Max(1, (int)box.Width)), (int)box.Y + 1, PointerButtons.Left, KeyModifiers.None));
         ui.Host.ShowPopover(popover, new LayoutRect(0, 0, 1, 1));
         ui.Draw();
         var pressedX = x % (1 + 1) == 0 ? (int)box.Right - 1 - (x % MostSteps) : x;
         for (var down = (int)box.Y; down < Height; down += MostSteps)
         {
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerMoved, (int)box.X + (x % Math.Max(1, (int)box.Width)), down, 0, 0));
+            _ = ElementInput.PointerMoved(ui.Host, new((int)box.X + (x % Math.Max(1, (int)box.Width)), down, PointerButtons.None, KeyModifiers.None));
         }
 
-        _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, pressedX, (int)box.Y + (y % MostSteps), (uint)PointerButtons.Left, 0));
+        _ = ElementInput.PointerDown(ui.Host, new(pressedX, (int)box.Y + (y % MostSteps), PointerButtons.Left, KeyModifiers.None));
         ui.Draw();
     }
 
@@ -347,9 +346,9 @@ public sealed class ContainerFuzzTests
         int[] down = [(int)box.Y, (int)box.Bottom - 1];
         for (var i = 0; i < across.Length; i++)
         {
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, across[0], down[i], (uint)PointerButtons.Left, 0));
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerMoved, across[i], down[1], (uint)PointerButtons.Left, 0));
-            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerUp, across[i], down[1], (uint)PointerButtons.Left, 0));
+            _ = ElementInput.PointerDown(ui.Host, new(across[0], down[i], PointerButtons.Left, KeyModifiers.None));
+            _ = ElementInput.PointerMoved(ui.Host, new(across[i], down[1], PointerButtons.Left, KeyModifiers.None));
+            _ = ElementInput.PointerUp(ui.Host, new(across[i], down[1], PointerButtons.Left, KeyModifiers.None));
         }
     }
 
@@ -450,10 +449,10 @@ public sealed class ContainerFuzzTests
                     // Opening a submenu and then lighting another row closes it when the menus are fitted again.
                     // A menu of a title that is not on the bar moves to the bar's first.
                     ElementMenus.OpenFromBar(ui.Host, _bar, _items[^1]);
-                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Left, 0));
+                    _ = ElementInput.KeyDown(ui.Host, new(Key.Left, KeyModifiers.None));
                     ElementMenus.OpenFromBar(ui.Host, _bar, _items[0]);
-                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
-                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Right, 0));
+                    _ = ElementInput.KeyDown(ui.Host, new(Key.Down, KeyModifiers.None));
+                    _ = ElementInput.KeyDown(ui.Host, new(Key.Right, KeyModifiers.None));
                     if (ui.Host.Menus.Count > 1)
                     {
                         ui.Host.Menus[0].Highlight = (step.Pick % (1 + 1)) - 1;
@@ -466,13 +465,13 @@ public sealed class ContainerFuzzTests
                 case 1 + 1 + 1 + 1:
                 {
                     Key[] keys = [Key.Up, Key.Down, Key.Left, Key.Right, Key.Enter, Key.Escape, Key.F, Key.E, Key.O, Key.R];
-                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)keys[step.Pick % keys.Length], 0));
+                    _ = ElementInput.KeyDown(ui.Host, new(keys[step.Pick % keys.Length], KeyModifiers.None));
                     break;
                 }
 
                 default:
                 {
-                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerMoved, step.Pick, step.Pick, 0, 0));
+                    _ = ElementInput.PointerMoved(ui.Host, new(step.Pick, step.Pick, PointerButtons.None, KeyModifiers.None));
                     break;
                 }
             }

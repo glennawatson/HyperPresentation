@@ -5,7 +5,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using HyperPresentation.Controls.Hosting;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.App.Lifecycle;
 
@@ -15,11 +14,8 @@ namespace HyperPresentation.App.Lifecycle;
 /// does not read.
 /// </summary>
 [DebuggerDisplay("Termination")]
-public sealed class Termination : IDisposable
+public sealed partial class Termination : IDisposable
 {
-    /// <summary>Signals each request.</summary>
-    private readonly Signal<QuitRequest> _requested = new();
-
     /// <summary>The registrations.</summary>
     private readonly PosixSignalRegistration[] _registrations;
 
@@ -35,7 +31,7 @@ public sealed class Termination : IDisposable
     /// Gets each request to end, on a thread of the pool. Set <see cref="QuitRequest.Cancel"/> to stay running, then end the app
     /// yourself: a system that ends a session does not wait for long.
     /// </summary>
-    public IObservable<QuitRequest> Requested => _requested;
+    public partial IObservable<QuitRequest> Requested { get; }
 
     /// <summary>Signals one request.</summary>
     /// <returns>The request, as the subscribers left it.</returns>
@@ -54,8 +50,7 @@ public sealed class Termination : IDisposable
             registration.Dispose();
         }
 
-        _requested.OnCompleted();
-        _requested.Dispose();
+        CompleteObservables();
     }
 
     /// <summary>Takes a signal of the system: it is signalled as a request, and the process stays when a subscriber refuses.</summary>

@@ -1,38 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\HyperPresentation.Controls.Generator.Shared\LayoutReading.props" />
+
   <PropertyGroup>
-    <!-- A source generator loads into the compiler, which only offers netstandard2.0. -->
-    <TargetFrameworks>netstandard2.0</TargetFrameworks>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <IsPackable>false</IsPackable>
-    <IsRoslynComponent>true</IsRoslynComponent>
-    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
-    <DevelopmentDependency>true</DevelopmentDependency>
-    <IsAotCompatible>false</IsAotCompatible>
-    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
-    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
-    <Description>Turns HyperPresentation JSON layouts into C# partial classes that build element trees and bind them to view models through observables, and checks layouts and their use. It reads each element's properties, signals and children from the control types, so a new property or control needs no change here.</Description>
+    <Description>Turns HyperPresentation JSON layouts into C# partial classes that build element trees and bind them to view models through observables. It reads each element's properties, signals and children from the control types, so a new property or control needs no change here.</Description>
   </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
-    <!-- Compiled against only: the compiler and the IDE load System.Text.Json themselves, so the generator ships none. -->
-    <PackageReference Include="System.Text.Json" PrivateAssets="all" ExcludeAssets="runtime" />
-  </ItemGroup>
-
-  <!-- The shared props alias System.Threading.Lock, which netstandard2.0 does not have. -->
-  <ItemGroup>
-    <Using Remove="System.Threading.Lock" />
-  </ItemGroup>
-
-  <!-- The name an icon declared inside one control gets is made by the same code here and in the end points' generators. -->
-  <ItemGroup>
-    <Compile Include="..\HyperPresentation.Icons.Shared\IconNames.cs" Link="Shared\IconNames.cs" />
-    <!-- The pattern matcher is the library's own, all but its vector scan, so a value is judged alike in a build and in an app. -->
-    <Compile Include="..\HyperPresentation.Core\Patterns\*.cs" Exclude="..\HyperPresentation.Core\Patterns\PatternScan.cs" Link="Patterns\%(Filename).cs" />
-    <!-- app.ui.json is read by the same code here and in the build task, so both judge it alike. -->
-    <Compile Include="..\HyperPresentation.App.Shared\*.cs" Link="Description\%(Filename).cs" />
-    <Compile Include="..\HyperPresentation.Icons.Shared\GeneratedMarks.cs" Link="Shared\GeneratedMarks.cs" />
-  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="HyperPresentation.Controls.Generator.Tests" />

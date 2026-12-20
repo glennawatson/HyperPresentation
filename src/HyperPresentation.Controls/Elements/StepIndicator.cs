@@ -4,7 +4,6 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -18,9 +17,6 @@ public sealed partial class StepIndicator : IGenerated
     /// <summary>The most steps shown.</summary>
     /// <remarks>Internal: a public constant is copied into callers.</remarks>
     internal const int MostSteps = Painting.StepIndicatorPainter.MostSteps;
-
-    /// <summary>Signals each step the user goes to.</summary>
-    private readonly Signal<int> _currentChanged = new();
 
     /// <summary>Gets or sets the names of the steps, in order; at most twenty are shown.</summary>
     [System.ComponentModel.Localizable(true)]
@@ -46,7 +42,7 @@ public sealed partial class StepIndicator : IGenerated
     } = true;
 
     /// <summary>Gets the steps the user goes to.</summary>
-    public IObservable<int> CurrentChanged => _currentChanged;
+    public partial IObservable<int> CurrentChanged { get; }
 
     /// <summary>Gets the text of the step numbers, kept so frames make no strings.</summary>
     public Painting.NumberTexts StepTexts { get; } = new(MostSteps);
@@ -74,12 +70,5 @@ public sealed partial class StepIndicator : IGenerated
 
         Current = step;
         _currentChanged.OnNext(step);
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _currentChanged.OnCompleted();
-        _currentChanged.Dispose();
     }
 }

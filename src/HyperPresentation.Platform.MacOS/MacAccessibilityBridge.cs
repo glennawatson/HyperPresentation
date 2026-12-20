@@ -9,6 +9,7 @@ using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Rendering.Metal.ObjectiveC;
 using HyperPresentation.Windowing.Accessibility;
+using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Platform.MacOS;
 
@@ -70,7 +71,7 @@ public sealed class MacAccessibilityBridge : IAccessibilityBridge
         _changes?.Dispose();
         _tree = tree;
         _reading = false;
-        _changes = tree.Changes.Subscribe(new ChangeObserver(this));
+        _changes = tree.Changes.SubscribeSafe(Hear, static _ => { });
     }
 
     /// <inheritdoc/>
@@ -245,33 +246,16 @@ public sealed class MacAccessibilityBridge : IAccessibilityBridge
             info.ToPointer());
     }
 
-    /// <summary>Passes the tree's changes to the bridge.</summary>
-    /// <param name="bridge">The bridge.</param>
-    private sealed class ChangeObserver(MacAccessibilityBridge bridge) : IObserver<AccessibleChange>
+    /// <summary>Tells VoiceOver of a change to the tree.</summary>
+    /// <param name="change">The change.</param>
+    private void Hear(AccessibleChange change)
     {
-        /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnNext(AccessibleChange value)
+        if (change is { Kind: AccessibleChangeKind.Announcement, Message: { } message })
         {
-            if (value is { Kind: AccessibleChangeKind.Announcement, Message: { } message })
-            {
-                bridge.Announce(message);
-                return;
-            }
-
-            bridge.Publish();
+            Announce(message);
+            return;
         }
 
-        /// <inheritdoc/>
-        public void OnError(Exception error)
-        {
-            // A failed change stream leaves VoiceOver with what was last published.
-        }
-
-        /// <inheritdoc/>
-        public void OnCompleted()
-        {
-            // A finished change stream leaves VoiceOver with what was last published.
-        }
+        Publish();
     }
 }

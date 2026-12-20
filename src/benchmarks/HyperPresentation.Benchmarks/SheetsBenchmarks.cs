@@ -9,9 +9,9 @@ using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Controls.Tests;
 using HyperPresentation.Controls.Theming;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Rendering.Cpu;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Benchmarks;
 
@@ -103,11 +103,11 @@ public class SheetsBenchmarks
         column.Add(_view);
         _host = ElementHost.Attach(column, new(SoftPalettes.Light, ControlMetrics.Default, _shapes, new BlockTextPainter()));
         _host.Resize(new(0, 0, FrameWidth, FrameHeight));
-        _ = ElementInput.Handle(_host, new(WindowEventKind.PointerMoved, FrameWidth >> 1, FrameHeight >> 1, 0, 0));
+        _ = ElementInput.PointerMoved(_host, new(FrameWidth >> 1, FrameHeight >> 1, PointerButtons.None, KeyModifiers.None));
         Settle();
-        _ = ElementInput.Handle(_host, new(WindowEventKind.Scrolled, 0, -WindowEvent.ScrollNotch, 0, 0));
+        _ = ElementInput.Scrolled(_host, new(0, -1, KeyModifiers.None));
         Settle();
-        _ = ElementInput.Handle(_host, new(WindowEventKind.Scrolled, 0, WindowEvent.ScrollNotch, 0, 0));
+        _ = ElementInput.Scrolled(_host, new(0, 1, KeyModifiers.None));
         Settle();
         _shapeMarks =
         [
@@ -172,16 +172,16 @@ public class SheetsBenchmarks
     /// <summary>Moves the pointer over the sheets, which signals the point under it.</summary>
     /// <returns>Whether the tree used the move.</returns>
     [Benchmark]
-    public bool HoverMove() => ElementInput.Handle(_host, new(WindowEventKind.PointerMoved, FrameWidth >> 1, FrameHeight >> 1, 0, 0));
+    public bool HoverMove() => ElementInput.PointerMoved(_host, new(FrameWidth >> 1, FrameHeight >> 1, PointerButtons.None, KeyModifiers.None));
 
     /// <summary>Scrolls a notch down and draws, then back and draws.</summary>
     /// <returns>Whether both notches scrolled.</returns>
     [Benchmark]
     public bool ScrollFrames()
     {
-        var down = ElementInput.Handle(_host, new(WindowEventKind.Scrolled, 0, -WindowEvent.ScrollNotch, 0, 0));
+        var down = ElementInput.Scrolled(_host, new(0, -1, KeyModifiers.None));
         Paint();
-        var up = ElementInput.Handle(_host, new(WindowEventKind.Scrolled, 0, WindowEvent.ScrollNotch, 0, 0));
+        var up = ElementInput.Scrolled(_host, new(0, 1, KeyModifiers.None));
         Paint();
         return down && up;
     }

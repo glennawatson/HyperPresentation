@@ -339,7 +339,7 @@ public sealed class ElementAccessibilityEdgeTests
         using var watch = window.Tree!.Changes.SubscribeSafe(change => told.Add(change.Kind));
         ui.Host.Focus(button);
 
-        window.Raise(new(WindowEventKind.StateChanged, 0, 0, 0, 0));
+        window.StateChanged.OnNext(WindowStates.None);
 
         await Assert.That(told).Contains(AccessibleChangeKind.Focus);
     }
@@ -352,7 +352,7 @@ public sealed class ElementAccessibilityEdgeTests
         using var window = new FakeWindow(Side, Side) { HasBridge = false };
         using var ui = UiWindow.Attach(window, Stack(new Button()), new(Beta, 0, 0));
 
-        window.Raise(new(WindowEventKind.StateChanged, 0, 0, 0, 0));
+        window.StateChanged.OnNext(WindowStates.None);
 
         await Assert.That(window.Tree).IsNull();
     }

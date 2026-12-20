@@ -17,9 +17,8 @@
     <Compile Include="..\Shared\LayoutText.cs" Link="Shared\LayoutText.cs" />
     <Compile Include="..\Shared\ProjectProperties.cs" Link="Shared\ProjectProperties.cs" />
     <Compile Include="..\Shared\PropertyValues.cs" Link="Shared\PropertyValues.cs" />
+    <Compile Include="..\Shared\Layouts\*.cs" Link="Shared\Layouts\%(Filename).cs" />
     <Using Include="HyperPresentation.Testing" />
-    <!-- The projects the layout fuzzer starts from. -->
-    <None Include="Seeds\layout-seeds.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

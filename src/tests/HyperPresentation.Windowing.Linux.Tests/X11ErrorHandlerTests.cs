@@ -14,7 +14,7 @@ using LinuxNative = HyperPresentation.Platform.Linux.X11.NativeMethods;
 
 namespace HyperPresentation.Windowing.Tests;
 
-/// <summary>Checks how errors the X server reports are read, reported to the window's logger, and passed on when they are not the window's.</summary>
+/// <summary>Checks how errors the X server reports are read, reported to the window's logger, and dropped when they are not the window's.</summary>
 public sealed class X11ErrorHandlerTests
 {
     /// <summary>The size of an XErrorEvent on 64-bit Linux.</summary>
@@ -137,45 +137,14 @@ public sealed class X11ErrorHandlerTests
         await Assert.That(logger.Entries.Length).IsEqualTo(reported);
     }
 
-    /// <summary>Verifies an error on a display no window here registered goes to the handler that was in place before, which keeps another library's own handling.</summary>
+    /// <summary>Verifies an error on a display no window here registered is dropped.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Route_AnotherDisplay_GoesToThePreviousHandler()
-    {
-        X11ErrorStandIns.Reset();
-        var error = ErrorEvent(BadMatch, RequestCode, MinorCode, ResourceId, Serial);
-        var display = await OpenAsync(null);
-
-        var result = WithPrevious(display, X11ErrorStandIns.Address, () => X11ErrorHandler.Route(display, error));
-        X11Display.Close(display);
-
-        await Assert.That(result).IsEqualTo(X11ErrorStandIns.Result);
-        await Assert.That(X11ErrorStandIns.Calls).IsEqualTo(1);
-        await Assert.That(X11ErrorStandIns.LastDisplay).IsEqualTo(display);
-        await Assert.That(X11ErrorStandIns.LastError.AsSpan().SequenceEqual(error)).IsTrue();
-    }
-
-    /// <summary>Verifies an error on a display no window here registered is dropped when there was no handler before.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task Route_AnotherDisplayWithNoPreviousHandler_IsDropped()
+    public async Task Route_AnotherDisplay_IsDropped()
     {
         var display = await OpenAsync(null);
 
-        var result = WithoutPrevious(display, () => X11ErrorHandler.Route(display, ErrorEvent(BadMatch, RequestCode, MinorCode, ResourceId, Serial)));
-        X11Display.Close(display);
-
-        await Assert.That(result).IsEqualTo(0);
-    }
-
-    /// <summary>Verifies a previous handler that is no handler at all is not called.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task Route_AnotherDisplayWithAnEmptyPreviousHandler_IsDropped()
-    {
-        var display = await OpenAsync(null);
-
-        var result = WithPrevious(display, 0, () => X11ErrorHandler.Route(display, ErrorEvent(BadMatch, RequestCode, MinorCode, ResourceId, Serial)));
+        var result = X11ErrorHandler.Route(display, ErrorEvent(BadMatch, RequestCode, MinorCode, ResourceId, Serial));
         X11Display.Close(display);
 
         await Assert.That(result).IsEqualTo(0);
@@ -264,48 +233,6 @@ public sealed class X11ErrorHandlerTests
         RecordingLogger logger = new();
         X11Display.Close(await OpenAsync(logger).ConfigureAwait(false));
         return new(logger);
-    }
-
-    /// <summary>Runs a call while the handler that was in place before is a given one, and puts back what was there.</summary>
-    /// <param name="display">The display, which the table of process-wide data locks.</param>
-    /// <param name="previous">The handler to use, or 0 for one that is not a handler.</param>
-    /// <param name="call">The call.</param>
-    /// <returns>What the call gives.</returns>
-    private static int WithPrevious(nint display, nint previous, Func<int> call)
-    {
-        var had = LinuxNative.XFindContext(display, X11ErrorHandler.ProcessKey, X11ErrorHandler.PreviousContext, out var kept) == 0;
-        _ = LinuxNative.XSaveContext(display, X11ErrorHandler.ProcessKey, X11ErrorHandler.PreviousContext, previous);
-        try
-        {
-            return call();
-        }
-        finally
-        {
-            _ = had
-                ? LinuxNative.XSaveContext(display, X11ErrorHandler.ProcessKey, X11ErrorHandler.PreviousContext, kept)
-                : LinuxNative.XDeleteContext(display, X11ErrorHandler.ProcessKey, X11ErrorHandler.PreviousContext);
-        }
-    }
-
-    /// <summary>Runs a call while no handler is kept as the one before, and puts back what was there.</summary>
-    /// <param name="display">The display, which the table of process-wide data locks.</param>
-    /// <param name="call">The call.</param>
-    /// <returns>What the call gives.</returns>
-    private static int WithoutPrevious(nint display, Func<int> call)
-    {
-        var had = LinuxNative.XFindContext(display, X11ErrorHandler.ProcessKey, X11ErrorHandler.PreviousContext, out var kept) == 0;
-        _ = LinuxNative.XDeleteContext(display, X11ErrorHandler.ProcessKey, X11ErrorHandler.PreviousContext);
-        try
-        {
-            return call();
-        }
-        finally
-        {
-            if (had)
-            {
-                _ = LinuxNative.XSaveContext(display, X11ErrorHandler.ProcessKey, X11ErrorHandler.PreviousContext, kept);
-            }
-        }
     }
 
     /// <summary>Builds an error event.</summary>

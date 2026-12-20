@@ -6,7 +6,6 @@ using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -54,11 +53,10 @@ public sealed class ElementMediaPlayersFuzzTests
     private static Gen<PlayerStep> Steps { get; } = Gen.Select(
         Gen.Enum<PlayerAction>(),
         FuzzInputs.Key,
-        Gen.Enum<WindowEventKind>().Where(static kind => kind != WindowEventKind.KeyDown),
         Gen.Int[0, MostSide],
-        Gen.Int[0, 1 << 3],
+        InputSteps.Buttons,
         FuzzValues.Double,
-        static (action, key, kind, size, buttons, number) => new PlayerStep(action, key, kind, size, (uint)buttons, number));
+        static (action, key, size, buttons, number) => new PlayerStep(action, key, size, buttons, number));
 
     /// <summary>Verifies volume and position stay in range, only the named keys and a left press are used, and a switched-off player uses nothing.</summary>
     /// <param name="cancellationToken">Cancels the test.</param>
@@ -162,18 +160,18 @@ public sealed class ElementMediaPlayersFuzzTests
     /// <returns><see langword="true"/> when the rule held.</returns>
     private static bool KeyRule(MediaPlayer player, Key key)
     {
-        var taken = ElementMediaPlayers.Handle(player, new(WindowEventKind.KeyDown, 0, 0, (uint)key, 0));
+        var taken = ElementMediaPlayers.KeyDown(player, new(key, KeyModifiers.None));
         return !taken || (player.IsEnabled && Array.IndexOf(Named, key) >= 0);
     }
 
-    /// <summary>Sends a pointer event and checks it is used only if it is a left press while the player is on.</summary>
+    /// <summary>Sends a press and checks it is used only if it is of the left button while the player is on.</summary>
     /// <param name="player">The player.</param>
     /// <param name="step">The step with the event.</param>
     /// <returns><see langword="true"/> when the rule held.</returns>
     private static bool PointerRule(MediaPlayer player, PlayerStep step)
     {
-        var taken = ElementMediaPlayers.Handle(player, new(step.Kind, step.Size, step.Size, step.Buttons, 0));
-        var left = step.Kind == WindowEventKind.PointerDown && (step.Buttons & (uint)PointerButtons.Left) != 0;
+        var taken = ElementMediaPlayers.PointerDown(player, new(step.Size, step.Size, step.Buttons, KeyModifiers.None));
+        var left = (step.Buttons & PointerButtons.Left) != 0;
         return !taken || (player.IsEnabled && left);
     }
 
@@ -186,9 +184,8 @@ public sealed class ElementMediaPlayersFuzzTests
     /// <summary>One step of a run.</summary>
     /// <param name="Action">What happens.</param>
     /// <param name="Key">The key, for a key step.</param>
-    /// <param name="Kind">The kind of event, for a pointer step.</param>
     /// <param name="Size">A place or side, in pixels.</param>
     /// <param name="Buttons">The buttons of a pointer step.</param>
     /// <param name="Number">A volume.</param>
-    private sealed record PlayerStep(PlayerAction Action, Key Key, WindowEventKind Kind, int Size, uint Buttons, double Number);
+    private sealed record PlayerStep(PlayerAction Action, Key Key, int Size, PointerButtons Buttons, double Number);
 }

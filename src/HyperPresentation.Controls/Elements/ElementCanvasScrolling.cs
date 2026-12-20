@@ -59,23 +59,32 @@ public static class ElementCanvasScrolling
         ? canvas.Bounds with { Width = canvas.Scroll.Viewport.Width, Height = canvas.Scroll.Viewport.Height }
         : canvas.Bounds;
 
-    /// <summary>Handles unclaimed scrolling from the wheel or the focused canvas's navigation keys.</summary>
+    /// <summary>Scrolls by the wheel, or across with Shift held.</summary>
     /// <param name="host">The host.</param>
     /// <param name="canvas">The canvas.</param>
-    /// <param name="windowEvent">The input.</param>
+    /// <param name="input">How far it scrolled.</param>
     /// <returns>Whether it scrolled.</returns>
-    public static bool Navigate(ElementHost host, Canvas canvas, in WindowEvent windowEvent)
+    public static bool Scrolled(ElementHost host, Canvas canvas, in ScrollInput input)
     {
-        var line = (double)host.Look.Metrics.RowHeight;
-        if (windowEvent.Kind == WindowEventKind.Scrolled && windowEvent.Held is KeyModifiers.None or KeyModifiers.Shift)
+        if (input.Held is not (KeyModifiers.None or KeyModifiers.Shift))
         {
-            var step = line * RowsPerNotch / WindowEvent.ScrollNotch;
-            var across = windowEvent.Held == KeyModifiers.Shift && windowEvent.X == 0;
-            var scroll = canvas.Scroll;
-            return MoveTo(canvas, scroll.X - (step * (across ? windowEvent.Y : windowEvent.X)), scroll.Y - (across ? 0 : step * windowEvent.Y));
+            return false;
         }
 
-        if (windowEvent.Kind != WindowEventKind.KeyDown || windowEvent.Held != KeyModifiers.None || !KeyScroll(canvas, windowEvent.Key, line))
+        var step = (double)host.Look.Metrics.RowHeight * RowsPerNotch;
+        var across = input.Held == KeyModifiers.Shift && Math.Abs(input.Left) <= 0;
+        var scroll = canvas.Scroll;
+        return MoveTo(canvas, scroll.X - (step * (across ? input.Up : input.Left)), scroll.Y - (across ? 0 : step * input.Up));
+    }
+
+    /// <summary>Scrolls by the arrows, the page keys, Home and End.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="canvas">The canvas.</param>
+    /// <param name="input">The key.</param>
+    /// <returns>Whether it scrolled.</returns>
+    public static bool KeyDown(ElementHost host, Canvas canvas, in KeyInput input)
+    {
+        if (input.Held != KeyModifiers.None || !KeyScroll(canvas, input.Key, host.Look.Metrics.RowHeight))
         {
             return false;
         }
@@ -85,20 +94,6 @@ public static class ElementCanvasScrolling
         return true;
     }
 
-    /// <summary>Claims bar presses and captured drags before the canvas content sees the pointer.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="canvas">The canvas.</param>
-    /// <param name="windowEvent">The input.</param>
-    /// <param name="usable">Whether the canvas can start a new press.</param>
-    /// <returns>Whether to keep the event from the content.</returns>
-    public static bool OfferPointer(ElementHost host, Canvas canvas, in WindowEvent windowEvent, bool usable) => windowEvent.Kind switch
-    {
-        WindowEventKind.PointerDown when usable => Press(host, canvas, windowEvent),
-        WindowEventKind.PointerMoved when usable || (host.Pressed == canvas && canvas.BarPress is not null) => Move(host, canvas, windowEvent, usable),
-        WindowEventKind.PointerUp when usable || host.Pressed == canvas => Release(host, canvas, windowEvent),
-        _ => false,
-    };
-
     /// <summary>Draws the overflow bars outside the content's clip.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
@@ -107,6 +102,101 @@ public static class ElementCanvasScrolling
     {
         DrawBar(pass, host, canvas, Orientation.Vertical);
         DrawBar(pass, host, canvas, Orientation.Horizontal);
+    }
+
+    /// <summary>Starts a thumb drag or scrolls by a page when the track is pressed.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="canvas">The canvas.</param>
+    /// <param name="pointer">The press.</param>
+    /// <returns>Whether the press landed outside the content on a bar.</returns>
+    public static bool PointerDown(ElementHost host, Canvas canvas, in PointerInput pointer)
+    {
+        if ((pointer.Buttons & PointerButtons.Left) == 0)
+        {
+            return false;
+        }
+
+        canvas.BarPress = null;
+        if (BarAt(canvas, pointer.X, pointer.Y) is not { } axis)
+        {
+            return false;
+        }
+
+        var bar = CanvasScrollBar.From(canvas, axis);
+        var thumb = bar.Thumb(host.Look);
+        var grab = ScrollThumbs.Grab(bar, thumb, pointer.X, pointer.Y);
+        canvas.BarPress = new(axis, grab);
+        if (grab is null)
+        {
+            SetOffset(canvas, axis, ScrollThumbs.Page(bar, thumb, pointer.X, pointer.Y));
+        }
+
+        canvas.Redraw();
+        return true;
+    }
+
+    /// <summary>Moves a dragged thumb or tracks hover without sending bar positions to the content.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="canvas">The canvas.</param>
+    /// <param name="pointer">The pointer movement.</param>
+    /// <param name="usable">Whether the drag can still change the offset.</param>
+    /// <returns>Whether to withhold the movement from content.</returns>
+    public static bool PointerMoved(ElementHost host, Canvas canvas, in PointerInput pointer, bool usable)
+    {
+        if (host.Pressed == canvas)
+        {
+            if (canvas.BarPress is not { } press)
+            {
+                return false;
+            }
+
+            if (press.ThumbGrab is { } grab && usable)
+            {
+                Drag(host.Look, canvas, press.Axis, grab, in pointer);
+            }
+
+            return true;
+        }
+
+        if (!usable)
+        {
+            return false;
+        }
+
+        var hit = BarAt(canvas, pointer.X, pointer.Y);
+        if (hit != BarAt(canvas, host.PointerAt.X, host.PointerAt.Y))
+        {
+            canvas.Redraw();
+        }
+
+        return hit is not null;
+    }
+
+    /// <summary>Ends a bar press without sending an unmatched release to the content.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="canvas">The canvas.</param>
+    /// <param name="pointer">The release.</param>
+    /// <param name="usable">Whether the canvas takes input.</param>
+    /// <returns>Whether to withhold the release from the content.</returns>
+    public static bool PointerUp(ElementHost host, Canvas canvas, in PointerInput pointer, bool usable)
+    {
+        if (host.Pressed != canvas)
+        {
+            return usable && BarAt(canvas, pointer.X, pointer.Y) is not null;
+        }
+
+        if (canvas.BarPress is null)
+        {
+            return false;
+        }
+
+        if ((pointer.Buttons & PointerButtons.Left) != 0)
+        {
+            canvas.BarPress = null;
+            canvas.Redraw();
+        }
+
+        return true;
     }
 
     /// <summary>Makes a side of the content a length the scrolling can work with.</summary>
@@ -145,105 +235,16 @@ public static class ElementCanvasScrolling
         };
     }
 
-    /// <summary>Starts a thumb drag or scrolls by a page when the track is pressed.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="canvas">The canvas.</param>
-    /// <param name="windowEvent">The press.</param>
-    /// <returns>Whether the press landed outside the content on a bar.</returns>
-    private static bool Press(ElementHost host, Canvas canvas, in WindowEvent windowEvent)
-    {
-        if ((windowEvent.Buttons & PointerButtons.Left) == 0)
-        {
-            return false;
-        }
-
-        canvas.BarPress = null;
-        if (BarAt(canvas, windowEvent.X, windowEvent.Y) is not { } axis)
-        {
-            return false;
-        }
-
-        var bar = CanvasScrollBar.From(canvas, axis);
-        var thumb = bar.Thumb(host.Look);
-        var grab = ScrollThumbs.Grab(bar, thumb, windowEvent.X, windowEvent.Y);
-        canvas.BarPress = new(axis, grab);
-        if (grab is null)
-        {
-            SetOffset(canvas, axis, ScrollThumbs.Page(bar, thumb, windowEvent.X, windowEvent.Y));
-        }
-
-        canvas.Redraw();
-        return true;
-    }
-
-    /// <summary>Moves a dragged thumb or tracks hover without sending bar positions to the content.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="canvas">The canvas.</param>
-    /// <param name="windowEvent">The pointer movement.</param>
-    /// <param name="usable">Whether the drag can still change the offset.</param>
-    /// <returns>Whether to withhold the movement from content.</returns>
-    private static bool Move(ElementHost host, Canvas canvas, in WindowEvent windowEvent, bool usable)
-    {
-        if (host.Pressed == canvas)
-        {
-            if (canvas.BarPress is not { } press)
-            {
-                return false;
-            }
-
-            if (press.ThumbGrab is { } grab && usable)
-            {
-                Drag(host.Look, canvas, press.Axis, grab, windowEvent);
-            }
-
-            return true;
-        }
-
-        var hit = BarAt(canvas, windowEvent.X, windowEvent.Y);
-        if (hit != BarAt(canvas, host.PointerAt.X, host.PointerAt.Y))
-        {
-            canvas.Redraw();
-        }
-
-        return hit is not null;
-    }
-
     /// <summary>Moves a thumb so the original grab point follows the pointer, even outside the bar.</summary>
     /// <param name="look">The look.</param>
     /// <param name="canvas">The canvas.</param>
     /// <param name="axis">The bar's axis.</param>
     /// <param name="grab">The grab point relative to the thumb.</param>
-    /// <param name="windowEvent">The pointer movement.</param>
-    private static void Drag(ControlLook look, Canvas canvas, Orientation axis, double grab, in WindowEvent windowEvent)
+    /// <param name="pointer">The pointer movement.</param>
+    private static void Drag(ControlLook look, Canvas canvas, Orientation axis, double grab, in PointerInput pointer)
     {
         var bar = CanvasScrollBar.From(canvas, axis);
-        SetOffset(canvas, axis, ScrollThumbs.Follow(bar, bar.Thumb(look), grab, windowEvent.X, windowEvent.Y));
-    }
-
-    /// <summary>Ends a bar press without sending an unmatched release to the content.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="canvas">The canvas.</param>
-    /// <param name="windowEvent">The release.</param>
-    /// <returns>Whether to withhold the release from the content.</returns>
-    private static bool Release(ElementHost host, Canvas canvas, in WindowEvent windowEvent)
-    {
-        if (host.Pressed != canvas)
-        {
-            return BarAt(canvas, windowEvent.X, windowEvent.Y) is not null;
-        }
-
-        if (canvas.BarPress is null)
-        {
-            return false;
-        }
-
-        if ((windowEvent.Buttons & PointerButtons.Left) != 0)
-        {
-            canvas.BarPress = null;
-            canvas.Redraw();
-        }
-
-        return true;
+        SetOffset(canvas, axis, ScrollThumbs.Follow(bar, bar.Thumb(look), grab, pointer.X, pointer.Y));
     }
 
     /// <summary>Finds the bar under the pointer.</summary>

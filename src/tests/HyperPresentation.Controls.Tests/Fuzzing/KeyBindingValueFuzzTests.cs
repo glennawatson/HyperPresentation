@@ -161,27 +161,22 @@ public sealed class KeyBindingValueFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
-    /// <summary>Verifies a change names its kind, its action and the snapshot taken, and a file made now has the current version and the entries given.</summary>
+    /// <summary>Verifies a file made now has the current version and the entries given.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
-    public async Task AnyChangeAndFile_HoldWhatTheyAreGiven()
+    public async Task AnyFileAndProblem_HoldWhatTheyAreGiven()
     {
         var checkedCases = 0;
-        Gen.Select(Gen.Enum<KeyBindingChangeKind>(), Names, ChordLists, Names, Gen.Int, Gen.Int).Sample(
-            (kind, id, chords, action, line, column) =>
+        Gen.Select(Names, ChordLists, Names, Gen.Int, Gen.Int).Sample(
+            (message, chords, action, line, column) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
-                var snapshot = new KeyBindingRegistry().Snapshot;
-                var change = new KeyBindingChange(kind, id, snapshot);
                 ImmutableArray<KeyBindingEntry> entries = [KeyBindingEntry.ForChords(action, chords)];
                 var file = KeyBindingFile.Create(entries);
-                var problem = new KeyBindingError(id, line, column, action);
+                var problem = new KeyBindingError(message, line, column, action);
                 var read = new KeyBindingRead(file, [problem]);
-                return change.Kind == kind
-                    && change.ActionId == id
-                    && ReferenceEquals(change.Snapshot, snapshot)
-                    && file.Version == KeyBindingJson.CurrentVersion
+                return file.Version == KeyBindingJson.CurrentVersion
                     && file.Entries == entries
                     && entries[0].Action == action
                     && entries[0].Chords == chords

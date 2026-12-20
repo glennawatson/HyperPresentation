@@ -9,7 +9,6 @@ using HyperPresentation.Controls.Tests.Layouts;
 using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -192,7 +191,7 @@ public sealed class BindingMembersFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
-    /// <summary>Verifies that a subscription names its source and property, follows only between its start and disposal, and reports only its own property.</summary>
+    /// <summary>Verifies that a subscription reports only its own property, and nothing after it ends.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
@@ -207,18 +206,14 @@ public sealed class BindingMembersFuzzTests
                 _ = Interlocked.Increment(ref checkedCases);
                 var model = new FuzzModel();
                 var reports = 0;
-                using var values = new Signal<int>();
-                using var counting = values.SubscribeSafe(_ => reports++);
-                var watching = new PropertySubscription<FuzzModel, int>(model, nameof(FuzzModel.Value), values, static source => source.Value);
-                var idle = !watching.IsFollowing && watching.Source == model && watching.PropertyName == nameof(FuzzModel.Value);
-                watching.Start();
+                var watching = PropertyChanges.Observe(model, nameof(FuzzModel.Value), static source => source.Value).SubscribeSafe(_ => reports++);
                 model.Tell(named);
                 model.Tell(other);
                 var covered = 1 + (Covers(named) ? 1 : 0) + (Covers(other) ? 1 : 0);
-                var followed = watching.IsFollowing && reports == covered;
+                var followed = reports == covered;
                 watching.Dispose();
                 model.Tell(nameof(FuzzModel.Value));
-                return idle && followed && !watching.IsFollowing && reports == covered;
+                return followed && reports == covered;
             },
             iter: FuzzCounts.Iterations);
 

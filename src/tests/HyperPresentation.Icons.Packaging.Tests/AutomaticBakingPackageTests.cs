@@ -28,7 +28,7 @@ public sealed class AutomaticBakingPackageTests(PackedFeed feed)
 
         public sealed partial class HubView
         {
-            private static partial global::HyperPresentation.Controls.Icons.BakedScreen BakedIcons() =>
+            private static global::HyperPresentation.Controls.Icons.BakedScreen BakedIcons() =>
                 global::HyperPresentation.Icons.RuntimeIcons.Load(
                     "Consumer.HubView",
                     global::HyperPresentation.Controls.Icons.BakeTarget.Vulkan,
@@ -114,7 +114,8 @@ public sealed class AutomaticBakingPackageTests(PackedFeed feed)
         var build = await project.BuildAsync();
 
         await Assert.That(build.Succeeded).IsFalse();
-        await Assert.That(build.Output).Contains("CS8795");
+        await Assert.That(build.Output).Contains("CS0103");
+        await Assert.That(build.Output).Contains("BakedIcons");
     }
 
     /// <summary>Verifies that a source that cannot be decoded fails the build with the rule for it, when nothing is set.</summary>

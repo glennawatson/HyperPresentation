@@ -5,6 +5,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using HyperPresentation.Controls.Elements;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -32,7 +33,7 @@ internal sealed class MediaRig : IDisposable
         Container = container;
         Presentation = new(() => Interlocked.Increment(ref _requests));
         Clock = new(time);
-        Mailbox = new(null, Told.Enqueue);
+        Mailbox = new(ImmediateSequencer.Instance, Told.Enqueue);
         Controls = new();
         Streams = MediaStreams.Open(container, new(platform, acceleration, gpuWindow, true, time), Presentation, Clock);
     }

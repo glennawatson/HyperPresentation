@@ -62,9 +62,9 @@ public sealed class SheetPointerTests
         using var clicks = fixture.View.SheetClicked.SubscribeSafe(point => clicked = point);
         using var spans = fixture.View.SpanChosen.SubscribeSafe(chosen => span = chosen);
 
-        _ = fixture.Send(WindowEventKind.PointerDown, Middle, Middle, (uint)PointerButtons.Left, KeyModifiers.Shift);
+        _ = ElementInput.PointerDown(fixture.Host, new(Middle, Middle, PointerButtons.Left, KeyModifiers.Shift));
         _ = fixture.Up(Middle, Middle);
-        _ = fixture.Send(WindowEventKind.PointerDown, Middle, Middle, (uint)PointerButtons.Left, KeyModifiers.Alt);
+        _ = ElementInput.PointerDown(fixture.Host, new(Middle, Middle, PointerButtons.Left, KeyModifiers.Alt));
         _ = fixture.Move(Middle, Middle + Dragged);
 
         await Assert.That(clicked.Held).IsEqualTo(KeyModifiers.Shift);
@@ -105,7 +105,7 @@ public sealed class SheetPointerTests
         _ = fixture.Down(Middle, Middle);
         var grabbed = Shape(fixture);
         _ = fixture.Up(Middle, Middle);
-        _ = fixture.Send(WindowEventKind.KeyUp, 0, 0, (uint)Key.Space, KeyModifiers.None);
+        _ = ElementInput.KeyUp(fixture.Host, new(Key.Space, KeyModifiers.None));
         _ = fixture.Move(OnBar, Middle);
         var bar = Shape(fixture);
         _ = fixture.Down(OnBar, Middle);
@@ -116,7 +116,7 @@ public sealed class SheetPointerTests
         _ = fixture.Down(Middle, OnBar);
         var across = Shape(fixture);
         _ = fixture.Up(Middle, OnBar);
-        _ = fixture.Send(WindowEventKind.PointerDown, Middle, Middle, (uint)PointerButtons.Middle, KeyModifiers.None);
+        _ = ElementInput.PointerDown(fixture.Host, new(Middle, Middle, PointerButtons.Middle, KeyModifiers.None));
         var middle = Shape(fixture);
 
         using (Assert.Multiple())
@@ -169,12 +169,12 @@ public sealed class SheetPointerTests
         using var clicks = fixture.View.SheetClicked.SubscribeSafe(_ => signals++);
         using var spans = fixture.View.SpanChosen.SubscribeSafe(_ => signals++);
 
-        _ = fixture.Send(WindowEventKind.PointerDown, Middle, Middle, (uint)PointerButtons.Middle, KeyModifiers.None);
+        _ = ElementInput.PointerDown(fixture.Host, new(Middle, Middle, PointerButtons.Middle, KeyModifiers.None));
         _ = fixture.Move(Middle, Middle - Dragged);
-        _ = fixture.Send(WindowEventKind.PointerUp, Middle, Middle - Dragged, (uint)PointerButtons.Middle, KeyModifiers.None);
+        _ = ElementInput.PointerUp(fixture.Host, new(Middle, Middle - Dragged, PointerButtons.Middle, KeyModifiers.None));
         var scrolled = fixture.View.ScrollY;
-        _ = fixture.Send(WindowEventKind.PointerDown, Middle, Middle, (uint)PointerButtons.Middle, KeyModifiers.None);
-        _ = fixture.Send(WindowEventKind.PointerUp, Middle, Middle, (uint)PointerButtons.Middle, KeyModifiers.None);
+        _ = ElementInput.PointerDown(fixture.Host, new(Middle, Middle, PointerButtons.Middle, KeyModifiers.None));
+        _ = ElementInput.PointerUp(fixture.Host, new(Middle, Middle, PointerButtons.Middle, KeyModifiers.None));
 
         await Assert.That(scrolled).IsEqualTo(Dragged);
         await Assert.That(signals).IsEqualTo(0);
@@ -194,14 +194,14 @@ public sealed class SheetPointerTests
         _ = fixture.Move(Middle, Middle - Dragged);
         _ = fixture.Up(Middle, Middle - Dragged);
         _ = fixture.Press(Key.Space, KeyModifiers.None);
-        _ = fixture.Send(WindowEventKind.KeyUp, 0, 0, (uint)Key.Space, KeyModifiers.None);
+        _ = ElementInput.KeyUp(fixture.Host, new(Key.Space, KeyModifiers.None));
         var moved = view.ScrollY;
         _ = fixture.Press(Key.Space, KeyModifiers.None);
         var held = view.ScrollY;
-        _ = fixture.Send(WindowEventKind.KeyUp, 0, 0, (uint)Key.Space, KeyModifiers.None);
+        _ = ElementInput.KeyUp(fixture.Host, new(Key.Space, KeyModifiers.None));
         var scrolled = view.ScrollY;
-        var again = fixture.Send(WindowEventKind.KeyUp, 0, 0, (uint)Key.Space, KeyModifiers.None);
-        var other = fixture.Send(WindowEventKind.KeyUp, 0, 0, (uint)Key.A, KeyModifiers.None);
+        var again = ElementInput.KeyUp(fixture.Host, new(Key.Space, KeyModifiers.None));
+        var other = ElementInput.KeyUp(fixture.Host, new(Key.A, KeyModifiers.None));
 
         using (Assert.Multiple())
         {
@@ -258,14 +258,14 @@ public sealed class SheetPointerTests
     /// <returns>The shape.</returns>
     private static PointerCursor Shape(SheetViewFixture fixture) => UiWindow.CursorFor(fixture.View, fixture.Host);
 
-    /// <summary>An overlay that takes every event, remembers the sheet, and leaves drawing out.</summary>
+    /// <summary>An overlay that takes every press, remembers the sheet, and leaves drawing out.</summary>
     private sealed class PressTaker : ISheetOverlay
     {
-        /// <summary>Gets the sheet of the last event.</summary>
+        /// <summary>Gets the sheet of the last press.</summary>
         internal int Sheet { get; private set; } = -1;
 
         /// <inheritdoc/>
-        public bool Handle(in WindowEvent windowEvent, in SheetPoint point)
+        public bool PointerDown(in PointerInput pointer, in SheetPoint point)
         {
             Sheet = point.Sheet;
             return true;

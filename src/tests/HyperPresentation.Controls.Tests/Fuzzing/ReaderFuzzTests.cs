@@ -2,13 +2,13 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -109,13 +109,13 @@ public sealed class ReaderFuzzTests
 
             case 1 + 1 + 1:
             {
-                Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)Keys[step.Second % Keys.Length], (uint)(step.First % Kinds)));
+                _ = ElementInput.KeyDown(ui.Host, new(Keys[step.Second % Keys.Length], (KeyModifiers)(step.First % Kinds)));
                 break;
             }
 
             case 1 + 1 + 1 + 1:
             {
-                Send(ui, new(WindowEventKind.TextInput, 0, 0, (uint)(' ' + (step.Second % ('z' - ' '))), 0));
+                _ = ElementInput.TextInput(ui.Host, new(new Rune((uint)(' ' + (step.Second % ('z' - ' ')))), KeyModifiers.None));
                 break;
             }
 
@@ -132,11 +132,6 @@ public sealed class ReaderFuzzTests
             }
         }
     }
-
-    /// <summary>Sends one window event.</summary>
-    /// <param name="ui">The running tree.</param>
-    /// <param name="windowEvent">The event.</param>
-    private static void Send(UiWindow ui, in WindowEvent windowEvent) => _ = ElementInput.Handle(ui.Host, windowEvent);
 
     /// <summary>Has a reader act on a published part.</summary>
     /// <param name="window">The window.</param>
@@ -201,11 +196,11 @@ public sealed class ReaderFuzzTests
         var x = bounds.X + (step.Second % Math.Max(1, bounds.Width));
         var y = bounds.Y + (bounds.Height / (1 + 1));
         var button = (uint)(step.Second % Kinds == 0 ? PointerButtons.Right : PointerButtons.Left);
-        Send(ui, new(WindowEventKind.PointerDown, x, y, button, 0));
+        _ = ElementInput.PointerDown(ui.Host, new(x, y, (PointerButtons)button, KeyModifiers.None));
         ui.Draw();
-        Send(ui, new(WindowEventKind.PointerMoved, x + (step.First % Kinds) - (Kinds / (1 + 1)), y + (step.Second % Kinds), button, 0));
+        _ = ElementInput.PointerMoved(ui.Host, new(x + (step.First % Kinds) - (Kinds / (1 + 1)), y + (step.Second % Kinds), (PointerButtons)button, KeyModifiers.None));
         ui.Draw();
-        Send(ui, new(WindowEventKind.PointerUp, x, y, button, 0));
+        _ = ElementInput.PointerUp(ui.Host, new(x, y, (PointerButtons)button, KeyModifiers.None));
     }
 
     /// <summary>The elements of a run.</summary>

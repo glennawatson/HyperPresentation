@@ -114,13 +114,11 @@ public sealed class Win32SystemNoticeTests
         var resumed = 0;
         var ending = 0;
         var displays = 0;
-        using var notices = window.SystemMonitor!.Notices.Subscribe(notice =>
-        {
-            suspended += notice.Kind == SystemNoticeKind.Suspending ? 1 : 0;
-            resumed += notice.Kind == SystemNoticeKind.Resumed ? 1 : 0;
-            ending += notice.Kind == SystemNoticeKind.SessionEnding ? 1 : 0;
-        });
-        using var events = window.Events.Subscribe(value => displays += value.Kind == WindowEventKind.DisplaysChanged ? 1 : 0);
+        var monitor = window.SystemMonitor;
+        using var sleeping = monitor.Suspending.Subscribe(_ => suspended++);
+        using var waking = monitor.Resumed.Subscribe(_ => resumed++);
+        using var leaving = monitor.SessionEnding.Subscribe(_ => ending++);
+        using var showing = window.DisplaysChanged.Subscribe(_ => displays++);
         var handle = (nint)window.NativeHandle;
 
         // The window belongs to this thread, so the messages are sent from it, one run at a time.
@@ -196,15 +194,20 @@ public sealed class Win32SystemNoticeTests
     public async Task Window_PassesTheSystemsNewsOn()
     {
         using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
-        var kinds = new List<SystemNoticeKind>();
-        var events = new List<WindowEventKind>();
+        var suspended = 0;
+        var resumed = 0;
+        var ending = 0;
+        var displays = 0;
         var refuse = false;
-        using var notices = window.SystemMonitor!.Notices.Subscribe(notice =>
+        var monitor = window.SystemMonitor;
+        using var sleeping = monitor.Suspending.Subscribe(_ => suspended++);
+        using var waking = monitor.Resumed.Subscribe(_ => resumed++);
+        using var leaving = monitor.SessionEnding.Subscribe(notice =>
         {
-            kinds.Add(notice.Kind);
+            ending++;
             notice.Cancel = refuse;
         });
-        using var subscription = window.Events.Subscribe(value => events.Add(value.Kind));
+        using var showing = window.DisplaysChanged.Subscribe(_ => displays++);
         var handle = (nint)window.NativeHandle;
 
         _ = Win32WindowClass.WindowProcedure(handle, PowerBroadcast, Suspend, 0);
@@ -216,10 +219,10 @@ public sealed class Win32SystemNoticeTests
 
         await Assert.That(may).IsEqualTo(1);
         await Assert.That(mayNot).IsEqualTo(0);
-        await Assert.That(events).Contains(WindowEventKind.DisplaysChanged);
-        await Assert.That(kinds).Contains(SystemNoticeKind.Suspending);
-        await Assert.That(kinds).Contains(SystemNoticeKind.Resumed);
-        await Assert.That(kinds).Contains(SystemNoticeKind.SessionEnding);
+        await Assert.That(displays).IsEqualTo(1);
+        await Assert.That(suspended).IsEqualTo(1);
+        await Assert.That(resumed).IsEqualTo(1);
+        await Assert.That(ending).IsEqualTo(1 + 1);
 
         _ = Win32WindowClass.WindowProcedure(handle, SettingChange, 0, 0);
         await Assert.That(window.SystemMonitor!.Preferences.Locale).IsNotEmpty();

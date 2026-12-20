@@ -5,7 +5,7 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives.Advanced;
 
 namespace HyperPresentation.Controls.Binding;
 
@@ -25,7 +25,7 @@ public static class FileDialogViews
         ArgumentNullException.ThrowIfNull(request);
         if (ElementChanges.Owner(anchor) is not { } host)
         {
-            return Signal.Throw<string[]>(new InvalidOperationException("The element a file chooser is shown over is not in a window."));
+            return new ImmediateThrowSignal<string[]>(new InvalidOperationException("The element a file chooser is shown over is not in a window."));
         }
 
         return host.Platform is { } platform ? FileDialogs.Show(platform, host, request) : FileDialogs.ShowDrawn(host, request);

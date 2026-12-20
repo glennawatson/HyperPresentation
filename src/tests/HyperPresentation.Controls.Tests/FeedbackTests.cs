@@ -5,7 +5,6 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.HostInput;
 
@@ -139,9 +138,9 @@ public sealed class FeedbackTests
         host.ShowPopover(popover, button);
         Paint(frame, host);
         var below = popover.Bounds.Y >= button.Bounds.Bottom;
-        _ = ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Tab, 0));
+        _ = ElementInput.KeyDown(host, new(Key.Tab, KeyModifiers.None));
         var typing = host.Focused;
-        _ = ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Escape, 0));
+        _ = ElementInput.KeyDown(host, new(Key.Escape, KeyModifiers.None));
 
         await Assert.That(below).IsTrue();
         await Assert.That(typing).IsEqualTo(field);

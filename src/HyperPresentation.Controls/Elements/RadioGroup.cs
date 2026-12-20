@@ -4,7 +4,6 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -15,9 +14,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("RadioGroup {Name}: {SelectedIndex}")]
 public sealed partial class RadioGroup : IGenerated, IPanel
 {
-    /// <summary>Signals each choice the user makes.</summary>
-    private readonly Signal<int> _selectionChanged = new();
-
     /// <summary>Gets or sets the place of the chosen radio button among the group's radio buttons, or -1. Setting it from code signals nothing.</summary>
     [Range(-1, int.MaxValue)]
     public int SelectedIndex
@@ -25,22 +21,17 @@ public sealed partial class RadioGroup : IGenerated, IPanel
         get => PlaceOf(null);
         set
         {
-            var place = 0;
-            foreach (var child in Children)
+            var before = SelectedIndex;
+            Check(value);
+            if (SelectedIndex != before)
             {
-                if (child is not RadioButton radio)
-                {
-                    continue;
-                }
-
-                radio.IsChecked = place == value;
-                place++;
+                ElementState.RaisePropertyChanged(this, nameof(SelectedIndex));
             }
         }
     }
 
     /// <summary>Gets the choices the user makes.</summary>
-    public IObservable<int> SelectedIndexChanged => _selectionChanged;
+    public partial IObservable<int> SelectedIndexChanged { get; }
 
     /// <summary>Signals that the user chose one of the group's buttons.</summary>
     /// <param name="radio">The button, one of the group's.</param>
@@ -54,14 +45,25 @@ public sealed partial class RadioGroup : IGenerated, IPanel
             throw new ArgumentException("The button is not in this group.", nameof(radio));
         }
 
-        _selectionChanged.OnNext(place);
+        ElementState.RaisePropertyChanged(this, nameof(SelectedIndex));
+        _selectedIndexChanged.OnNext(place);
     }
 
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
+    /// <summary>Checks the radio button at a place, and clears the others.</summary>
+    /// <param name="checkedPlace">The place, or -1 to clear them all.</param>
+    private void Check(int checkedPlace)
     {
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
+        var place = 0;
+        foreach (var child in Children)
+        {
+            if (child is not RadioButton radio)
+            {
+                continue;
+            }
+
+            radio.IsChecked = place == checkedPlace;
+            place++;
+        }
     }
 
     /// <summary>Finds a radio button's place among the group's radio buttons, or the checked one's when none is named.</summary>

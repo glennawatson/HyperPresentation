@@ -28,16 +28,13 @@ internal sealed class X11WindowHarness : IDisposable
     private const int LeaveNotifyType = 8;
 
     /// <summary>What the window reported to followers.</summary>
-    private readonly List<WindowEvent> _events = [];
+    private readonly WindowLog _log;
 
     /// <summary>The file lists the window published.</summary>
     private readonly List<string[]> _drops = [];
 
     /// <summary>What the peer received while the window was pumped.</summary>
     private readonly List<PeerEvent> _peerEvents = [];
-
-    /// <summary>The window events subscription.</summary>
-    private readonly IDisposable _following;
 
     /// <summary>The file drops subscription.</summary>
     private readonly IDisposable _followingDrops;
@@ -49,7 +46,7 @@ internal sealed class X11WindowHarness : IDisposable
         Name = name;
         Window = new(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), null, name);
         Peer = new(name);
-        _following = Window.Events.SubscribeSafe(_events.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
+        _log = new(Window);
         _followingDrops = Window.FileDrops.SubscribeSafe(_drops.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
     }
 
@@ -63,7 +60,7 @@ internal sealed class X11WindowHarness : IDisposable
     internal X11Peer Peer { get; }
 
     /// <summary>Gets what the window reported to followers.</summary>
-    internal IReadOnlyList<WindowEvent> Events => _events;
+    internal IReadOnlyList<WindowReport> Events => _log.Reports;
 
     /// <summary>Gets the file lists the window published.</summary>
     internal IReadOnlyList<string[]> Drops => _drops;
@@ -74,7 +71,7 @@ internal sealed class X11WindowHarness : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        _following.Dispose();
+        _log.Dispose();
         _followingDrops.Dispose();
         Peer.Dispose();
         Window.Dispose();
@@ -120,9 +117,9 @@ internal sealed class X11WindowHarness : IDisposable
     /// <returns><see langword="true"/> when the leave was reported.</returns>
     internal bool Flush()
     {
-        var before = _events.Count(static found => found.Kind == WindowEventKind.PointerLeft);
+        var before = _log.Count(nameof(IPlatformWindow.PointerLeft));
         Peer.SendPlain((nint)Window.NativeHandle, LeaveNotifyType);
-        return PumpUntil(() => _events.Count(static found => found.Kind == WindowEventKind.PointerLeft) > before);
+        return PumpUntil(() => _log.Count(nameof(IPlatformWindow.PointerLeft)) > before);
     }
 
     /// <summary>
@@ -133,7 +130,7 @@ internal sealed class X11WindowHarness : IDisposable
     internal bool Settle()
     {
         var settled = Flush();
-        _events.Clear();
+        _log.Reports.Clear();
         return settled;
     }
 
@@ -166,5 +163,5 @@ internal sealed class X11WindowHarness : IDisposable
     /// <summary>Pumps the window until it has reported a number of events, and the peer's own events have settled.</summary>
     /// <param name="count">The number of events.</param>
     /// <returns><see langword="true"/> when the window reported them.</returns>
-    internal bool PumpUntilEvents(int count) => PumpUntil(() => _events.Count >= count);
+    internal bool PumpUntilEvents(int count) => PumpUntil(() => _log.Reports.Count >= count);
 }

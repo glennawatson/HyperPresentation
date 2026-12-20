@@ -21,9 +21,35 @@ public interface ISheetOverlay
         // What an app marks through the view needs no drawing of its own.
     }
 
-    /// <summary>Offers an input event before the view scrolls with it: a press, move or release with the point under the pointer, or a key with no point.</summary>
-    /// <param name="windowEvent">The event.</param>
+    /// <summary>Takes a button going down on the view, before the view pans with it.</summary>
+    /// <param name="pointer">The pointer, in the window's device pixels.</param>
     /// <param name="point">The point on the sheet under the pointer, or a point on no sheet.</param>
-    /// <returns><see langword="true"/> when the overlay used it, so the view does not pan or scroll with it.</returns>
-    bool Handle(in WindowEvent windowEvent, in SheetPoint point);
+    /// <returns><see langword="true"/> when the overlay used it, so the view does not pan with it.</returns>
+    bool PointerDown(in PointerInput pointer, in SheetPoint point) => false;
+
+    /// <summary>Takes the pointer moving over the view, or anywhere after a press the overlay used.</summary>
+    /// <param name="pointer">The pointer, in the window's device pixels.</param>
+    /// <param name="point">The point on the sheet under the pointer, or a point on no sheet.</param>
+    /// <returns><see langword="true"/> when the overlay used it.</returns>
+    bool PointerMoved(in PointerInput pointer, in SheetPoint point) => false;
+
+    /// <summary>Takes the button of a press the overlay used coming up.</summary>
+    /// <param name="pointer">The pointer, in the window's device pixels.</param>
+    /// <param name="point">The point on the sheet under the pointer, or a point on no sheet.</param>
+    void PointerUp(in PointerInput pointer, in SheetPoint point)
+    {
+        // An overlay that uses no press has nothing to finish.
+    }
+
+    /// <summary>Hears that a press it used ended without the button coming up, so it lets go without acting on the press.</summary>
+    /// <param name="pointer">The pointer, in the window's device pixels.</param>
+    void PointerCancelled(in PointerInput pointer)
+    {
+        // An overlay that uses no press has nothing to let go of.
+    }
+
+    /// <summary>Takes a key going down while the view has the keyboard, before the view scrolls with it.</summary>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the overlay used it, so the view does not scroll with it.</returns>
+    bool KeyDown(in KeyInput key) => false;
 }

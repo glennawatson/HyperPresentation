@@ -8,7 +8,6 @@ using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -19,18 +18,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("TreeView {Name}: {Roots.Count} roots")]
 public sealed partial class TreeView : IKeyboardElement, ILazyTreeRows, IGenerated, IRowView, IAccessibleParts, IEndRows
 {
-    /// <summary>Signals each item the user makes current.</summary>
-    private readonly Signal<TreeNode> _selectionChanged = new();
-
-    /// <summary>Signals each item the user opens with Enter.</summary>
-    private readonly Signal<TreeNode> _activated = new();
-
-    /// <summary>Signals each item that opens or closes.</summary>
-    private readonly Signal<TreeNode> _expandedChanged = new();
-
-    /// <summary>Signals each item that stands for items still to come, as it comes into view.</summary>
-    private readonly Signal<TreeNode> _moreShown = new();
-
     /// <summary>The shown items that stand for items still to come.</summary>
     private readonly List<TreeNode> _more = [];
 
@@ -80,7 +67,7 @@ public sealed partial class TreeView : IKeyboardElement, ILazyTreeRows, IGenerat
     public int LoadAheadRows
     {
         get;
-        set => field = Math.Max(0, value);
+        set => SetValue(ref field, Math.Max(0, value));
     }
 
     /// <summary>
@@ -94,7 +81,7 @@ public sealed partial class TreeView : IKeyboardElement, ILazyTreeRows, IGenerat
     public EndWatch EndWatch { get; } = new();
 
     /// <inheritdoc/>
-    public IObservable<TreeNode> MoreShown => _moreShown;
+    public partial IObservable<TreeNode> MoreShown { get; }
 
     /// <summary>Gets or sets the words of a row that stands for items still to come.</summary>
     [System.ComponentModel.Localizable(true)]
@@ -105,13 +92,13 @@ public sealed partial class TreeView : IKeyboardElement, ILazyTreeRows, IGenerat
     } = "Loading…";
 
     /// <summary>Gets the items the user makes current.</summary>
-    public IObservable<TreeNode> SelectedNodeChanged => _selectionChanged;
+    public partial IObservable<TreeNode> SelectedNodeChanged { get; }
 
     /// <summary>Gets the items the user opens with Enter.</summary>
-    public IObservable<TreeNode> Activated => _activated;
+    public partial IObservable<TreeNode> Activated { get; }
 
     /// <summary>Gets the items that open and close, by the user or from code.</summary>
-    public IObservable<TreeNode> ExpandedChanged => _expandedChanged;
+    public partial IObservable<TreeNode> ExpandedChanged { get; }
 
     /// <inheritdoc/>
     public int RowCount => Rows.Count;
@@ -193,7 +180,7 @@ public sealed partial class TreeView : IKeyboardElement, ILazyTreeRows, IGenerat
         var moved = RowViewState.SelectionMoved;
         SelectedNode = node;
         RowViewState.SelectionMoved = moved;
-        _selectionChanged.OnNext(node);
+        _selectedNodeChanged.OnNext(node);
     }
 
     /// <summary>Opens the current item as the user would with Enter, and signals.</summary>
@@ -335,14 +322,6 @@ public sealed partial class TreeView : IKeyboardElement, ILazyTreeRows, IGenerat
     {
         EndWatch.Dispose();
         MoreWatch.Dispose();
-        _moreShown.OnCompleted();
-        _moreShown.Dispose();
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
-        _activated.OnCompleted();
-        _activated.Dispose();
-        _expandedChanged.OnCompleted();
-        _expandedChanged.Dispose();
     }
 
     /// <summary>Adds the rows of some items and, under each open one, its children's rows.</summary>

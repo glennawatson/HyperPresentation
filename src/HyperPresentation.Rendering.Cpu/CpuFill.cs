@@ -5,7 +5,6 @@
 using System.Runtime.CompilerServices;
 using HyperCodecs.Images;
 using HyperCodecs.Imaging;
-using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Rendering.Cpu;
 

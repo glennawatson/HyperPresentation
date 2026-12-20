@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using HyperCodecs.Imaging;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Rendering;
 
@@ -171,7 +172,7 @@ public static class ShapePainter
     /// <param name="argb">The colour.</param>
     /// <returns><see langword="true"/> when its alpha is above zero.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Visible(uint argb) => argb > Theming.ColorMath.ColorMask;
+    public static bool Visible(uint argb) => argb > ColorMath.ColorMask;
 
     /// <summary>Places one piece of a shadow.</summary>
     /// <param name="pass">The frame.</param>

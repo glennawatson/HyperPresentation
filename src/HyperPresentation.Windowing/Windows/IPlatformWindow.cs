@@ -5,7 +5,8 @@
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
 
 namespace HyperPresentation.Windowing.Windows;
 
@@ -36,44 +37,93 @@ public interface IPlatformWindow : IDisposable
     /// <summary>Gets what the system tells the app, or <see langword="null"/> when this window has nothing that hears it. The window owns it.</summary>
     ISystemMonitor? SystemMonitor => null;
 
+    /// <summary>Gets each time part of the window needs drawing again. Every observable of the window publishes on the thread that calls <see cref="PumpEvents"/>.</summary>
+    IObservable<RxVoid> Exposed { get; }
+
+    /// <summary>Gets the drawing area's new size in device pixels, each time it changes.</summary>
+    IObservable<SurfaceSize> Resized { get; }
+
+    /// <summary>Gets each time the user asks to close the window.</summary>
+    IObservable<RxVoid> CloseRequested { get; }
+
+    /// <summary>Gets the states the window is in, such as active, maximised or hidden, each time they change.</summary>
+    IObservable<WindowStates> StateChanged { get; }
+
     /// <summary>
-    /// Gets the window's events: the pointer, the keyboard, typed text, a new size, a frame to draw and the wish to close. They are
-    /// published on the thread that calls <see cref="PumpEvents"/>, while it pumps.
+    /// Gets the drawing area's size each time the window is rebuilt on a new connection to its display server. <see cref="Backend"/> and
+    /// <see cref="NativeHandle"/> have new values by then, so make again whatever was made with the old ones before returning. The old
+    /// ones are released after it.
     /// </summary>
-    IObservable<WindowEvent> Events { get; }
+    IObservable<SurfaceSize> Reconnected { get; }
+
+    /// <summary>Gets each time a display is added, removed or rearranged.</summary>
+    IObservable<RxVoid> DisplaysChanged { get; }
+
+    /// <summary>Gets each key that goes down, and again while it repeats.</summary>
+    IObservable<KeyInput> KeyDown { get; }
+
+    /// <summary>Gets each key that comes up.</summary>
+    IObservable<KeyInput> KeyUp { get; }
+
+    /// <summary>Gets each character typed. It follows the key down that made it.</summary>
+    IObservable<TypedCharacter> TextInput { get; }
+
+    /// <summary>Gets each pointer button that goes down.</summary>
+    IObservable<PointerInput> PointerDown { get; }
+
+    /// <summary>Gets each pointer button that comes up.</summary>
+    IObservable<PointerInput> PointerUp { get; }
+
+    /// <summary>Gets each move of the pointer.</summary>
+    IObservable<PointerInput> PointerMoved { get; }
+
+    /// <summary>
+    /// Gets each press that ended without the button coming up, as when the window was rebuilt while it was held. Let go without acting
+    /// on the press.
+    /// </summary>
+    IObservable<PointerInput> PointerCancelled { get; }
+
+    /// <summary>Gets each time the pointer leaves the drawing area.</summary>
+    IObservable<RxVoid> PointerLeft { get; }
+
+    /// <summary>Gets each turn of the wheel, and each scroll of a touchpad.</summary>
+    IObservable<ScrollInput> Scrolled { get; }
+
+    /// <summary>Gets the text an input method takes away beside the cursor. Any text typed with it follows.</summary>
+    IObservable<SurroundingDeletion> SurroundingDeleted { get; }
+
+    /// <summary>Gets the text an input method selects, which what it types next replaces.</summary>
+    IObservable<SurroundingSelection> SurroundingSelected { get; }
 
     /// <summary>
     /// Gets the files the user dropped on the window, one list for each drop, published on the thread that calls <see cref="PumpEvents"/>.
     /// A window whose system does not tell it about drops publishes none.
     /// </summary>
-    IObservable<string[]> FileDrops => Signal.Never<string[]>();
+    IObservable<string[]> FileDrops => ImmutableNeverSignal<string[]>.Instance;
 
     /// <summary>
     /// Gets the files the user dropped on the window with the place they let go, one value for each drop, published on the thread that calls
     /// <see cref="PumpEvents"/>. Each drop is also published on <see cref="FileDrops"/>. A window whose system does not tell it about drops
     /// publishes none.
     /// </summary>
-    IObservable<DroppedFiles> Drops => Signal.Never<DroppedFiles>();
+    IObservable<DroppedFiles> Drops => ImmutableNeverSignal<DroppedFiles>.Instance;
 
     /// <summary>Gets the text an input method is building, for text input in languages that need a composition step. A window whose system has no input method publishes none.</summary>
     /// <remarks>
     /// Planned sources: Wayland <c>zwp_text_input_v3</c> (preedit_string, commit_string and done events), X11 XIM and XIC with <c>XFilterEvent</c>,
     /// Windows <c>WM_IME_COMPOSITION</c> and macOS <c>NSTextInputClient</c>. No platform layer publishes it yet.
     /// </remarks>
-    IObservable<TextComposition> Compositions => Signal.Never<TextComposition>();
+    IObservable<TextComposition> Compositions => ImmutableNeverSignal<TextComposition>.Instance;
 
     /// <summary>Gets a value indicating whether the window is maximised: made as big as the screen allows while keeping its frame.</summary>
     bool IsMaximized => false;
 
-    /// <summary>
-    /// Gets a value indicating whether the window fills the screen with nothing round it. A change is reported on <see cref="Events"/> as
-    /// <see cref="WindowEventKind.StateChanged"/>.
-    /// </summary>
+    /// <summary>Gets a value indicating whether the window fills the screen with nothing round it. A change is reported on <see cref="StateChanged"/>.</summary>
     bool IsFullScreen => false;
 
     /// <summary>
     /// Gets a value indicating whether the window is the one the user is working in, which gets the keyboard. A change is reported on
-    /// <see cref="Events"/> as <see cref="WindowEventKind.StateChanged"/>.
+    /// <see cref="StateChanged"/>.
     /// </summary>
     bool IsActive => false;
 
@@ -232,7 +282,7 @@ public interface IPlatformWindow : IDisposable
     /// </summary>
     void Wake();
 
-    /// <summary>Reads the queued window events and publishes each one on <see cref="Events"/>.</summary>
+    /// <summary>Reads what the system has for the window and publishes each thing on its observable.</summary>
     /// <param name="timeoutMilliseconds">The longest to wait for the first event, or 0 to only read what is queued. A platform layer may return sooner.</param>
     void PumpEvents(int timeoutMilliseconds);
 

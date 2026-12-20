@@ -2,9 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using static HyperPresentation.Controls.Tests.HostInput;
 
 namespace HyperPresentation.Controls.Tests;
@@ -466,27 +466,24 @@ public sealed class ToastActionTests
         await Assert.That(rig.Host.Focused == rig.Action).IsFalse();
     }
 
-    /// <summary>Verifies only the left button's release and the pointer and key events are the toast's; other events are left to the window.</summary>
+    /// <summary>Verifies only the left button's release and the pointer and key presses are the toast's; other input is left to the window.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task OtherEvents_AreLeftToTheWindow()
+    public async Task OtherInput_IsLeftToTheWindow()
     {
         using var rig = new ToastRig();
         rig.Show();
 
-        var release = ElementInput.Handle(rig.Host, new(WindowEventKind.PointerUp, (int)rig.ActionX, (int)rig.ActionY, (uint)PointerButtons.Right, 0));
-        var text = ElementInput.Handle(rig.Host, new(WindowEventKind.TextInput, 0, 0, 'a', 0));
+        var release = ElementInput.PointerUp(rig.Host, new((int)rig.ActionX, (int)rig.ActionY, PointerButtons.Right, KeyModifiers.None));
+        var text = ElementInput.TextInput(rig.Host, new(new Rune('a'), KeyModifiers.None));
 
-        var keyUp = ElementInput.Handle(rig.Host, new(WindowEventKind.KeyUp, 0, 0, (uint)Key.F6, 0));
-        var scroll = ElementInput.Handle(rig.Host, new(WindowEventKind.Scrolled, 0, 0, 0, 0));
-
-        var exposed = ElementInput.Handle(rig.Host, new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        var keyUp = ElementInput.KeyUp(rig.Host, new(Key.F6, KeyModifiers.None));
+        var scroll = ElementInput.Scrolled(rig.Host, new(0, 0, KeyModifiers.None));
 
         await Assert.That(release).IsFalse();
         await Assert.That(text).IsFalse();
         await Assert.That(keyUp).IsFalse();
         await Assert.That(scroll).IsFalse();
-        await Assert.That(exposed).IsFalse();
         await Assert.That(rig.Host.Toast).IsNotNull();
     }
 
@@ -563,5 +560,5 @@ public sealed class ToastActionTests
     /// <param name="button">The button.</param>
     /// <returns>Whether the press was used.</returns>
     private static bool PressWith(ToastRig rig, PointerButtons button) =>
-        ElementInput.Handle(rig.Host, new(WindowEventKind.PointerDown, (int)rig.ActionX, (int)rig.ActionY, (uint)button, 0));
+        ElementInput.PointerDown(rig.Host, new((int)rig.ActionX, (int)rig.ActionY, button, KeyModifiers.None));
 }

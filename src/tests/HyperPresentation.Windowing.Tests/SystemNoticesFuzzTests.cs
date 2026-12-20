@@ -15,17 +15,27 @@ public sealed class SystemNoticesFuzzTests
     /// <summary>The most calls of one run.</summary>
     private const int MostCalls = 24;
 
-    /// <summary>The call that reports preferences.</summary>
-    private const int Update = 0;
+    /// <summary>A call on the notices.</summary>
+    private enum Call
+    {
+        /// <summary>Reports preferences.</summary>
+        Update = 0,
 
-    /// <summary>The call that raises a notice.</summary>
-    private const int Raise = 1;
+        /// <summary>Says the computer is about to sleep.</summary>
+        Suspend = 1,
 
-    /// <summary>The call that closes the notices.</summary>
-    private const int Close = 2;
+        /// <summary>Says the computer woke.</summary>
+        Resume = 2,
 
-    /// <summary>Makes preferences from a few values of each, so that equal ones happen.</summary>
-    private static readonly Gen<SystemPreferences> Preferences =
+        /// <summary>Asks the app to end.</summary>
+        EndSession = 3,
+
+        /// <summary>Closes the notices.</summary>
+        Close = 4,
+    }
+
+    /// <summary>Gets preferences made of a few values of each, so that equal ones happen.</summary>
+    private static Gen<SystemPreferences> Preferences { get; } =
         Gen.Select(Gen.Int[0, (int)SystemTheme.Dark], Gen.Bool, Gen.Bool, Gen.Int[1, 2], Gen.OneOf(Gen.Const(string.Empty), Gen.Const("en-AU")), Gen.Bool)
             .Select(static (theme, contrast, motion, scale, locale, saving) => new SystemPreferences((SystemTheme)theme, contrast, motion, scale, locale, saving));
 
@@ -33,49 +43,37 @@ public sealed class SystemNoticesFuzzTests
     [Test]
     [Category("Fuzz")]
     public void AnyCalls_TellWhatHappenedWhileOpen() =>
-        Gen.Select(Gen.Int[Update, Close], Preferences, Gen.Int[0, (int)SystemNoticeKind.SessionEnding]).Array[0, MostCalls].Sample(
+        Gen.Select(Gen.Enum<Call>(), Preferences).Array[0, MostCalls].Sample(
             static calls =>
             {
                 var notices = new SystemNotices(SystemPreferences.Unknown);
-                var heard = new List<SystemNotice>();
-                var expected = new List<(SystemNoticeKind Kind, SystemPreferences Preferences)>();
-                using var watching = notices.Notices.Subscribe(heard.Add);
+                var heard = new List<object>();
+                using var preferences = notices.PreferencesChanged.SubscribeSafe(heard.Add);
+                using var suspending = notices.Suspending.SubscribeSafe(heard.Add);
+                using var resumed = notices.Resumed.SubscribeSafe(_ => heard.Add(Call.Resume));
+                using var ending = notices.SessionEnding.SubscribeSafe(heard.Add);
+                var expected = new List<object>();
                 var current = SystemPreferences.Unknown;
-                var open = true;
-                foreach (var (call, preferences, kind) in calls)
+                foreach (var (call, next) in calls)
                 {
-                    if (call == Update)
-                    {
-                        notices.Update(preferences);
-                        if (open && preferences != current)
-                        {
-                            current = preferences;
-                            expected.Add((SystemNoticeKind.PreferencesChanged, preferences));
-                        }
-                    }
-                    else if (call == Raise)
-                    {
-                        var notice = notices.Raise((SystemNoticeKind)kind, null);
-                        if (open)
-                        {
-                            expected.Add(((SystemNoticeKind)kind, current));
-                        }
-
-                        if (notice.Kind != (SystemNoticeKind)kind || notice.Preferences != current)
-                        {
-                            return false;
-                        }
-                    }
-                    else
+                    if (call == Call.Close)
                     {
                         notices.Dispose();
-                        open = false;
+                        break;
                     }
+
+                    if (call != Call.Update || next != current)
+                    {
+                        expected.Add(Make(notices, call, next));
+                    }
+
+                    current = call == Call.Update ? next : current;
                 }
 
-                var same = notices.Preferences == current && heard.Select(static notice => (notice.Kind, notice.Preferences)).SequenceEqual(expected);
                 notices.Dispose();
-                return same;
+                notices.Update(SystemPreferences.Unknown);
+                _ = Make(notices, Call.Suspend, current);
+                return notices.Preferences == current && heard.SequenceEqual(expected);
             },
             iter: FuzzCounts.Iterations);
 
@@ -83,33 +81,46 @@ public sealed class SystemNoticesFuzzTests
     [Test]
     [Category("Fuzz")]
     public void AnyAnswers_TellTheFirstOnce() =>
-        Gen.Select(Gen.Int[0, (int)SystemNoticeKind.SessionEnding], Gen.Bool.Array[1, MostCalls]).Sample(
-            static (kind, cancels) =>
+        Gen.Bool.Array[1, MostCalls].Sample(
+            static cancels =>
             {
                 var answers = new List<bool>();
-                var notice = new SystemNotice((SystemNoticeKind)kind, SystemPreferences.Unknown, answered => answers.Add(answered.Cancel));
+                var notice = new SystemNotice(answered => answers.Add(answered.Cancel));
                 foreach (var cancel in cancels)
                 {
                     notice.Cancel = cancel;
                     notice.Answer();
                 }
 
-                return answers.Count == 1 && answers[0] == cancels[0] && notice.Cancel == cancels[^1] && notice.Kind == (SystemNoticeKind)kind;
+                return answers.Count == 1 && answers[0] == cancels[0] && notice.Cancel == cancels[^1];
             },
             iter: FuzzCounts.Iterations);
 
-    /// <summary>Fuzzes window states: a change carries them back, and no other event reads as a change.</summary>
-    [Test]
-    [Category("Fuzz")]
-    public void AnyEvents_ReadOnlyStateChanges() =>
-        Gen.Select(Gen.Int[0, (int)WindowEventKind.DisplaysChanged], Gen.UInt).Sample(
-            static (kind, code) =>
+    /// <summary>Makes a call, and gives what it should be heard as.</summary>
+    /// <param name="notices">The notices.</param>
+    /// <param name="call">The call.</param>
+    /// <param name="preferences">The preferences an update reports.</param>
+    /// <returns>The value a subscriber should be given.</returns>
+    private static object Make(SystemNotices notices, Call call, SystemPreferences preferences)
+    {
+        switch (call)
+        {
+            case Call.Update:
             {
-                var change = WindowStateEvents.Changed((WindowStates)code);
-                var other = new WindowEvent((WindowEventKind)kind, 0, 0, code, 0);
-                var isChange = (WindowEventKind)kind == WindowEventKind.StateChanged;
-                return WindowStateEvents.TryRead(change, out var carried) && carried == (WindowStates)code
-                    && WindowStateEvents.TryRead(other, out var read) == isChange && read == (isChange ? (WindowStates)code : WindowStates.None);
-            },
-            iter: FuzzCounts.Iterations);
+                notices.Update(preferences);
+                return preferences;
+            }
+
+            case Call.Resume:
+            {
+                notices.Resume();
+                return Call.Resume;
+            }
+
+            default:
+            {
+                return call == Call.Suspend ? notices.Suspend(null) : notices.EndSession(null);
+            }
+        }
+    }
 }

@@ -1640,7 +1640,7 @@ How far work has gone, as a ring of dots that fill clockwise, for a small space 
 
 ## PropertyGrid
 
-Lists properties under their category headings with an editor beside each name, as a settings sheet or a property grid does: a text field, a number box, a switch or a combo box by the property's PropertyKind. Its children are made from Properties; each editor keeps its own keyboard and is read with the property's name. Edits come out as Edited; the grid does not change Properties itself.
+Lists the properties of an object under their category headings with an editor beside each name, as a settings sheet does. Give it the object as its Target: the build writes how to read and write the object's properties, taking their names, headings and limits from the ComponentModel and DataAnnotations attributes on them. Edits are written to the object, and an object that reports its changes is followed. Add editors of your own with Editors.
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
@@ -1653,7 +1653,8 @@ Lists properties under their category headings with an editor beside each name, 
 | `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
-| `edited` | signal of PropertyEdit | The edits the user makes, with the property's name and new value. |
+| `edited` | signal of IPropertyItem | Each property the user edits, once its new value is written. |
+| `editors` | binding to PropertyEditorSet | The app's own editors, which come before those the grid comes with. Add them to the set before giving it to the grid. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
@@ -1663,9 +1664,10 @@ Lists properties under their category headings with an editor beside each name, 
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
-| `properties` | list of PropertyItem as an object of its members, or as text where it reads itself from text | The properties shown; setting a new list makes the editors again. |
+| `properties` | binding to IReadOnlyList<IPropertyItem> | The properties shown; setting a new list makes the editors again. Target sets it from an object. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
+| `target` | binding to object | The object whose properties are shown, or null for none. Setting it sets Properties. Register the properties of a type the build did not see with PropertySources. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 

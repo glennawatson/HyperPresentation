@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using CsCheck;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
@@ -28,10 +29,10 @@ public sealed class WaylandTextInputTests
     /// <summary>The request that says what the text is for.</summary>
     private const string ContentRequest = "zwp_text_input_v3.set_content_type";
 
-    /// <summary>The surrounding text request\x27s recorded name.</summary>
+    /// <summary>The surrounding text request's recorded name.</summary>
     private const string SurroundingRequest = "zwp_text_input_v3.set_surrounding_text";
 
-    /// <summary>The change cause request\x27s recorded name.</summary>
+    /// <summary>The change cause request's recorded name.</summary>
     private const string CauseRequest = "zwp_text_input_v3.set_text_change_cause";
 
     /// <summary>The request that asks for the on-screen keyboard.</summary>
@@ -311,8 +312,7 @@ public sealed class WaylandTextInputTests
         harness.Compositor.SendTextInputDone(ThreeRequests);
         await Assert.That(harness.Flush()).IsTrue();
 
-        char[] typed = [.. harness.Events.Where(static e => e.Kind == WindowEventKind.TextInput).Select(static e => (char)e.Code)];
-        await Assert.That(new string(typed)).IsEqualTo("a");
+        await Assert.That(string.Concat(harness.Events.Select(static e => e.Value).OfType<TypedCharacter>().Select(static typed => typed.Character))).IsEqualTo("a");
         await Assert.That(harness.Compositor.Count(CommitRequest)).IsEqualTo(ThreeRequests + 1);
     }
 
@@ -341,8 +341,7 @@ public sealed class WaylandTextInputTests
         await Assert.That(shown).IsEqualTo(new(AstralText, AfterAstralUnits, AfterAstralUnits));
         await Assert.That(compositions.Count).IsEqualTo(TwoRequests);
         await Assert.That(compositions[1].Text).IsEqualTo(string.Empty);
-        char[] typed = [.. harness.Events.Where(static e => e.Kind == WindowEventKind.TextInput).Select(static e => (char)e.Code)];
-        await Assert.That(new string(typed)).IsEqualTo("ab");
+        await Assert.That(string.Concat(harness.Events.Select(static e => e.Value).OfType<TypedCharacter>().Select(static typed => typed.Character))).IsEqualTo("ab");
     }
 
     /// <summary>Verifies a commit of text beyond the basic plane is typed as one character, and an empty commit types nothing.</summary>
@@ -360,9 +359,7 @@ public sealed class WaylandTextInputTests
         harness.Compositor.SendTextInputDone(1);
         await Assert.That(harness.Flush()).IsTrue();
 
-        WindowEvent[] typed = [.. harness.Events.Where(static e => e.Kind == WindowEventKind.TextInput)];
-        await Assert.That(typed.Length).IsEqualTo(1);
-        await Assert.That(typed[0].Code).IsEqualTo(0x1F600U);
+        await Assert.That(harness.Events.Select(static e => e.Value).OfType<TypedCharacter>().Single().Character).IsEqualTo(new(0x1F600));
     }
 
     /// <summary>Verifies a delete request is read and ignored, because the window sends no surrounding text, and leaving the focus drops text being built.</summary>
@@ -383,7 +380,7 @@ public sealed class WaylandTextInputTests
         await Assert.That(harness.Flush()).IsTrue();
 
         await Assert.That(compositions.Select(static c => c.Text)).IsEquivalentTo(["ka", string.Empty]);
-        await Assert.That(harness.Events.Count(static e => e.Kind == WindowEventKind.TextInput)).IsEqualTo(0);
+        await Assert.That(harness.Events.Count(static e => e.Name == nameof(IPlatformWindow.TextInput))).IsEqualTo(0);
     }
 
     /// <summary>Verifies a compositor with no text input manager leaves the window working and its input method calls harmless.</summary>
@@ -437,12 +434,11 @@ public sealed class WaylandTextInputTests
             text =>
             {
                 checkedCases++;
-                List<WindowEvent> typed = [];
-                using var watch = new Signal<WindowEvent>();
+                List<TypedCharacter> typed = [];
+                using var watch = new Signal<TypedCharacter>();
                 using var subscription = watch.SubscribeSafe(typed.Add);
-                TextCommits.Report(text, 0, watch);
-                var scalars = text.EnumerateRunes().Select(static r => (uint)r.Value);
-                return typed.Select(static e => e.Code).SequenceEqual(scalars);
+                TextCommits.Report(text, KeyModifiers.None, watch);
+                return typed.Select(static found => found.Character).SequenceEqual(text.EnumerateRunes());
             },
             iter: FuzzCounts.Iterations);
 
@@ -493,7 +489,7 @@ public sealed class WaylandTextInputTests
         await Assert.That(harness.Compositor.Count(CauseRequest)).IsEqualTo(1);
     }
 
-    /// <summary>A deletion is reported in characters before the text committed with it, and the change that follows is the input method\x27s.</summary>
+    /// <summary>A deletion is reported in characters before the text committed with it, and the change that follows is the input method's.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Deletion_IsReportedBeforeTheCommit()
@@ -510,10 +506,10 @@ public sealed class WaylandTextInputTests
         harness.Window.StartTextInput(Surrounded("ax", TwoRequests, TwoRequests));
         await Assert.That(harness.Flush()).IsTrue();
 
-        WindowEvent[] edits = [.. harness.Events.Where(static e => e.Kind is WindowEventKind.SurroundingDeleted or WindowEventKind.TextInput)];
+        object[] edits = [.. harness.Events.Select(static e => e.Value).Where(static value => value is SurroundingDeletion or TypedCharacter)];
         await Assert.That(edits.Length).IsEqualTo(TwoRequests);
-        await Assert.That(edits[0]).IsEqualTo(new(WindowEventKind.SurroundingDeleted, EmojiUnits, 1, 0, 0));
-        await Assert.That(edits[1].Code).IsEqualTo('x');
+        await Assert.That(edits[0]).IsEqualTo(new SurroundingDeletion(EmojiUnits, 1));
+        await Assert.That(((TypedCharacter)edits[1]).Character).IsEqualTo(new('x'));
         await Assert.That(harness.Compositor.Count(SurroundingRequest)).IsEqualTo(TwoRequests);
         await Assert.That(harness.Compositor.Count(CauseRequest)).IsEqualTo(1);
     }
@@ -544,7 +540,7 @@ public sealed class WaylandTextInputTests
         harness.Compositor.SendTextInputDone(ThreeRequests);
         await Assert.That(harness.Flush()).IsTrue();
 
-        await Assert.That(harness.Events.Count(static e => e.Kind == WindowEventKind.SurroundingDeleted)).IsEqualTo(0);
+        await Assert.That(harness.Events.Count(static e => e.Name == nameof(IPlatformWindow.SurroundingDeleted))).IsEqualTo(0);
     }
 
     /// <summary>A long text is cut around the cursor to what the protocol takes.</summary>
@@ -563,7 +559,7 @@ public sealed class WaylandTextInputTests
         await Assert.That(sent.Values).IsEquivalentTo([(uint)ProtocolBytes, (uint)ProtocolBytes]);
     }
 
-    /// <summary>Makes a control\x27s state with text around its cursor.</summary>
+    /// <summary>Makes a control's state with text around its cursor.</summary>
     /// <param name="text">The text.</param>
     /// <param name="cursor">The cursor.</param>
     /// <param name="anchor">The anchor.</param>

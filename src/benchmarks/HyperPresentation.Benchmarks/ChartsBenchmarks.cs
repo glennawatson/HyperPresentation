@@ -10,7 +10,6 @@ using HyperPresentation.Controls.Tests;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Benchmarks;
 
@@ -161,7 +160,7 @@ public class ChartsBenchmarks
     [Benchmark]
     public bool Hover()
     {
-        var moved = ElementInput.Handle(_lines, new(WindowEventKind.PointerMoved, HoverFrom, HoverHeight, 0, 0));
+        var moved = ElementInput.PointerMoved(_lines, new(HoverFrom, HoverHeight, PointerButtons.None, KeyModifiers.None));
         Paint(_lines);
         return moved;
     }
@@ -174,9 +173,9 @@ public class ChartsBenchmarks
     [Benchmark]
     public bool HoverMove()
     {
-        var first = ElementInput.Handle(_lines, new(WindowEventKind.PointerMoved, HoverFrom, HoverHeight, 0, 0));
+        var first = ElementInput.PointerMoved(_lines, new(HoverFrom, HoverHeight, PointerButtons.None, KeyModifiers.None));
         Paint(_lines);
-        var second = ElementInput.Handle(_lines, new(WindowEventKind.PointerMoved, HoverTo, HoverHeight, 0, 0));
+        var second = ElementInput.PointerMoved(_lines, new(HoverTo, HoverHeight, PointerButtons.None, KeyModifiers.None));
         Paint(_lines);
         return first || second;
     }
@@ -195,8 +194,8 @@ public class ChartsBenchmarks
     [Benchmark]
     public bool Keys()
     {
-        var right = ElementInput.Handle(_lines, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Right, 0));
-        var left = ElementInput.Handle(_lines, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Left, 0));
+        var right = ElementInput.KeyDown(_lines, new(Key.Right, KeyModifiers.None));
+        var left = ElementInput.KeyDown(_lines, new(Key.Left, KeyModifiers.None));
         return right && left;
     }
 

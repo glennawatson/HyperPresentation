@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -11,9 +10,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("Switch {Name}: {Text} {IsOn}")]
 public sealed partial class Switch : IKeyboardElement, IGenerated
 {
-    /// <summary>Signals each change the user makes.</summary>
-    private readonly Signal<bool> _toggled = new();
-
     /// <summary>Gets or sets the label.</summary>
     [System.ComponentModel.Localizable(true)]
     public string Text
@@ -30,7 +26,7 @@ public sealed partial class Switch : IKeyboardElement, IGenerated
     }
 
     /// <summary>Gets the changes the user makes, with the new value.</summary>
-    public IObservable<bool> IsOnChanged => _toggled;
+    public partial IObservable<bool> IsOnChanged { get; }
 
     /// <summary>Turns the switch over as the user would, and signals.</summary>
     public void Toggle()
@@ -41,13 +37,6 @@ public sealed partial class Switch : IKeyboardElement, IGenerated
         }
 
         IsOn = !IsOn;
-        _toggled.OnNext(IsOn);
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _toggled.OnCompleted();
-        _toggled.Dispose();
+        _isOnChanged.OnNext(IsOn);
     }
 }

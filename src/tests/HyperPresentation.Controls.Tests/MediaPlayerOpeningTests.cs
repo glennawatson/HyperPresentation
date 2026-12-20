@@ -36,16 +36,16 @@ public sealed class MediaPlayerOpeningTests
         await Assert.That(harness.Player.IsPlaying).IsTrue();
     }
 
-    /// <summary>Verifies that a player with no marshalling context of its own still opens its media, reporting to the thread's current context.</summary>
+    /// <summary>Verifies that a player with no sequencer of its own still opens its media, reporting on the sequencer of the thread.</summary>
     /// <param name="cancellationToken">Cancels the test.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Source_WithoutAMarshal_StillOpens(CancellationToken cancellationToken)
+    public async Task Source_WithoutASequencer_StillOpens(CancellationToken cancellationToken)
     {
         var file = await MediaFiles.WriteVideoAsync(Shades, Length, cancellationToken);
         await using var harness = new MediaPlayerHarness(new FakeMediaPlatform(false, null));
         harness.Keep(file);
-        harness.Player.Marshal = null;
+        harness.Player.Sequencer = null;
 
         harness.Player.Source = file.Path;
         await harness.UntilAsync(() => !harness.Player.VideoSize.IsEmpty && harness.Player.Duration > TimeSpan.Zero, cancellationToken);

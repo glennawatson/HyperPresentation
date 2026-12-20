@@ -6,9 +6,8 @@ using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Platform.Linux.DBus;
 using Microsoft.Extensions.Logging;
-using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Concurrency;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
@@ -31,7 +30,7 @@ internal static class AtSpiRegistration
         while (true)
         {
             yield return TryEmbed(bus, session, logger);
-            yield return Signal.Timer(EmbedRetryPeriod, TaskPoolSequencer.Default).Select(static _ => false);
+            yield return new FusedMapSignal<long, bool>(new AfterSignal(EmbedRetryPeriod, TaskPoolSequencer.Default), static _ => false);
         }
     }
 
@@ -40,10 +39,11 @@ internal static class AtSpiRegistration
     /// <returns>A cold signal giving once the address, or <see langword="null"/> when the session has no accessibility bus.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<string?> GetBusAddress(ILogger logger) =>
-        SessionBus.TryConnect()
-            .SwitchMap(session => session is null
-                ? Signal.Return<string?>(null)
-                : Signal.Using(() => session, open => ReadBusAddress(open, logger)));
+        new SwitchMapSignal<DBusConnection?, string?>(
+            SessionBus.TryConnect(),
+            session => session is null
+                ? new ImmediateReturnSignal<string?>(null)
+                : new UseSignal<DBusConnection, string?>(() => session, open => ReadBusAddress(open, logger)));
 
     /// <summary>Records that the registry did not accept the application yet.</summary>
     /// <param name="exception">The failure.</param>
@@ -52,7 +52,7 @@ internal static class AtSpiRegistration
     internal static IObservable<bool> NotAcceptedYet(Exception exception, ILogger logger)
     {
         LogMessages.CarriedOn(logger, exception, "The AT-SPI registry did not accept the application yet.");
-        return Signal.Return(false);
+        return ImmutableReturnFalseSignal.Instance;
     }
 
     /// <summary>Reads the accessibility bus address from the session bus.</summary>
@@ -60,12 +60,13 @@ internal static class AtSpiRegistration
     /// <param name="logger">The logger problems are reported to.</param>
     /// <returns>A cold signal giving once the address, or <see langword="null"/> when the session has no accessibility bus.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<string?> ReadBusAddress(DBusConnection session, ILogger logger) =>
-        Signal.FromAsync(async token => (string?)await session.CallAsync(GetAddressCall(), static reply => reply.GetBodyReader().ReadString(), token).ConfigureAwait(false))
-            .Catch<string?, DBusErrorException>(ex =>
+    private static RecoverSignal<string?, DBusErrorException> ReadBusAddress(DBusConnection session, ILogger logger) =>
+        new(
+            new FromAsyncSignal<string?>(async token => await session.CallAsync(GetAddressCall(), static reply => reply.GetBodyReader().ReadString(), token).ConfigureAwait(false)),
+            ex =>
             {
                 LogMessages.CarriedOn(logger, ex, "The session has no accessibility bus.");
-                return Signal.Return<string?>(null);
+                return new ImmediateReturnSignal<string?>(null);
             });
 
     /// <summary>Writes the call that asks the session bus's accessibility service for the accessibility bus's address.</summary>
@@ -96,15 +97,16 @@ internal static class AtSpiRegistration
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<bool> TryEmbed(DBusConnection bus, AtSpiSession? session, ILogger logger) =>
         AtSpiServer.CarryOnRefused(
-            Signal.FromAsync(async token =>
-            {
-                // Unsubscribing, as the timeout does, cancels the token, which forgets the call so a late answer is dropped.
-                ArgumentNullException.ThrowIfNull(bus.UniqueName);
-                using var reply = await bus.CallAsync(EmbedCall(bus.UniqueName), token).ConfigureAwait(false);
-                session?.SitOn(ReadDesktop(reply));
-                return true;
-            })
-            .Timeout(EmbedTimeout),
+            new ExpireSignal<bool>(
+                new FromAsyncSignal<bool>(async token =>
+                {
+                    // Unsubscribing, as the timeout does, cancels the token, which forgets the call so a late answer is dropped.
+                    ArgumentNullException.ThrowIfNull(bus.UniqueName);
+                    using var reply = await bus.CallAsync(EmbedCall(bus.UniqueName), token).ConfigureAwait(false);
+                    session?.SitOn(ReadDesktop(reply));
+                    return true;
+                }),
+                EmbedTimeout),
             logger);
 
     /// <summary>Reads the desktop object the registry answers an attach with.</summary>

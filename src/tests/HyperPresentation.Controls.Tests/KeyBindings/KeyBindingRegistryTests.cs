@@ -19,6 +19,9 @@ public sealed class KeyBindingRegistryTests
     /// <summary>How many changes the bounded history test makes.</summary>
     private const int ManyChanges = 100;
 
+    /// <summary>How many changes the report test makes: the definition, a key set, a reset, the keys removed and everything reset.</summary>
+    private const int ReportedChanges = 5;
+
     /// <summary>How many changes undo keeps.</summary>
     private const int KeptChanges = 64;
 
@@ -146,9 +149,11 @@ public sealed class KeyBindingRegistryTests
     public async Task SetResetUndo_KeepOnlyDifferences_AndReport()
     {
         var registry = new KeyBindingRegistry();
+        var actions = 0;
+        var changes = new List<KeyBindingSnapshot>();
+        using var defined = registry.ActionsChanged.SubscribeSafe(_ => actions += changes.Count + 1);
+        using var watch = registry.Changed.SubscribeSafe(changes.Add);
         registry.Define(Save);
-        var changes = new List<KeyBindingChangeKind>();
-        using var watch = registry.Changes.SubscribeSafe(change => changes.Add(change.Kind));
         var other = Chord("Ctrl+W");
 
         var set = registry.Set(SaveId, [other, other]);
@@ -173,7 +178,9 @@ public sealed class KeyBindingRegistryTests
         await Assert.That(resetAllAgain).IsFalse();
         await Assert.That(unknown).IsFalse();
         await Assert.That(registry.ExportOverrides().Entries.IsEmpty).IsTrue();
-        await Assert.That(string.Join(',', changes)).IsEqualTo("Changed,Reset,Changed,ResetAll");
+        await Assert.That(actions).IsEqualTo(1);
+        await Assert.That(changes.Count).IsEqualTo(ReportedChanges);
+        await Assert.That(changes[^1]).IsSameReferenceAs(registry.Snapshot);
         await Assert.That(registry.CanUndo).IsTrue();
         await Assert.That(registry.Undo()).IsTrue();
         await Assert.That(registry.Snapshot.Bindings[registry.Snapshot.IndexOf(SaveId)].IsChanged).IsTrue();

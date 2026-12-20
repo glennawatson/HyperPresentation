@@ -26,7 +26,7 @@ public sealed partial class ScrollView : IGenerated, IPanel
     public double ScrollStep
     {
         get;
-        set => field = double.IsFinite(value) ? Math.Max(0, value) : 0;
+        set => SetValue(ref field, double.IsFinite(value) ? Math.Max(0, value) : 0);
     }
 
     /// <summary>Gets or sets the shortest the scroll bar's thumb gets, in device pixels, so it stays easy to grab; 0 for the theme's handle size.</summary>
@@ -45,7 +45,11 @@ public sealed partial class ScrollView : IGenerated, IPanel
 
     /// <summary>Gets or sets how far the content is scrolled up, in device pixels.</summary>
     [System.ComponentModel.Browsable(false)]
-    public double Scroll { get; set; }
+    public double Scroll
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets the height of the content, as last laid out.</summary>
     [System.ComponentModel.Browsable(false)]
@@ -53,7 +57,11 @@ public sealed partial class ScrollView : IGenerated, IPanel
 
     /// <summary>Gets or sets how far the content is scrolled across.</summary>
     [System.ComponentModel.Browsable(false)]
-    public double ScrollAcross { get; set; }
+    public double ScrollAcross
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets the content's width.</summary>
     [System.ComponentModel.Browsable(false)]

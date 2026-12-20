@@ -78,8 +78,7 @@ internal static class Program
     {
         using var opened = MacOSPlatform.Open(RenderBackendPreference.Gpu);
         var window = (CocoaWindow)opened.Window;
-        var log = new WindowEventLog();
-        using var subscription = window.Events.Subscribe(log);
+        using var log = new WindowLog(window);
         report.WriteLine($"window: {window.ClientSize.Width} x {window.ClientSize.Height}");
         report.WriteLine($"backend: {window.Backend.GetType().Name}");
         window.SetTitle("HyperPresentation Cocoa window run");
@@ -103,8 +102,7 @@ internal static class Program
     {
         using var opened = MacOSPlatform.Open(RenderBackendPreference.Cpu);
         var window = (CocoaWindow)opened.Window;
-        var log = new WindowEventLog();
-        using var subscription = window.Events.Subscribe(log);
+        using var log = new WindowLog(window);
         report.WriteLine($"cpu backend: {window.Backend.GetType().Name}");
         window.Show();
         var worked = RenderChecks.Run(report, window);
@@ -124,8 +122,7 @@ internal static class Program
     private static bool MenuWindow(TextWriter report)
     {
         using var window = new CocoaWindow(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
-        var log = new WindowEventLog();
-        using var subscription = window.Events.Subscribe(log);
+        using var log = new WindowLog(window);
         window.Show();
         return MenuChecks.Run(report, window, log);
     }

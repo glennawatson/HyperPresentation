@@ -267,13 +267,13 @@ public static class X11Input
 
     /// <summary>Finds the scroll a wheel button stands for.</summary>
     /// <param name="button">The button number.</param>
-    /// <returns>The scroll in notch units, sideways and then up and down, or the default when the button is not a wheel.</returns>
+    /// <returns>The scroll in notches, sideways and then up and down, or the default when the button is not a wheel.</returns>
     public static WheelStep ToWheel(uint button) => button switch
     {
-        WheelUp => new(0, Windowing.Windows.WindowEvent.ScrollNotch),
-        WheelDown => new(0, -Windowing.Windows.WindowEvent.ScrollNotch),
-        WheelLeft => new(Windowing.Windows.WindowEvent.ScrollNotch, 0),
-        WheelRight => new(-Windowing.Windows.WindowEvent.ScrollNotch, 0),
+        WheelUp => new(0, 1),
+        WheelDown => new(0, -1),
+        WheelLeft => new(1, 0),
+        WheelRight => new(-1, 0),
         _ => default,
     };
 

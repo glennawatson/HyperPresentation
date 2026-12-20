@@ -59,8 +59,8 @@ public sealed class WaylandKeyboard
     /// <summary>The layout group in use.</summary>
     private int _group;
 
-    /// <summary>Gets the modifier keys held, as <see cref="KeyModifiers"/> bits.</summary>
-    public uint Modifiers { get; private set; }
+    /// <summary>Gets the modifier keys held.</summary>
+    public KeyModifiers Modifiers { get; private set; }
 
     /// <summary>Tells whether an error means the key map could not be read or named, so keys fall back to their positions.</summary>
     /// <param name="error">The error.</param>
@@ -117,15 +117,15 @@ public sealed class WaylandKeyboard
         _group = (int)Math.Min(group, XkbKeymap.Groups - 1);
 
         // The held modifier mask uses the same bits as X11 state on the standard key maps: Shift, Control, Mod1 for Alt and Mod4 for Meta.
-        Modifiers = (uint)X11.X11Input.ToModifiers(_held);
+        Modifiers = X11.X11Input.ToModifiers(_held);
     }
 
     /// <summary>Gets the modifiers held once a key has gone down or come up, which the compositor reports only after the key.</summary>
     /// <param name="code">The kernel's key code.</param>
     /// <param name="pressed">Whether the key went down.</param>
     /// <returns>The modifiers.</returns>
-    public uint HeldAfter(uint code, bool pressed) =>
-        _keymap is { } keymap ? (uint)X11.X11Input.HeldAfter(keymap.Symbol(code + KeycodeOffset, _group, 0), (KeyModifiers)Modifiers, pressed) : Modifiers;
+    public KeyModifiers HeldAfter(uint code, bool pressed) =>
+        _keymap is { } keymap ? X11.X11Input.HeldAfter(keymap.Symbol(code + KeycodeOffset, _group, 0), Modifiers, pressed) : Modifiers;
 
     /// <summary>Finds the app key of a key.</summary>
     /// <param name="code">The kernel's key code.</param>

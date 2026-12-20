@@ -39,7 +39,7 @@ public sealed class OpenedElementHelpersTests
     {
         await Assert.That(static () => ElementColorEditors.Describe(null!)).Throws<ArgumentNullException>();
         await Assert.That(static () => ElementColorEditors.Draw(null!, null!, default)).Throws<ArgumentNullException>();
-        await Assert.That(static () => ElementColorEditors.Handle(null!, default, default)).Throws<ArgumentNullException>();
+        await Assert.That(static () => ElementColorEditors.PointerDown(null!, default, default)).Throws<ArgumentNullException>();
     }
 
     /// <summary>Verifies the date and input helpers refuse a missing host or calendar.</summary>
@@ -61,7 +61,7 @@ public sealed class OpenedElementHelpersTests
     {
         await Assert.That(static () => ElementMediaPlayers.MeasurePicture(null!)).Throws<ArgumentNullException>();
         await Assert.That(static () => ElementMediaPlayers.Paint(null!, null!, default)).Throws<ArgumentNullException>();
-        await Assert.That(static () => ElementMediaPlayers.Handle(null!, default)).Throws<ArgumentNullException>();
+        await Assert.That(static () => ElementMediaPlayers.PointerDown(null!, default)).Throws<ArgumentNullException>();
     }
 
     /// <summary>Verifies the toast helpers refuse a missing host, toast, action or text.</summary>
@@ -81,7 +81,7 @@ public sealed class OpenedElementHelpersTests
         await Assert.That(() => ElementToasts.Press(rig.Host, null!)).Throws<ArgumentNullException>();
         await Assert.That(static () => ElementToasts.IsAction(null!, null!)).Throws<ArgumentNullException>();
         await Assert.That(static () => ElementToasts.Draw(null!, null!, null!)).Throws<ArgumentNullException>();
-        await Assert.That(static () => ElementToasts.Offer(null!, default)).Throws<ArgumentNullException>();
+        await Assert.That(static () => ElementToasts.KeyDown(null!, default)).Throws<ArgumentNullException>();
     }
 
     /// <summary>Verifies the key binding editor helpers refuse a missing state, editor, panel, id or message.</summary>

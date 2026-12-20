@@ -129,7 +129,7 @@ public sealed class UiWindowGroupFuzzTests
         }
 
         // The app's window closing ends the loop and closes every window the group opened.
-        main.Raise(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+        main.CloseRequested.OnNext(default);
         group.Run();
         var closed = shown.ConvertAll(static window => window.State == ShownState.Open ? window with { State = ShownState.Closed } : window);
         return Matches(group, closed) && group.Count == 1 && !group.IsOpen;
@@ -158,7 +158,7 @@ public sealed class UiWindowGroupFuzzTests
 
             case GroupAction.UserCloses when open >= 0:
             {
-                shown[open].Window.Raise(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+                shown[open].Window.CloseRequested.OnNext(default);
                 group.PumpOnce();
                 shown[open] = shown[open] with { State = ShownState.Closed };
                 return true;

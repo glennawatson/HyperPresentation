@@ -9,7 +9,6 @@ using HyperPresentation.Platform.Windows.Win32;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Windowing.Tests;
@@ -132,9 +131,7 @@ public sealed class Win32WindowTests
             pasted = window.GetClipboardText();
             scale = window.Scale;
             _ = NativeMethods.PostMessage((nint)window.WindowHandle, CharacterMessage, TypedCharacter, 0);
-            using var typing = window.Events
-                .Where(static windowEvent => windowEvent.Kind == WindowEventKind.TextInput)
-                .Subscribe(windowEvent => typed.Add(windowEvent.Code));
+            using var typing = window.TextInput.Subscribe(character => typed.Add((uint)character.Character.Value));
             window.PumpEvents(WaitMilliseconds);
         }
 

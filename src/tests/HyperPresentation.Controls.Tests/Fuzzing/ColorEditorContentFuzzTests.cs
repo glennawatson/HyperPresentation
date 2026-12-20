@@ -4,9 +4,7 @@
 
 using CsCheck;
 using HyperPresentation.Controls.Elements;
-using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -31,13 +29,8 @@ public sealed class ColorEditorContentFuzzTests
     /// <summary>The largest alpha.</summary>
     private const int MostAlpha = 255;
 
-    /// <summary>Gets one pointer event: a press, a move or a release of any button, at any point.</summary>
-    private static Gen<WindowEvent> Events { get; } = Gen.Select(
-        Gen.OneOf(WindowEventKind.PointerDown, WindowEventKind.PointerMoved, WindowEventKind.PointerUp),
-        Gen.Int[-Far, Far],
-        Gen.Int[-Far, Far],
-        Gen.OneOf((uint)PointerButtons.Left, (uint)PointerButtons.Right, (uint)PointerButtons.Middle, 0U),
-        static (kind, x, y, buttons) => new WindowEvent(kind, x, y, buttons, 0));
+    /// <summary>Gets one pointer input: a press, a move or a release of any button, at any point.</summary>
+    private static Gen<InputStep<Canvas>> Events { get; } = InputSteps.ToContent(Gen.Int[-Far, Far], Gen.Int[-Far, Far]);
 
     /// <summary>Verifies after any pointer events on any part the hue, saturation and value stay between 0 and 1, the alpha between 0 and 255, and a release ends the drag.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -56,12 +49,12 @@ public sealed class ColorEditorContentFuzzTests
                 using var driver = new ElementDriver(column, WindowWidth, WindowHeight);
                 var canvas = CanvasOf(editor, part);
                 var content = (ColorEditorContent)canvas.Content!;
-                foreach (var windowEvent in events)
+                foreach (var step in events)
                 {
-                    var taken = ElementColorEditors.Handle(content, windowEvent, canvas.Bounds);
+                    var taken = step.Send(canvas);
                     var hsv = editor.Hsv;
                     var inRange = hsv.Hue >= 0 && hsv.Hue <= FullTurn && hsv.Saturation >= 0 && hsv.Saturation <= 1 && hsv.Value >= 0 && hsv.Value <= 1 && editor.Alpha is >= 0 and <= MostAlpha;
-                    var ended = windowEvent.Kind != WindowEventKind.PointerUp || !taken || !content.IsDragging;
+                    var ended = step.Name != nameof(ICanvasContent.PointerUp) || !taken || !content.IsDragging;
                     var previewTakesNothing = part != ColorEditorPart.Preview || !taken;
                     if (!inRange || !ended || !previewTakesNothing)
                     {

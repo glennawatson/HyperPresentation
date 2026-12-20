@@ -89,7 +89,7 @@ public sealed class GeneratorHelpersFuzzTests
                 var type = compilation.GetTypeByMetadataName(Names[name])!;
                 var shape = GeneratedShapes.Of(type);
                 return (whole || declaresBoth)
-                    && symbols.Notifies(type) == (whole && Names[name] == "Notifying")
+                    && symbols.Notifies(type) == (whole && Names[name] is "Notifying" or "Marked")
                     && symbols.IsCommand(type) == (whole && Names[name] == "Command")
                     && symbols.ItemsOf(type) is not null == (whole && Names[name] == "Plain")
                     && symbols.ObservedBy(type) is not null == (whole && Names[name] == "Counts")
@@ -133,8 +133,8 @@ public sealed class GeneratorHelpersFuzzTests
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 var problems = new List<Diagnostic>();
-                var refused = LayoutReader.Read(new(ViewPath, text), null, [], string.Empty, problems.Add, CancellationToken.None) is null
-                    && LayoutReader.Read(new(ViewPath, text), null, [], string.Empty, CancellationToken.None) is null;
+                var refused = LayoutReader.Read(new(ViewPath, text), null, [], string.Empty, problems.Add, CancellationToken.None) is { Spec: null, Unfinished: null }
+                    && LayoutReader.Read(new(ViewPath, text), null, [], string.Empty, CancellationToken.None) is { Spec: null, Unfinished: null };
 
                 // A stream closed twice gives its buffer back once.
                 var stream = new LayoutStream(text);

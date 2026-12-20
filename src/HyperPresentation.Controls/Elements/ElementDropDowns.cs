@@ -8,7 +8,6 @@ using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Rendering;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -16,7 +15,7 @@ namespace HyperPresentation.Controls.Elements;
 /// Opens, scrolls, draws and closes the list of a combo box. The list shows a screenful of rows and scrolls through the rest, and its
 /// highlight stays with the pointer or the keyboard, whichever moved last.
 /// </summary>
-internal static class ElementDropDowns
+public static class ElementDropDowns
 {
     /// <summary>The most rows a list shows at once, so a long one stays a short distance from its box.</summary>
     private const int MostRows = 12;
@@ -30,7 +29,7 @@ internal static class ElementDropDowns
     /// <summary>Opens a combo box's list with its chosen item highlighted and in sight.</summary>
     /// <param name="host">The host.</param>
     /// <param name="combo">The combo box.</param>
-    internal static void Open(ElementHost host, ComboBox combo)
+    public static void Open(ElementHost host, ComboBox combo)
     {
         if (combo.Items.Count == 0)
         {
@@ -48,7 +47,7 @@ internal static class ElementDropDowns
 
     /// <summary>Closes the open list.</summary>
     /// <param name="host">The host.</param>
-    internal static void Close(ElementHost host)
+    public static void Close(ElementHost host)
     {
         host.OpenList = null;
         host.ListHighlight = -1;
@@ -56,27 +55,11 @@ internal static class ElementDropDowns
         host.Invalidate(false);
     }
 
-    /// <summary>Gives an open list the pointer and the keyboard.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="combo">The combo box whose list is open.</param>
-    /// <param name="windowEvent">The event.</param>
-    /// <returns>Whether the list used it, or <see langword="null"/> for an event it leaves to the tree.</returns>
-    internal static bool? Event(ElementHost host, ComboBox combo, in WindowEvent windowEvent) => windowEvent.Kind switch
-    {
-        WindowEventKind.PointerMoved => PointerMoved(host, combo, windowEvent.X, windowEvent.Y),
-        WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerDown(host, combo, windowEvent.X, windowEvent.Y),
-        WindowEventKind.PointerUp when host.ListScroll.IsDragging => Release(host),
-        WindowEventKind.KeyDown => Key(host, combo, windowEvent.Key),
-        WindowEventKind.TextInput => Type(host, combo, windowEvent.Code),
-        WindowEventKind.Scrolled => Wheel(host, combo, windowEvent.Y),
-        _ => null,
-    };
-
     /// <summary>Gets the box of an open list: below the combo box or above it, whichever has room, showing as many rows as fit.</summary>
     /// <param name="host">The host.</param>
     /// <param name="combo">The combo box.</param>
     /// <returns>The list's box, rows inset by a gap on every side.</returns>
-    internal static LayoutRect BoundsOf(ElementHost host, ComboBox combo)
+    public static LayoutRect BoundsOf(ElementHost host, ComboBox combo)
     {
         var look = host.Look;
         var gap = ElementLayout.ListGap(look);
@@ -103,7 +86,7 @@ internal static class ElementDropDowns
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
     /// <param name="combo">The combo box.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, ComboBox combo)
+    public static void Draw(IFramePass pass, ElementHost host, ComboBox combo)
     {
         var look = host.Look;
         var list = BoundsOf(host, combo);
@@ -136,7 +119,7 @@ internal static class ElementDropDowns
     /// <param name="after">The item to look after, or -1.</param>
     /// <param name="character">The character.</param>
     /// <returns>The item, or -1 when none starts with it.</returns>
-    internal static int FindStart(IReadOnlyList<string> items, int after, Rune character)
+    public static int FindStart(IReadOnlyList<string> items, int after, Rune character)
     {
         Span<char> typed = stackalloc char[2];
         var length = character.EncodeToUtf16(typed);
@@ -151,6 +134,123 @@ internal static class ElementDropDowns
         }
 
         return -1;
+    }
+
+    /// <summary>Highlights the row under the pointer, or drags the list by its scroll bar.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    public static bool PointerMoved(ElementHost host, ComboBox combo, double x, double y)
+    {
+        host.PointerAt = new(x, y, 0, 0);
+        if (host.ListScroll.IsDragging)
+        {
+            DragTo(host, combo, y);
+            return true;
+        }
+
+        return Highlight(host, RowAt(host, combo, x, y));
+    }
+
+    /// <summary>Picks the row under the pointer, takes hold of the scroll bar, or closes the list when the press is outside it.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns><see langword="true"/>, as the press is used either way.</returns>
+    public static bool PointerDown(ElementHost host, ComboBox combo, double x, double y)
+    {
+        if (BarOf(host.Look, combo, BoundsOf(host, combo)).Contains(x, y))
+        {
+            host.ListScroll = host.ListScroll with { IsDragging = true };
+            DragTo(host, combo, y);
+            host.Invalidate(false);
+            return true;
+        }
+
+        var row = RowAt(host, combo, x, y);
+        if (row >= 0)
+        {
+            combo.Choose(row);
+        }
+
+        Close(host);
+        return true;
+    }
+
+    /// <summary>Lets go of the scroll bar.</summary>
+    /// <param name="host">The host.</param>
+    /// <returns><see langword="true"/>, as the release is used.</returns>
+    public static bool Release(ElementHost host)
+    {
+        host.ListScroll = host.ListScroll with { IsDragging = false };
+        host.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Handles a key. An open list takes every key.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/>.</returns>
+    public static bool Key(ElementHost host, ComboBox combo, Key key)
+    {
+        if (key is Core.Input.Key.Enter or Core.Input.Key.Space)
+        {
+            combo.Choose(host.ListHighlight);
+            Close(host);
+            return true;
+        }
+
+        if (key is Core.Input.Key.Escape or Core.Input.Key.Tab || combo.Items.Count == 0)
+        {
+            Close(host);
+            return true;
+        }
+
+        if (RowFor(host, combo, key) is { } row)
+        {
+            MoveTo(host, combo, row);
+        }
+
+        return true;
+    }
+
+    /// <summary>Goes to the next item that starts with a typed letter.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <param name="code">The character's code point.</param>
+    /// <returns><see langword="true"/>, as an open list takes all typing.</returns>
+    public static bool Type(ElementHost host, ComboBox combo, uint code)
+    {
+        var row = code >= FirstPrintable && Rune.IsValid(code) ? FindStart(combo.Items, host.ListHighlight, new(code)) : -1;
+        if (row >= 0)
+        {
+            MoveTo(host, combo, row);
+        }
+
+        return true;
+    }
+
+    /// <summary>Scrolls the list by the wheel and highlights the row that comes under the pointer. The page behind it stays still.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <param name="notches">The wheel's notches, positive up.</param>
+    /// <returns><see langword="true"/>, as the wheel is used either way.</returns>
+    public static bool Wheel(ElementHost host, ComboBox combo, double notches)
+    {
+        var at = host.PointerAt;
+        if (!BoundsOf(host, combo).Contains(at.X, at.Y))
+        {
+            return true;
+        }
+
+        var rows = (int)Math.Round(notches * RowsPerNotch);
+        ScrollTo(host, combo, host.ListScroll.First - (rows == 0 ? Math.Sign(notches) : rows));
+        _ = Highlight(host, RowAt(host, combo, at.X, at.Y));
+        return true;
     }
 
     /// <summary>Gets how many rows a list's box shows.</summary>
@@ -215,24 +315,6 @@ internal static class ElementDropDowns
         host.Invalidate(false);
     }
 
-    /// <summary>Highlights the row under the pointer, or drags the list by its scroll bar.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="combo">The combo box.</param>
-    /// <param name="x">The pointer's x.</param>
-    /// <param name="y">The pointer's y.</param>
-    /// <returns><see langword="true"/> when anything changed.</returns>
-    private static bool PointerMoved(ElementHost host, ComboBox combo, double x, double y)
-    {
-        host.PointerAt = new(x, y, 0, 0);
-        if (host.ListScroll.IsDragging)
-        {
-            DragTo(host, combo, y);
-            return true;
-        }
-
-        return Highlight(host, RowAt(host, combo, x, y));
-    }
-
     /// <summary>Highlights a row.</summary>
     /// <param name="host">The host.</param>
     /// <param name="row">The row, or -1 for none, which keeps the highlight where it is.</param>
@@ -249,42 +331,6 @@ internal static class ElementDropDowns
         return true;
     }
 
-    /// <summary>Picks the row under the pointer, takes hold of the scroll bar, or closes the list when the press is outside it.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="combo">The combo box.</param>
-    /// <param name="x">The pointer's x.</param>
-    /// <param name="y">The pointer's y.</param>
-    /// <returns><see langword="true"/>, as the press is used either way.</returns>
-    private static bool PointerDown(ElementHost host, ComboBox combo, double x, double y)
-    {
-        if (BarOf(host.Look, combo, BoundsOf(host, combo)).Contains(x, y))
-        {
-            host.ListScroll = host.ListScroll with { IsDragging = true };
-            DragTo(host, combo, y);
-            host.Invalidate(false);
-            return true;
-        }
-
-        var row = RowAt(host, combo, x, y);
-        if (row >= 0)
-        {
-            combo.Choose(row);
-        }
-
-        Close(host);
-        return true;
-    }
-
-    /// <summary>Lets go of the scroll bar.</summary>
-    /// <param name="host">The host.</param>
-    /// <returns><see langword="true"/>, as the release is used.</returns>
-    private static bool Release(ElementHost host)
-    {
-        host.ListScroll = host.ListScroll with { IsDragging = false };
-        host.Invalidate(false);
-        return true;
-    }
-
     /// <summary>Scrolls so the middle of the scroll bar's thumb is at the pointer.</summary>
     /// <param name="host">The host.</param>
     /// <param name="combo">The combo box.</param>
@@ -295,34 +341,6 @@ internal static class ElementDropDowns
         var bar = BarOf(host.Look, combo, list);
         var share = bar.Height > 0 ? (y - bar.Y) / bar.Height : 0;
         ScrollTo(host, combo, (int)Math.Round((share * combo.Items.Count) - (RowsShown(host.Look, list) * Ink.Half)));
-    }
-
-    /// <summary>Handles a key. An open list takes every key.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="combo">The combo box.</param>
-    /// <param name="key">The key.</param>
-    /// <returns><see langword="true"/>.</returns>
-    private static bool Key(ElementHost host, ComboBox combo, Key key)
-    {
-        if (key is Core.Input.Key.Enter or Core.Input.Key.Space)
-        {
-            combo.Choose(host.ListHighlight);
-            Close(host);
-            return true;
-        }
-
-        if (key is Core.Input.Key.Escape or Core.Input.Key.Tab || combo.Items.Count == 0)
-        {
-            Close(host);
-            return true;
-        }
-
-        if (RowFor(host, combo, key) is { } row)
-        {
-            MoveTo(host, combo, row);
-        }
-
-        return true;
     }
 
     /// <summary>Gets the row a key moves the highlight to.</summary>
@@ -340,41 +358,6 @@ internal static class ElementDropDowns
         Core.Input.Key.End => combo.Items.Count - 1,
         _ => null,
     };
-
-    /// <summary>Goes to the next item that starts with a typed letter.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="combo">The combo box.</param>
-    /// <param name="code">The character's code point.</param>
-    /// <returns><see langword="true"/>, as an open list takes all typing.</returns>
-    private static bool Type(ElementHost host, ComboBox combo, uint code)
-    {
-        var row = code >= FirstPrintable && Rune.IsValid(code) ? FindStart(combo.Items, host.ListHighlight, new(code)) : -1;
-        if (row >= 0)
-        {
-            MoveTo(host, combo, row);
-        }
-
-        return true;
-    }
-
-    /// <summary>Scrolls the list by the wheel and highlights the row that comes under the pointer. The page behind it stays still.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="combo">The combo box.</param>
-    /// <param name="amount">The wheel's movement.</param>
-    /// <returns><see langword="true"/>, as the wheel is used either way.</returns>
-    private static bool Wheel(ElementHost host, ComboBox combo, int amount)
-    {
-        var at = host.PointerAt;
-        if (!BoundsOf(host, combo).Contains(at.X, at.Y))
-        {
-            return true;
-        }
-
-        var rows = (int)Math.Round((double)amount * RowsPerNotch / WindowEvent.ScrollNotch);
-        ScrollTo(host, combo, host.ListScroll.First - (rows == 0 ? Math.Sign(amount) : rows));
-        _ = Highlight(host, RowAt(host, combo, at.X, at.Y));
-        return true;
-    }
 
     /// <summary>Gets the row under a point.</summary>
     /// <param name="host">The host.</param>

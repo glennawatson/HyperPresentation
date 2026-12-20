@@ -220,15 +220,9 @@ public sealed class X11SessionFuzzTests
                     && (window.PickPaths(new("/", null, false, false, "Pick")) is null) == (DBusAddress.Session() is null);
 
                 // A follower may let go of the window while it hands on events.
-                using var following = window.Events.SubscribeSafe(
-                    _ =>
-                    {
-                        if (maximized)
-                        {
-                            window.Close();
-                        }
-                    },
-                    static error => throw new InvalidOperationException("A window signal failed.", error));
+                Action letGo = maximized ? window.Close : static () => { };
+                using var resizing = window.Resized.SubscribeSafe(_ => letGo(), static error => throw new InvalidOperationException("A window signal failed.", error));
+                using var exposing = window.Exposed.SubscribeSafe(_ => letGo(), static error => throw new InvalidOperationException("A window signal failed.", error));
                 window.SetSize(height + 1, width + 1);
                 window.RequestFrame();
                 window.PumpEvents(1);

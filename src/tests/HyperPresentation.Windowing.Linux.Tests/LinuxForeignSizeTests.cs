@@ -2,7 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperPresentation.Windowing.Windows;
+using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Windowing.Tests;
 
@@ -30,7 +30,7 @@ public sealed class LinuxForeignSizeTests
 
         await Assert.That(harness.Flush()).IsTrue();
         await Assert.That(harness.Window.ClientSize).IsEqualTo(before);
-        await Assert.That(harness.Events).DoesNotContain(found => found.Kind == WindowEventKind.Resized && (found.X == width || found.Y == height));
+        await Assert.That(harness.Events).DoesNotContain(found => found.Value is SurfaceSize size && (size.Width == width || size.Height == height));
     }
 
     /// <summary>Verifies an event that does not hold its arguments is left out, and the window goes on.</summary>

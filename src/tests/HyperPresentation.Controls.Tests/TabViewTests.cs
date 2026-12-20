@@ -4,7 +4,6 @@
 
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.HostInput;
 
@@ -51,8 +50,8 @@ public sealed class TabViewTests
         var x = (int)(tab.X + (tab.Width / (1 + 1)));
         var y = (int)(tab.Y + (tab.Height / (1 + 1)));
 
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+        _ = ElementInput.PointerDown(host, new(x, y, PointerButtons.Left, KeyModifiers.None));
+        _ = ElementInput.PointerUp(host, new(x, y, PointerButtons.Left, KeyModifiers.None));
 
         await Assert.That(parts.Tabs.SelectedIndex).IsEqualTo(1);
         await Assert.That(opened).IsEquivalentTo([1]);

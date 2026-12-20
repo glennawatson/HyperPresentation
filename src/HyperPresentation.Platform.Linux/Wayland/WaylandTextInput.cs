@@ -5,8 +5,8 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.Linux.Wayland;
 
@@ -15,7 +15,8 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// text it is still building, and the text the user finished, and the window shows the first and types the second.
 /// </summary>
 /// <param name="connection">The compositor connection.</param>
-/// <param name="events">Receives the text the user committed, as typed text events.</param>
+/// <param name="typed">Receives each character the user committed.</param>
+/// <param name="deleted">Told of text the input method takes away beside the cursor.</param>
 /// <remarks>
 /// Source: the <c>zwp_text_input_unstable_v3</c> protocol, interface <c>zwp_text_input_v3</c> version 1, as published in wayland-protocols. The
 /// compositor sends enter, leave, preedit_string, commit_string, delete_surrounding_text and done. The window sends enable, disable,
@@ -24,7 +25,7 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// string is inserted, then the new preedit is shown. This window sends no surrounding text, so delete_surrounding_text has nothing to delete.
 /// </remarks>
 [DebuggerDisplay("WaylandTextInput: enabled {_enabled}")]
-public sealed class WaylandTextInput(WaylandConnection connection, IObserver<WindowEvent> events) : IDisposable
+public sealed partial class WaylandTextInput(WaylandConnection connection, IObserver<TypedCharacter> typed, IObserver<SurroundingDeletion> deleted) : IDisposable
 {
     /// <summary>The highest version of the interface this window speaks.</summary>
     public static readonly uint Version = 2;
@@ -93,9 +94,6 @@ public sealed class WaylandTextInput(WaylandConnection connection, IObserver<Win
     /// <summary>The first version that leaves the on-screen keyboard to the client to ask for, and applies the rectangle with the surface.</summary>
     private const uint PanelVersion = 2;
 
-    /// <summary>Carries the text the input method is building.</summary>
-    private readonly Signal<TextComposition> _compositions = new();
-
     /// <summary>The zwp_text_input_v3 object, or 0 before there is a seat and a manager.</summary>
     private uint _textInput;
 
@@ -138,7 +136,7 @@ public sealed class WaylandTextInput(WaylandConnection connection, IObserver<Win
     /// <summary>Whether the window currently shows a preedit, which a commit or a new preedit replaces.</summary>
     private bool _showingPreedit;
 
-    /// <summary>The surrounding text last sent, which the input method\x27s byte counts are in.</summary>
+    /// <summary>The surrounding text last sent, which the input method's byte counts are in.</summary>
     private SurroundingWindow? _sent;
 
     /// <summary>Whether the change being told next was made by the input method.</summary>
@@ -151,7 +149,7 @@ public sealed class WaylandTextInput(WaylandConnection connection, IObserver<Win
     private uint _pendingAfter;
 
     /// <summary>Gets the text the input method is building. A composition with empty text means it ended.</summary>
-    public IObservable<TextComposition> Compositions => _compositions;
+    public partial IObservable<TextComposition> Compositions { get; }
 
     /// <summary>Gets the number of commit requests sent so far.</summary>
     public uint CommitCount => _commits;
@@ -161,7 +159,7 @@ public sealed class WaylandTextInput(WaylandConnection connection, IObserver<Win
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose() => _compositions.Dispose();
+    public void Dispose() => CompleteObservables();
 
     /// <summary>Makes the text input for a seat.</summary>
     /// <param name="manager">The bound zwp_text_input_manager_v3.</param>
@@ -375,7 +373,7 @@ public sealed class WaylandTextInput(WaylandConnection connection, IObserver<Win
         }
 
         _fromInputMethod |= !string.IsNullOrEmpty(commit);
-        TextCommits.Report(commit, 0, events);
+        TextCommits.Report(commit, KeyModifiers.None, typed);
         if (string.IsNullOrEmpty(preedit))
         {
             return;
@@ -510,7 +508,7 @@ public sealed class WaylandTextInput(WaylandConnection connection, IObserver<Win
         }
 
         _fromInputMethod = true;
-        events.OnNext(new(WindowEventKind.SurroundingDeleted, back, forward, 0, 0));
+        deleted.OnNext(new(back, forward));
     }
 
     /// <summary>Sends the commit request that applies the requests before it, and counts it.</summary>

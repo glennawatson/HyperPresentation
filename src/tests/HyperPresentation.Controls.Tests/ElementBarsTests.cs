@@ -5,7 +5,6 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -203,23 +202,28 @@ public sealed class ElementBarsTests
     }
 
     /// <summary>Verifies Alt pressed on its own underlines the access keys until it comes up, the pointer is pressed or the window is left.</summary>
-    /// <param name="ending">What ends it.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [Arguments(WindowEventKind.KeyUp)]
-    [Arguments(WindowEventKind.PointerDown)]
-    [Arguments(WindowEventKind.StateChanged)]
-    public async Task AltAlone_ShowsAccessKeys(WindowEventKind ending)
+    public async Task AltAlone_ShowsAccessKeys()
     {
+        Action<ElementHost>[] endings =
+        [
+            static host => ElementInput.KeyUp(host, new(Key.Other, KeyModifiers.None)),
+            static host => ElementInput.PointerDown(host, new(0, 0, PointerButtons.None, KeyModifiers.None)),
+            ElementInput.StateChanged,
+        ];
         var bars = Window();
         using var driver = new ElementDriver(bars.Root, Width, Height);
 
-        _ = driver.Send(WindowEventKind.KeyDown, 0, 0, (uint)Key.Other, KeyModifiers.Alt);
-        var held = driver.Host.AccessKeysShown;
-        _ = driver.Send(ending, 0, 0, 0, KeyModifiers.None);
+        foreach (var ending in endings)
+        {
+            _ = ElementInput.KeyDown(driver.Host, new(Key.Other, KeyModifiers.Alt));
+            var held = driver.Host.AccessKeysShown;
+            ending(driver.Host);
 
-        await Assert.That(held).IsTrue();
-        await Assert.That(driver.Host.AccessKeysShown).IsFalse();
+            await Assert.That(held).IsTrue();
+            await Assert.That(driver.Host.AccessKeysShown).IsFalse();
+        }
     }
 
     /// <summary>Gets whether a button is drawn with no frame at rest.</summary>

@@ -4,6 +4,7 @@
 
 using CsCheck;
 using HyperPresentation.Controls.Blocks;
+using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
@@ -36,15 +37,15 @@ public sealed class BlockListMembersFuzzTests
     /// <summary>The highest least value asked of the bounding, within its own ceiling.</summary>
     private const double LowestMost = 500;
 
-    /// <summary>The kinds of events a list is sent.</summary>
-    private static readonly WindowEventKind[] Kinds = [WindowEventKind.PointerDown, WindowEventKind.PointerUp, WindowEventKind.KeyDown, WindowEventKind.KeyUp];
+    /// <summary>The kinds of input a list is sent: a press, a release, a key down and a key up.</summary>
+    private const int Kinds = 4;
 
     /// <summary>The keys a list is sent.</summary>
     private static readonly Key[] Keys = [Key.Up, Key.Down, Key.PageUp, Key.PageDown, Key.Home, Key.End, Key.Enter, Key.A];
 
     /// <summary>Gets an event aimed at or around the list.</summary>
     private static Gen<SentRecord> Events { get; } = Gen.Select(
-        Gen.Int[0, Kinds.Length - 1],
+        Gen.Int[0, Kinds - 1],
         Gen.Int[0, Keys.Length - 1],
         Gen.Int[-1, Farthest],
         Gen.Int[-1, Farthest],
@@ -186,18 +187,24 @@ public sealed class BlockListMembersFuzzTests
     private static bool Holds(BlockListFixture fixture, in SentRecord sent)
     {
         var content = fixture.Content;
-        var kind = Kinds[sent.Kind];
         var view = fixture.View;
-        var code = kind is WindowEventKind.PointerDown or WindowEventKind.PointerUp ? (uint)PointerButtons.Left : (uint)Keys[sent.Key];
-        var handled = content.Handle(new(kind, sent.X, sent.Y, code, 0), view);
-        var pressed = kind != WindowEventKind.PointerDown || handled == view.Contains(sent.X, sent.Y);
-        var released = kind != WindowEventKind.PointerUp || !content.Pressed;
+        var pointer = new PointerInput(sent.X, sent.Y, PointerButtons.Left, KeyModifiers.None);
+        var key = new KeyInput(Keys[sent.Key], KeyModifiers.None);
+        var handled = sent.Kind switch
+        {
+            0 => content.PointerDown(pointer, view),
+            1 => content.PointerUp(pointer, view),
+            1 + 1 => content.KeyDown(key, view),
+            _ => ((ICanvasContent)content).KeyUp(key, view),
+        };
+        var pressed = sent.Kind != 0 || handled == view.Contains(sent.X, sent.Y);
+        var released = sent.Kind != 1 || !content.Pressed;
         BlockListInput.Choose(content, sent.Index);
         BlockListInput.Move(content, sent.Index);
         BlockListInput.SetCurrent(content, content.Current);
         var at = BlockListInput.BlockAt(content, view, sent.Y);
         fixture.Settle();
-        return pressed && released && InList(content, at) && !BlockListInput.Handle(content, new(WindowEventKind.KeyUp, 0, 0, code, 0), view);
+        return pressed && released && InList(content, at) && !((ICanvasContent)content).KeyUp(key, view);
     }
 
     /// <summary>Tells whether a place names a block or none, and the current block does too.</summary>

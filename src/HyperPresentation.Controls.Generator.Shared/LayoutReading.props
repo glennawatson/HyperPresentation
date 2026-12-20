@@ -1,0 +1,36 @@
+<Project>
+  <!-- What the generator and the analyzers share: both load into the compiler, which only offers netstandard2.0, and both read layouts with the same code, so they never disagree. -->
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0</TargetFrameworks>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <IsAotCompatible>false</IsAotCompatible>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+    <!-- Compiled against only: the compiler and the IDE load System.Text.Json themselves, so neither assembly ships it. -->
+    <PackageReference Include="System.Text.Json" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <!-- The shared props alias System.Threading.Lock, which netstandard2.0 does not have. -->
+  <ItemGroup>
+    <Using Remove="System.Threading.Lock" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)**\*.cs" LinkBase="Shared" />
+    <!-- The name an icon declared inside one control gets is made by the same code here and in the end points' generators. -->
+    <Compile Include="$(MSBuildThisFileDirectory)..\HyperPresentation.Icons.Shared\IconNames.cs" Link="Shared\IconNames.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\HyperPresentation.Icons.Shared\GeneratedMarks.cs" Link="Shared\GeneratedMarks.cs" />
+    <!-- The pattern matcher is the library's own, all but its vector scan, so a value is judged alike in a build and in an app. -->
+    <Compile Include="$(MSBuildThisFileDirectory)..\HyperPresentation.Core\Patterns\*.cs" Exclude="$(MSBuildThisFileDirectory)..\HyperPresentation.Core\Patterns\PatternScan.cs" Link="Patterns\%(Filename).cs" />
+    <!-- app.ui.json is read by the same code here and in the build task, so both judge it alike. -->
+    <Compile Include="$(MSBuildThisFileDirectory)..\HyperPresentation.App.Shared\*.cs" Link="Description\%(Filename).cs" />
+  </ItemGroup>
+</Project>

@@ -5,7 +5,6 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Text;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.HostInput;
 
@@ -56,8 +55,8 @@ public sealed class DialogTests
         host.ShowDialog(parts.Dialog);
         _ = ElementLayout.Update(host);
         _ = Press(host, Key.Enter);
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerDown, (int)behind.X + 1 + 1, (int)behind.Y + 1 + 1, (uint)PointerButtons.Left, 0));
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerUp, (int)behind.X + 1 + 1, (int)behind.Y + 1 + 1, (uint)PointerButtons.Left, 0));
+        _ = ElementInput.PointerDown(host, new((int)behind.X + 1 + 1, (int)behind.Y + 1 + 1, PointerButtons.Left, KeyModifiers.None));
+        _ = ElementInput.PointerUp(host, new((int)behind.X + 1 + 1, (int)behind.Y + 1 + 1, PointerButtons.Left, KeyModifiers.None));
 
         await Assert.That(dialogClicks).IsEqualTo(1);
         await Assert.That(windowClicks).IsEqualTo(0);

@@ -49,7 +49,7 @@ public sealed class OwnEndPointGeneratorTests
 
         public sealed partial class OtherView
         {
-            private static partial global::HyperPresentation.Controls.Icons.BakedScreen BakedIcons();
+            public static global::HyperPresentation.Controls.Icons.BakedScreen Screen() => BakedIcons();
         }
         """;
 

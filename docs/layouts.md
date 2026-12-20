@@ -178,7 +178,7 @@ A `ListView` shows a collection of view model items with `itemList`:
 { "type": "ListView", "itemList": { "bind": "Results", "text": "Location", "selected": "SelectedResult", "activated": "OpenCommand" } }
 ```
 
-`bind` is a path to an `IEnumerable<T>`, and `text` names the member of an item that gives its row's text, or a static method that takes the item, or without it the item's own `ToString()`. An `INotifyCollectionChanged` collection is followed through its changes. `selected` works as it does for a tree, and `activated` is a path to an `ICommand` run with the item of each row the user opens, when it can run with it. `activated` can instead name a public method of the view model that takes the item, such as `"activated": "GoTo"` for `GoTo(Page page)`, which is called with the item of each row opened, as a WinForms ItemActivate handler is.
+`bind` is a path to an `IEnumerable<T>`, and `text` names the member of an item that gives its row's text, or a static method that takes the item, or without it the item's own `ToString()`. An `INotifyCollectionChanged` collection is followed through its changes. `selected` works as it does for a tree, and `activated` is a path to an `ICommand` run with the item of each row the user opens, when it can run with it. A ReactiveUI command that takes nothing is run with nothing. `activated` can instead name a public method of the view model that takes the item, such as `"activated": "GoTo"` for `GoTo(Page page)`, which is called with the item of each row opened, as a WinForms ItemActivate handler is.
 
 A `ComboBox` takes `itemList` too, as a WinForms combo box takes a data source, a display member and a selected item: `{ "type": "ComboBox", "itemList": { "bind": "Printers", "text": "Name", "selected": "SelectedPrinter" } }`. Its rows are chosen but never opened, so it takes no `activated`.
 
@@ -218,6 +218,14 @@ While the view is bound, each text the layout writes for a property that holds t
 ```
 
 The element is enabled only while `CanExecute` says the command can run, and follows `CanExecuteChanged`. It is disabled while the path gives no command, such as `SelectedTab.SaveCommand` with no tab open; only the title of a submenu stays as the layout sets it, so its menu still opens. Each signal runs the command when it can. `parameter` is a string, number or bool, or `{ "bind": "Path" }` for the path's latest value. A command with a typed `Execute`, as a ReactiveUI command has, gets a written value as the type it takes: `"hand"` names the `Hand` value of an enum, and `2` is a `double` for a command of `double`. A value that does not fit is reported. Without one, the command takes the signal's value when it has a typed `Execute` that takes it, as a ReactiveUI command does, and `null` otherwise.
+
+A plain `ICommand` takes any value, so nothing can be checked until the app runs. A ReactiveUI command says which type it takes, and throws when it is run with another. The build checks those, in layouts and in C#:
+
+| You write | What happens |
+| --- | --- |
+| A parameter or a signal's value of the type the command takes | It is accepted. |
+| A value of another type, such as an `int` for a command of `double` | `HUI034` in a layout, `HUI107` in C#. Both are errors. |
+| No value, for a command that cannot run without one | `HUI035` in a layout, `HUI108` in C#. Both are warnings. The command would get the type's default, such as `0`. |
 
 ## Icons
 
@@ -277,7 +285,7 @@ An element's `iconSource` declares one icon for that element alone, written like
 
 An end point package bakes for its own end point. A library that several end points share, such as one holding the layouts of the Linux, Windows and macOS apps, references `HyperPresentation.Controls` and `HyperPresentation.Icons.Baking` and no end point package. It is baked for every end point, and each window takes the format its back end reads. A project that needs more than its packages give adds items: `<HyperPresentationBakePlatform Include="Windows" />`. An item names an end point (`Linux`, `Windows` or `MacOS`) or a back end (`Vulkan`, `Cpu`, `Direct3D11`, `Direct3D12` or `Metal`). Back ends that read the same format give the same bake.
 
-Baking is on by default. A project that really wants to load its icons itself sets `<HyperPresentationBakeIcons>false</HyperPresentationBakeIcons>`. Only the exact value `false` opts out. `true`, `1`, or any other value, bakes. A project that opts out writes `BakedIcons()` for each screen itself, with `RuntimeIcons` from the `HyperPresentation.Icons` package, which it references itself and which converts the files when asked and never otherwise. A project that bakes carries none of that: the build task lives in the `HyperPresentation.Icons.Baking` package, which holds build files only, so neither it nor MSBuild nor the original pictures are in the app's output.
+Baking is on by default. A project that really wants to load its icons itself sets `<HyperPresentationBakeIcons>false</HyperPresentationBakeIcons>`. Only the exact value `false` opts out. `true`, `1`, or any other value, bakes. A project that opts out writes a `private static` method `BakedIcons()` in each screen's class itself, with `RuntimeIcons` from the `HyperPresentation.Icons` package, which it references itself and which converts the files when asked and never otherwise. A project that bakes carries none of that: the build task lives in the `HyperPresentation.Icons.Baking` package, which holds build files only, so neither it nor MSBuild nor the original pictures are in the app's output.
 
 ### Screens and memory
 
@@ -501,11 +509,15 @@ Mistakes are reported at their line and column in the layout:
 | HUI031 | warning | Values contradict each other: a `minimum` above its `maximum`, `lower` above `upper`, a `value` outside them, a number above its `...Count`, a `selectedIndex` past the items or children, or a signal with both `command` and `bind`, or a `parameter` with no `command`, or a member that differs from the one its `Compare` attribute names. |
 | HUI032 | warning | A member marked `Required` is not written. |
 | HUI033 | info | A value could not be checked against its `RegularExpression` pattern. The message says why. |
+| HUI034 | error | A ReactiveUI command is given a value of a type it does not take, which throws when the command runs. |
+| HUI035 | warning | A ReactiveUI command that needs a value is given none. |
 | HUI104 | warning | A pattern to be compiled ahead is not supported, so it never judges a value. |
 | HUI100 | warning | The result of `Bind` is dropped, so the bindings are never disposed. |
 | HUI101 | warning | C# gives a constant outside the limits a property or parameter declares. |
 | HUI102 | warning | C# adds an element that already has a place in a tree, which throws. |
 | HUI103 | info | A C# constant could not be checked against its `RegularExpression` pattern. The message says why. |
+| HUI107 | error | C# gives a ReactiveUI command to a signal whose value is of a type the command does not take. |
+| HUI108 | warning | C# gives a ReactiveUI command that needs a value to a signal that carries none. |
 
 The limits are the `System.ComponentModel.DataAnnotations` attributes on the properties and parameters themselves, so a project's own elements are checked the same way. A record or object written as a value is held to the attributes on its members and constructor parameters. In C#, a constant or a list written out is checked. Values only known at run time, such as bound values, are not checked.
 

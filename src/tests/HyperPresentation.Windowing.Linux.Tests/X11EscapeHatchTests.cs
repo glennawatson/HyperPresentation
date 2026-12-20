@@ -8,7 +8,6 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Linux.X11;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Windowing.Tests;
@@ -102,13 +101,8 @@ public sealed class X11EscapeHatchTests
         using var peer = new X11Peer(display!);
         var escapes = 0;
         var typed = 0;
-        using var following = window.Events.SubscribeSafe(
-            found =>
-            {
-                escapes += found.Kind == WindowEventKind.KeyDown && found.Code == (uint)Key.Escape ? 1 : 0;
-                typed += found.Kind == WindowEventKind.TextInput ? 1 : 0;
-            },
-            static _ => { });
+        using var keys = window.KeyDown.SubscribeSafe(found => escapes += found.Key == Key.Escape ? 1 : 0, static _ => { });
+        using var typing = window.TextInput.SubscribeSafe(_ => typed++, static _ => { });
         window.Show();
         window.Session.InputMethod.SetFocus(true);
 

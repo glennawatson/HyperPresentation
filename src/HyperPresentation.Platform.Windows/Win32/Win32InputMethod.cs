@@ -5,13 +5,14 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Follows the input method through the IMM32 messages: publishes the text being built, types the text committed and places the candidate window.</summary>
-/// <param name="events">Receives the committed text as typed text events.</param>
+/// <param name="typed">Receives each character of the committed text.</param>
+/// <param name="selected">Told of the text the input method is about to convert again.</param>
 /// <param name="readString">Reads a composition string of the window: <c>GCS_COMPSTR</c> or <c>GCS_RESULTSTR</c>.</param>
 /// <param name="readCursor">Reads the cursor place in the composition string, in characters.</param>
 /// <remarks>
@@ -21,7 +22,7 @@ namespace HyperPresentation.Platform.Windows.Win32;
 /// </remarks>
 [DebuggerDisplay("Win32InputMethod")]
 [SupportedOSPlatform("windows")]
-public sealed class Win32InputMethod(IObserver<WindowEvent> events, Func<nint, uint, string?> readString, Func<nint, int> readCursor) : IDisposable
+public sealed partial class Win32InputMethod(IObserver<TypedCharacter> typed, IObserver<SurroundingSelection> selected, Func<nint, uint, string?> readString, Func<nint, int> readCursor) : IDisposable
 {
     /// <summary>The WM_IME_STARTCOMPOSITION message.</summary>
     public static readonly uint StartComposition = 0x010D;
@@ -71,9 +72,6 @@ public sealed class Win32InputMethod(IObserver<WindowEvent> events, Func<nint, u
     /// <summary>The number of ints in a COMPOSITIONFORM.</summary>
     private const int CompositionInts = 7;
 
-    /// <summary>Carries the text being built.</summary>
-    private readonly Signal<TextComposition> _compositions = new();
-
     /// <summary>Whether a composition is showing.</summary>
     private bool _showing;
 
@@ -84,13 +82,15 @@ public sealed class Win32InputMethod(IObserver<WindowEvent> events, Func<nint, u
     private SurroundingWindow? _given;
 
     /// <summary>Gets the text being built. A composition with empty text means it ended.</summary>
-    public IObservable<TextComposition> Compositions => _compositions;
+    public partial IObservable<TextComposition> Compositions { get; }
 
     /// <summary>Makes an input method that reads through IMM32.</summary>
-    /// <param name="events">Receives the committed text.</param>
+    /// <param name="typed">Receives each character of the committed text.</param>
+    /// <param name="selected">Told of the text the input method is about to convert again.</param>
     /// <returns>The input method.</returns>
     [SupportedOSPlatform("windows")]
-    public static Win32InputMethod ForWindows(IObserver<WindowEvent> events) => new(events, Win32Composition.ReadString, Win32Composition.ReadCursor);
+    public static Win32InputMethod ForWindows(IObserver<TypedCharacter> typed, IObserver<SurroundingSelection> selected) =>
+        new(typed, selected, Win32Composition.ReadString, Win32Composition.ReadCursor);
 
     /// <summary>Places the input method's candidate window beside the text cursor.</summary>
     /// <param name="window">The window.</param>
@@ -130,13 +130,13 @@ public sealed class Win32InputMethod(IObserver<WindowEvent> events, Func<nint, u
     }
 
     /// <summary>
-    /// Answers a <c>WM_IME_REQUEST</c> about the text around the cursor. A RECONVERTSTRING is written into the input method\x27s
+    /// Answers a <c>WM_IME_REQUEST</c> about the text around the cursor. A RECONVERTSTRING is written into the input method's
     /// buffer, or its size given when there is none; a confirmed range is reported as
-    /// <see cref="WindowEventKind.SurroundingSelected"/>.
+    /// the text the input method selects.
     /// </summary>
-    /// <param name="request">The request, the message\x27s first parameter.</param>
-    /// <param name="data">The RECONVERTSTRING, the message\x27s second parameter; it must be from this thread\x27s input method.</param>
-    /// <param name="result">The message\x27s result.</param>
+    /// <param name="request">The request, the message's first parameter.</param>
+    /// <param name="data">The RECONVERTSTRING, the message's second parameter; it must be from this thread's input method.</param>
+    /// <param name="result">The message's result.</param>
     /// <returns><see langword="true"/> when the request was answered.</returns>
     public bool TryAnswer(nuint request, nint data, out nint result)
     {
@@ -165,7 +165,7 @@ public sealed class Win32InputMethod(IObserver<WindowEvent> events, Func<nint, u
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose() => _compositions.Dispose();
+    public void Dispose() => CompleteObservables();
 
     /// <summary>Handles a message of the input method.</summary>
     /// <param name="window">The window.</param>
@@ -201,7 +201,7 @@ public sealed class Win32InputMethod(IObserver<WindowEvent> events, Func<nint, u
         if ((secondary & (nint)ResultString) != 0)
         {
             End();
-            TextCommits.Report(readString(window, ResultString), 0, events);
+            TextCommits.Report(readString(window, ResultString), KeyModifiers.None, typed);
         }
 
         if ((secondary & (nint)CompositionString) != 0)
@@ -222,7 +222,7 @@ public sealed class Win32InputMethod(IObserver<WindowEvent> events, Func<nint, u
             return 0;
         }
 
-        events.OnNext(new(WindowEventKind.SurroundingSelected, given.Start + range.Start, given.Start + range.Start + range.Length, 0, 0));
+        selected.OnNext(new(given.Start + range.Start, given.Start + range.Start + range.Length));
         return 1;
     }
 

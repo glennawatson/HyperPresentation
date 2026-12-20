@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using Microsoft.Extensions.Logging;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
@@ -240,7 +239,7 @@ public sealed class SheetViewFuzzTests
 
             default:
             {
-                _ = fixture.Send(WindowEventKind.Scrolled, step.X, step.Y, unchecked((uint)step.Number), step.Held);
+                _ = ElementInput.Scrolled(fixture.Host, new(0, step.Number, step.Held));
                 break;
             }
         }

@@ -5,7 +5,6 @@
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Rendering.Metal.ObjectiveC;
 using HyperPresentation.Testing.Cocoa;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Platform.MacOS.Tests;
@@ -105,13 +104,7 @@ public sealed class CocoaApplicationDelegateTests
             var window = new ClosingWindow(appDelegate);
             appDelegate.AddWindow(window);
             using var monitor = new CocoaSystemMonitor(application, static () => { }).Watch(new ObjectiveCRuntimeHolds());
-            using var subscription = monitor.Notices.Subscribe(static notice =>
-            {
-                if (notice.Kind == SystemNoticeKind.SessionEnding)
-                {
-                    notice.Cancel = true;
-                }
-            });
+            using var subscription = monitor.SessionEnding.Subscribe(static notice => notice.Cancel = true);
 
             var reply = Quit(application);
             appDelegate.RemoveWindow(window);

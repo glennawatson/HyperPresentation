@@ -251,8 +251,9 @@ public sealed class Win32RefusalFuzzTests
     {
         using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
         var handle = (nint)window.WindowHandle;
-        using var events = new Signal<WindowEvent>();
-        using var method = Win32InputMethod.ForWindows(events);
+        using var typed = new Signal<TypedCharacter>();
+        using var selected = new Signal<SurroundingSelection>();
+        using var method = Win32InputMethod.ForWindows(typed, selected);
         List<TextComposition> seen = [];
         using var reading = method.Compositions.Subscribe(seen.Add);
         Gen.Char['a', 'z'].Array[1, Longest].Sample(
@@ -431,8 +432,9 @@ public sealed class Win32RefusalFuzzTests
         List<DroppedFiles> drops = [];
         using var composing = window.Compositions.Subscribe(compositions.Add);
         using var dropping = window.Drops.Subscribe(drops.Add);
-        using var events = new Signal<WindowEvent>();
-        using var method = Win32InputMethod.ForWindows(events);
+        using var typed = new Signal<TypedCharacter>();
+        using var selected = new Signal<SurroundingSelection>();
+        using var method = Win32InputMethod.ForWindows(typed, selected);
         using var reading = method.Compositions.Subscribe(compositions.Add);
         Gen.Select(Gen.Long, Gen.Int, Gen.Int, static (flags, x, y) => new Composing(flags, x, y))
             .Sample(

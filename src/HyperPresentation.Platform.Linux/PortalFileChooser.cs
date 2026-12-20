@@ -7,8 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using HyperPresentation.Platform.Linux.DBus;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives.Advanced;
 
 namespace HyperPresentation.Platform.Linux;
 
@@ -57,8 +56,9 @@ public static class PortalFileChooser
     public static IObservable<string[]>? Pick(FilePickerRequest request, string parent, string? address) =>
         string.IsNullOrEmpty(address)
             ? null
-            : Signal.FromAsync(token => ChooseAsync(address, parent, request, token))
-                .Catch<string[], DBusErrorException>(static error => Signal.Throw<string[]>(new IOException("The desktop file chooser is unavailable.", error)));
+            : new RecoverSignal<string[], DBusErrorException>(
+                new FromAsyncSignal<string[]>(token => ChooseAsync(address, parent, request, token)),
+                static error => new ImmediateThrowSignal<string[]>(new IOException("The desktop file chooser is unavailable.", error)));
 
     /// <summary>Reads the local paths from a chooser's response: none when the user cancelled or the response names no files.</summary>
     /// <param name="response">The response signal.</param>

@@ -21,6 +21,15 @@ public sealed class AppSignalsTests
     /// <summary>The most steps of a fuzzed run.</summary>
     private const int MostSteps = 12;
 
+    /// <summary>The step that says the computer is about to sleep.</summary>
+    private const int Sleep = 0;
+
+    /// <summary>The step that says the computer woke.</summary>
+    private const int Wake = 1;
+
+    /// <summary>The step that asks the app to end.</summary>
+    private const int End = 2;
+
     /// <summary>Verifies hidden, shown and display events reach the app's signals.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -35,10 +44,10 @@ public sealed class AppSignalsTests
         using var second = signals.DisplaysChanged.Subscribe(_ => displays++);
         signals.Watch(window);
 
-        platform.Raise(WindowStateEvents.Changed(WindowStates.Hidden));
-        platform.Raise(WindowStateEvents.Changed(WindowStates.Hidden | WindowStates.Active));
-        platform.Raise(WindowStateEvents.Changed(WindowStates.Active));
-        platform.Raise(new(WindowEventKind.DisplaysChanged, 0, 0, 0, 0));
+        platform.StateChanged.OnNext(WindowStates.Hidden);
+        platform.StateChanged.OnNext(WindowStates.Hidden | WindowStates.Active);
+        platform.StateChanged.OnNext(WindowStates.Active);
+        platform.DisplaysChanged.OnNext(default);
 
         await Assert.That(hidden).IsEquivalentTo([true, false]);
         await Assert.That(displays).IsEqualTo(1);
@@ -53,13 +62,13 @@ public sealed class AppSignalsTests
         var platform = new FakeWindow(Side, Side) { Monitor = monitor };
         using var window = UiWindow.Attach(platform, new Label(), new("T", Side, Side));
         using var signals = new AppSignals();
-        var heard = new List<SystemNoticeKind>();
+        var heard = new List<string>();
         var preferences = new List<SystemPreferences>();
-        using var sleep = signals.Suspending.Subscribe(notice => heard.Add(notice.Kind));
-        using var wake = signals.Resumed.Subscribe(notice => heard.Add(notice.Kind));
+        using var sleep = signals.Suspending.Subscribe(_ => heard.Add(nameof(AppSignals.Suspending)));
+        using var wake = signals.Resumed.Subscribe(_ => heard.Add(nameof(AppSignals.Resumed)));
         using var end = signals.SessionEnding.Subscribe(notice =>
         {
-            heard.Add(notice.Kind);
+            heard.Add(nameof(AppSignals.SessionEnding));
             notice.Cancel = true;
         });
         using var changed = signals.PreferencesChanged.Subscribe(preferences.Add);
@@ -68,11 +77,11 @@ public sealed class AppSignalsTests
         var answered = 0;
 
         monitor.Update(dark);
-        _ = monitor.Raise(SystemNoticeKind.Suspending, _ => answered++);
-        _ = monitor.Raise(SystemNoticeKind.Resumed, null);
-        var ending = monitor.Raise(SystemNoticeKind.SessionEnding, null);
+        _ = monitor.Suspend(_ => answered++);
+        monitor.Resume();
+        var ending = monitor.EndSession(null);
 
-        await Assert.That(heard).IsEquivalentTo([SystemNoticeKind.Suspending, SystemNoticeKind.Resumed, SystemNoticeKind.SessionEnding]);
+        await Assert.That(heard).IsEquivalentTo([nameof(AppSignals.Suspending), nameof(AppSignals.Resumed), nameof(AppSignals.SessionEnding)]);
         await Assert.That(preferences).IsEquivalentTo([dark]);
         await Assert.That(signals.Preferences).IsEqualTo(dark);
         await Assert.That(window.Preferences).IsEqualTo(dark);
@@ -106,7 +115,7 @@ public sealed class AppSignalsTests
         using var subscription = signals.Suspending.Subscribe(_ => threads.Add(Environment.CurrentManagedThreadId));
         signals.Watch(window);
         var here = Environment.CurrentManagedThreadId;
-        var other = new Thread(() => _ = monitor.Raise(SystemNoticeKind.Suspending, null));
+        var other = new Thread(() => _ = monitor.Suspend(null));
 
         other.Start();
         other.Join();
@@ -121,7 +130,7 @@ public sealed class AppSignalsTests
     [Test]
     [Category("Fuzz")]
     public void AnyNotices_ArriveInOrder() =>
-        Gen.Int[(int)SystemNoticeKind.Suspending, (int)SystemNoticeKind.SessionEnding].Array[0, MostSteps].Sample(
+        Gen.Int[Sleep, End].Array[0, MostSteps].Sample(
             static kinds =>
             {
                 using var monitor = new SystemNotices(SystemPreferences.Unknown);
@@ -129,17 +138,31 @@ public sealed class AppSignalsTests
                 using var window = UiWindow.Attach(platform, new Label(), new("T", Side, Side));
                 using var signals = new AppSignals();
                 var heard = new List<int>();
-                using var sleep = signals.Suspending.Subscribe(notice => heard.Add((int)notice.Kind));
-                using var wake = signals.Resumed.Subscribe(notice => heard.Add((int)notice.Kind));
-                using var end = signals.SessionEnding.Subscribe(notice => heard.Add((int)notice.Kind));
+                using var sleep = signals.Suspending.Subscribe(_ => heard.Add(Sleep));
+                using var wake = signals.Resumed.Subscribe(_ => heard.Add(Wake));
+                using var end = signals.SessionEnding.Subscribe(_ => heard.Add(End));
                 signals.Watch(window);
                 foreach (var kind in kinds)
                 {
-                    _ = monitor.Raise((SystemNoticeKind)kind, null);
+                    Tell(monitor, kind);
                 }
 
                 return heard.SequenceEqual(kinds);
             },
             iter: FuzzCounts.CostlyIterations,
             threads: 1);
+
+    /// <summary>Tells the app one thing.</summary>
+    /// <param name="monitor">The system.</param>
+    /// <param name="step">What to tell.</param>
+    private static void Tell(SystemNotices monitor, int step)
+    {
+        if (step == Wake)
+        {
+            monitor.Resume();
+            return;
+        }
+
+        _ = step == Sleep ? monitor.Suspend(null) : monitor.EndSession(null);
+    }
 }

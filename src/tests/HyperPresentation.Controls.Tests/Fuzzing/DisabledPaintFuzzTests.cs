@@ -10,7 +10,6 @@ using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
@@ -122,7 +121,7 @@ public sealed class DisabledPaintFuzzTests
                 using var ui = UiWindow.Attach(window, column, new("Choose", Side, Side));
                 ui.Draw();
                 table.Activate();
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)pressedKey, (uint)pressedHeld));
+                _ = ElementInput.KeyDown(ui.Host, new(pressedKey, pressedHeld));
                 return opened == (row < 0 ? 0 : 1) && chosen <= 1;
             },
             iter: FuzzCounts.Iterations);
@@ -156,14 +155,14 @@ public sealed class DisabledPaintFuzzTests
                 column.Add(tree);
                 using var ui = UiWindow.Attach(window, column, new("Small", width, height));
                 ui.Draw();
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.F, (uint)KeyModifiers.Alt));
+                _ = ElementInput.KeyDown(ui.Host, new(Key.F, KeyModifiers.Alt));
                 ui.Draw();
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Escape, 0));
+                _ = ElementInput.KeyDown(ui.Host, new(Key.Escape, KeyModifiers.None));
                 ui.Host.Focused = tree;
                 tree.SelectedNode = root;
                 foreach (var pressed in keys)
                 {
-                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)pressed, 0));
+                    _ = ElementInput.KeyDown(ui.Host, new(pressed, KeyModifiers.None));
                     ui.Draw();
                 }
 
@@ -206,7 +205,7 @@ public sealed class DisabledPaintFuzzTests
                 ui.Draw();
                 var x = (int)(pressed.Bounds.X + (pressed.Bounds.Width / (1 + 1)));
                 var y = (int)(pressed.Bounds.Y + (pressed.Bounds.Height / (1 + 1)));
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
+                _ = ElementInput.PointerDown(ui.Host, new(x, y, PointerButtons.Left, KeyModifiers.None));
                 ui.Draw();
                 return ReferenceEquals(ui.Host.Popup, under);
             },

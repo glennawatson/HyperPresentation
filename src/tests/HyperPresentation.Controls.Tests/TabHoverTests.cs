@@ -4,9 +4,7 @@
 
 using CsCheck;
 using HyperPresentation.Controls.Elements;
-using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 
@@ -77,7 +75,7 @@ public sealed class TabHoverTests
         _ = driver.Move((int)one.X + Inset, (int)one.Y + Inset);
         await Assert.That(tabs.HoveredTab.Page).IsSameReferenceAs(first);
 
-        _ = driver.Send(WindowEventKind.PointerLeft, 0, 0, 0U, KeyModifiers.None);
+        _ = ElementInput.PointerLeft(driver.Host);
 
         await Assert.That(tabs.HoveredTab).IsEqualTo(TabHover.None);
         await Assert.That(tabs.HoveredIndex).IsEqualTo(-1);

@@ -33,8 +33,8 @@ public sealed class X11WatchTests
     /// <summary>The intervals allowed.</summary>
     private const int Intervals = 3;
 
-    /// <summary>The connections reported to the handler that was in place before.</summary>
-    private static int _forwarded;
+    /// <summary>The times a display nobody watches reported that it broke.</summary>
+    private static int _broken;
 
     /// <summary>A watch that never started closes, and closes only once.</summary>
     /// <returns>A task.</returns>
@@ -153,10 +153,10 @@ public sealed class X11WatchTests
         await Assert.That(second.IsOpen).IsEqualTo(first.IsOpen);
     }
 
-    /// <summary>A display nobody watches still reports to the handler that was there before.</summary>
+    /// <summary>A display nobody watches still does what the library that opened it asked for when it breaks.</summary>
     /// <returns>A task.</returns>
     [Test]
-    public async Task UnwatchedDisplay_ReportsToThePreviousHandler()
+    public async Task UnwatchedDisplay_ReportsToItsOwnHandler()
     {
         var display = await XServerHost.GetDisplayAsync(CancellationToken.None);
         Skip.Unless(display is not null, NoServer);
@@ -164,40 +164,21 @@ public sealed class X11WatchTests
         using var peer = new X11Peer(display!);
         var unwatched = LinuxNative.XOpenDisplay(Encoding.ASCII.GetBytes($"{proxy.DisplayName}\0"));
 
-        // The handler in place when a watch is first made is the one passed to.
-        SetHandlers(unwatched);
-        _ = X11IOErrors.Watch(peer.Display, peer.Window, new(false), 0, 0, 0);
+        SetHandler(unwatched);
         _ = X11IOErrors.Watch(peer.Display, peer.Window, new(false), 0, 0, 0);
         proxy.HangUp();
         _ = LinuxNative.XSync(unwatched, 0);
 
-        await Assert.That(Volatile.Read(ref _forwarded)).IsEqualTo(1);
+        await Assert.That(Volatile.Read(ref _broken)).IsGreaterThan(0);
     }
 
-    /// <summary>Puts a counting handler in place, and keeps the process when a display breaks.</summary>
+    /// <summary>Gives a display a counting handler, which keeps the process when it breaks.</summary>
     /// <param name="display">The display that will break.</param>
-    private static unsafe void SetHandlers(nint display)
-    {
-        LinuxNative.XSetIOErrorExitHandler(display, (nint)(delegate* unmanaged[Cdecl]<nint, nint, void>)&Stay, 0);
-        _ = LinuxNative.XSetIOErrorHandler((nint)(delegate* unmanaged[Cdecl]<nint, int>)&Count);
-    }
+    private static unsafe void SetHandler(nint display) => LinuxNative.XSetIOErrorExitHandler(display, (nint)(delegate* unmanaged[Cdecl]<nint, nint, void>)&Count, 0);
 
-    /// <summary>Stands for another library's handler of broken connections.</summary>
-    /// <param name="display">The display.</param>
-    /// <returns>Zero.</returns>
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int Count(nint display)
-    {
-        _ = Interlocked.Increment(ref _forwarded);
-        return 0;
-    }
-
-    /// <summary>Keeps the process running when the unwatched display breaks.</summary>
+    /// <summary>Stands for another library's handler of its own broken display. Returning keeps the process running.</summary>
     /// <param name="display">The display.</param>
     /// <param name="data">Not used.</param>
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void Stay(nint display, nint data)
-    {
-        // Returning is all that is needed.
-    }
+    private static void Count(nint display, nint data) => _ = Interlocked.Increment(ref _broken);
 }

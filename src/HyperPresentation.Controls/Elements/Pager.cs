@@ -4,7 +4,6 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -15,9 +14,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("Pager {Name}: page {Page} of {PageCount}")]
 public sealed partial class Pager : IGenerated
 {
-    /// <summary>Signals each page the user goes to.</summary>
-    private readonly Signal<int> _pageChanged = new();
-
     /// <summary>The current page, from 1.</summary>
     private int _page = 1;
 
@@ -30,7 +26,7 @@ public sealed partial class Pager : IGenerated
         {
             if (SetLayout(ref field, Math.Max(1, value)))
             {
-                _page = Math.Min(_page, field);
+                _ = SetValue(ref _page, Math.Min(_page, field), nameof(Page));
             }
         }
     } = 1;
@@ -52,7 +48,7 @@ public sealed partial class Pager : IGenerated
     } = string.Empty;
 
     /// <summary>Gets the pages the user goes to.</summary>
-    public IObservable<int> PageChanged => _pageChanged;
+    public partial IObservable<int> PageChanged { get; }
 
     /// <summary>Gets the text of the page numbers shown, kept so frames make no strings.</summary>
     public Painting.NumberTexts PageTexts { get; } = new(PagerSlots.Most);
@@ -65,18 +61,11 @@ public sealed partial class Pager : IGenerated
     /// <param name="page">The page, kept from 1 to <see cref="PageCount"/>.</param>
     public void GoTo(int page)
     {
-        if (!IsEnabled || !SetPaint(ref _page, Math.Clamp(page, 1, PageCount)))
+        if (!IsEnabled || !SetPaint(ref _page, Math.Clamp(page, 1, PageCount), nameof(Page)))
         {
             return;
         }
 
         _pageChanged.OnNext(_page);
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _pageChanged.OnCompleted();
-        _pageChanged.Dispose();
     }
 }

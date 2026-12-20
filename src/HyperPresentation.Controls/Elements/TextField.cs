@@ -6,7 +6,6 @@ using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Windowing.Windows;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -19,12 +18,6 @@ public sealed partial class TextField : IGenerated
 
     /// <summary>The lines a multi-line field shows when none are asked for.</summary>
     private const int DefaultRows = 4;
-
-    /// <summary>Signals each edit the user makes.</summary>
-    private readonly Signal<string> _textChanged = new();
-
-    /// <summary>The signal of text finished with Enter.</summary>
-    private readonly Signal<string> _submitted = new();
 
     /// <summary>The text.</summary>
     private string _text = string.Empty;
@@ -102,7 +95,11 @@ public sealed partial class TextField : IGenerated
     } = DefaultColumns;
 
     /// <summary>Gets or sets a value indicating whether the field takes the keyboard each time it comes into view in an open window, as the box of a find bar does.</summary>
-    public bool TakesFocusWhenShown { get; set; }
+    public bool TakesFocusWhenShown
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets a value indicating whether the user can select and copy the text but not change it.</summary>
     public bool IsReadOnly
@@ -249,7 +246,11 @@ public sealed partial class TextField : IGenerated
     /// lands: it can accept the edit, refuse it, or replace its inserted text. <see langword="null"/> asks nothing. A view model gives
     /// it with a binding.
     /// </summary>
-    public TextEditHandler? EditHandler { get; set; }
+    public TextEditHandler? EditHandler
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets the number of lines a multi-line field shows before it scrolls.</summary>
     [Range(1, int.MaxValue)]
@@ -278,13 +279,13 @@ public sealed partial class TextField : IGenerated
     public string EnteredText => MaskSlots.Length == 0 ? _text : TextMasks.Entered(MaskSlots, _text);
 
     /// <summary>Gets the edits the user makes, with the new text. Text set from code is not signalled, so a binding never echoes.</summary>
-    public IObservable<string> TextChanged => _textChanged;
+    public partial IObservable<string> TextChanged { get; }
 
     /// <summary>
     /// Gets the text each time the user presses Enter in a field of one line, as a search box or a page number box needs. Enter does
     /// not press the window's default button while something follows this.
     /// </summary>
-    public IObservable<string> Submitted => _submitted;
+    public partial IObservable<string> Submitted { get; }
 
     /// <summary>Gets the text as drawn and measured: dots for a password, kept until the text changes so frames make no strings.</summary>
     public string Shown
@@ -325,7 +326,11 @@ public sealed partial class TextField : IGenerated
 
     /// <summary>Gets or sets how far the text is scrolled to keep the caret in view, in device pixels.</summary>
     [System.ComponentModel.Browsable(false)]
-    public double Scroll { get; set; }
+    public double Scroll
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets how far a multi-line field is scrolled down its lines.</summary>
     [System.ComponentModel.Browsable(false)]
@@ -393,7 +398,7 @@ public sealed partial class TextField : IGenerated
             return;
         }
 
-        var changed = SetPaint(ref _text, kept);
+        var changed = SetPaint(ref _text, kept, nameof(Text));
         MoveCaret(review.Caret, false);
         if (!changed)
         {
@@ -443,17 +448,9 @@ public sealed partial class TextField : IGenerated
     {
         // A mask fixes the length of the text itself.
         Rules = new(MaskSlots.Length == 0 ? MaxLength : 0, Casing, CharacterSet, _allowed);
-        _text = Shape(_text);
-        _caret = Math.Min(_caret, _text.Length);
-        _anchor = Math.Min(_anchor, _text.Length);
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _textChanged.OnCompleted();
-        _textChanged.Dispose();
-        _submitted.OnCompleted();
-        _submitted.Dispose();
+        var text = Shape(_text);
+        _caret = Math.Min(_caret, text.Length);
+        _anchor = Math.Min(_anchor, text.Length);
+        _ = SetValue(ref _text, text, nameof(Text));
     }
 }

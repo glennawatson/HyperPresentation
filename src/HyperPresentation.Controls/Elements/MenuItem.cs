@@ -6,7 +6,6 @@ using System.Diagnostics;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Input;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -17,15 +16,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("MenuItem {Name}: {Text}")]
 public sealed partial class MenuItem : IGenerated, IPanel
 {
-    /// <summary>Signals each time the item is chosen.</summary>
-    private readonly Signal<RxVoid> _clicked = new();
-
-    /// <summary>Signals each item of the menu chosen, with the item.</summary>
-    private readonly Signal<IElement> _itemClicked = new();
-
-    /// <summary>Signals each change the user makes to a checkable item.</summary>
-    private readonly Signal<bool> _checkedChanged = new();
-
     /// <summary>
     /// Gets or sets the label. An underscore before a character makes it the access key, shown underlined: in an open menu the
     /// key chooses the item, and with Alt it opens a menu bar's title. Two underscores write one.
@@ -57,10 +47,18 @@ public sealed partial class MenuItem : IGenerated, IPanel
     /// control with the keyboard, a popup and a dialog did not use the key, so a text field keeps Delete. Letters and digits need Control or Alt.
     /// A text input keeps the Control keys it edits with, such as Control+C and Control+Left. An item that is disabled does not use the key.
     /// </summary>
-    public Key ShortcutKey { get; set; }
+    public Key ShortcutKey
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>Gets or sets the modifiers held with <see cref="ShortcutKey"/>. Control is Command on macOS.</summary>
-    public KeyModifiers ShortcutModifiers { get; set; }
+    public KeyModifiers ShortcutModifiers
+    {
+        get;
+        set => SetValue(ref field, value);
+    }
 
     /// <summary>
     /// Gets or sets the id of the key binding action the item stands for, or empty for none. The item's shortcut is then the action's
@@ -149,16 +147,16 @@ public sealed partial class MenuItem : IGenerated, IPanel
     public bool HasSubmenu => Children.Count > 0;
 
     /// <summary>Gets the times the item is chosen.</summary>
-    public IObservable<RxVoid> Clicked => _clicked;
+    public partial IObservable<RxVoid> Clicked { get; }
 
     /// <summary>
     /// Gets the items of the item's menu as each is chosen, after the item's own <see cref="Clicked"/>. With <c>itemViews</c> a layout
     /// gets the view model the chosen item shows, so one command can answer a menu of documents or recent files.
     /// </summary>
-    public IObservable<IElement> ItemClicked => _itemClicked;
+    public partial IObservable<IElement> ItemClicked { get; }
 
     /// <summary>Gets the changes the user makes to a checkable item.</summary>
-    public IObservable<bool> IsCheckedChanged => _checkedChanged;
+    public partial IObservable<bool> IsCheckedChanged { get; }
 
     /// <summary>Gets the label read for its access key: the text shown, where the key is in it, and the key.</summary>
     public AccessText Access { get; private set; } = AccessKeys.None;
@@ -190,7 +188,7 @@ public sealed partial class MenuItem : IGenerated, IPanel
         else if (IsCheckable)
         {
             IsChecked = !IsChecked;
-            _checkedChanged.OnNext(IsChecked);
+            _isCheckedChanged.OnNext(IsChecked);
         }
 
         _clicked.OnNext(RxVoid.Default);
@@ -198,17 +196,6 @@ public sealed partial class MenuItem : IGenerated, IPanel
         {
             menu._itemClicked.OnNext(this);
         }
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _clicked.OnCompleted();
-        _clicked.Dispose();
-        _checkedChanged.OnCompleted();
-        _checkedChanged.Dispose();
-        _itemClicked.OnCompleted();
-        _itemClicked.Dispose();
     }
 
     /// <summary>Ticks the item and clears the others of its set in its menu, signalling each change.</summary>
@@ -224,7 +211,7 @@ public sealed partial class MenuItem : IGenerated, IPanel
                 }
 
                 item.IsChecked = false;
-                item._checkedChanged.OnNext(false);
+                item._isCheckedChanged.OnNext(false);
             }
         }
 
@@ -234,6 +221,6 @@ public sealed partial class MenuItem : IGenerated, IPanel
         }
 
         IsChecked = true;
-        _checkedChanged.OnNext(true);
+        _isCheckedChanged.OnNext(true);
     }
 }

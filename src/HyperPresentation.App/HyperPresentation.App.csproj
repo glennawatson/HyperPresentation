@@ -5,7 +5,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
+    <!-- The controls' generator, analyzers and build files pass on to what references this package. -->
+    <ProjectReference Include="..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" PrivateAssets="contentfiles" />
+    <!-- Writes the observables its classes declare. -->
+    <ProjectReference Include="..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="..\HyperPresentation.Controls.Analyzers\HyperPresentation.Controls.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

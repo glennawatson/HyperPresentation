@@ -31,30 +31,29 @@ public sealed class UiWindowEventTests
         var hidden = new List<bool>();
         var displays = 0;
         var themes = new List<SystemTheme>();
-        var kinds = new List<SystemNoticeKind>();
+        var kinds = new List<string>();
         var answers = new List<bool>();
         using var watchingHidden = ui.HiddenChanged.SubscribeSafe(hidden.Add);
         using var watchingDisplays = ui.DisplaysChanged.SubscribeSafe(_ => displays++);
         using var watchingPreferences = ui.PreferencesChanged.SubscribeSafe(preferences => themes.Add(preferences.Theme));
-        using var watchingNotices = ui.SystemNotices.Subscribe(notice =>
+        using var watchingSleep = ui.Suspending.SubscribeSafe(_ => kinds.Add(nameof(UiWindow.Suspending)));
+        using var watchingWake = ui.Resumed.SubscribeSafe(_ => kinds.Add(nameof(UiWindow.Resumed)));
+        using var watchingEnd = ui.SessionEnding.Subscribe(notice =>
         {
-            kinds.Add(notice.Kind);
+            kinds.Add(nameof(UiWindow.SessionEnding));
             notice.Cancel = true;
-            if (notice.Kind == SystemNoticeKind.Resumed)
-            {
-                throw new InvalidOperationException("A handler that fails.");
-            }
+            throw new InvalidOperationException("A handler that fails.");
         });
 
-        window.Raise(WindowStateEvents.Changed(WindowStates.Hidden));
-        window.Raise(WindowStateEvents.Changed(WindowStates.Hidden));
-        window.Raise(WindowStateEvents.Changed(WindowStates.None));
-        window.Raise(new(WindowEventKind.DisplaysChanged, 0, 0, 0, 0));
+        window.StateChanged.OnNext(WindowStates.Hidden);
+        window.StateChanged.OnNext(WindowStates.Hidden);
+        window.StateChanged.OnNext(WindowStates.None);
+        window.DisplaysChanged.OnNext(default);
         system.Update(SystemPreferences.Unknown with { Theme = SystemTheme.Dark });
-        _ = system.Raise(SystemNoticeKind.SessionEnding, notice => answers.Add(notice.Cancel));
-        _ = system.Raise(SystemNoticeKind.Resumed, notice => answers.Add(notice.Cancel));
-        await OnAnotherThread(() => system.Raise(SystemNoticeKind.Suspending, null));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        _ = system.EndSession(notice => answers.Add(notice.Cancel));
+        system.Resume();
+        await OnAnotherThread(() => _ = system.Suspend(notice => answers.Add(notice.Cancel)));
+        _ = ui.Context.Drain();
 
         using (Assert.Multiple())
         {
@@ -62,8 +61,8 @@ public sealed class UiWindowEventTests
             await Assert.That(displays).IsEqualTo(1);
             await Assert.That(themes).IsEquivalentTo([SystemTheme.Dark]);
             await Assert.That(ui.Preferences.Theme).IsEqualTo(SystemTheme.Dark);
-            await Assert.That(answers).IsEquivalentTo([true, true]);
-            await Assert.That(kinds).Contains(SystemNoticeKind.SessionEnding);
+            await Assert.That(answers).IsEquivalentTo([true, false]);
+            await Assert.That(kinds).IsEquivalentTo([nameof(UiWindow.SessionEnding), nameof(UiWindow.Resumed), nameof(UiWindow.Suspending)]);
         }
     }
 
@@ -78,7 +77,7 @@ public sealed class UiWindowEventTests
         var ui = UiWindow.Attach(window, new Column(), new("Form", 0, 0));
         var raised = 0;
         var answered = 0;
-        using var watching = ui.SystemNotices.Subscribe(_ =>
+        using var watching = ui.Suspending.Subscribe(_ =>
         {
             raised++;
             ui.Dispose();
@@ -86,8 +85,8 @@ public sealed class UiWindowEventTests
 
         await OnAnotherThread(() =>
         {
-            _ = system.Raise(SystemNoticeKind.Suspending, _ => Interlocked.Increment(ref answered));
-            _ = system.Raise(SystemNoticeKind.Resumed, _ => Interlocked.Increment(ref answered));
+            _ = system.Suspend(_ => Interlocked.Increment(ref answered));
+            _ = system.Suspend(_ => Interlocked.Increment(ref answered));
         });
         _ = ui.Context.Drain();
 
@@ -107,10 +106,10 @@ public sealed class UiWindowEventTests
         using var system = new SystemNotices(SystemPreferences.Unknown);
         window.Monitor = system;
         using var ui = UiWindow.Attach(window, new Column(), new("Form", 0, 0));
-        using var watching = ui.SystemNotices.Subscribe(static _ => throw new InsufficientMemoryException());
+        using var watching = ui.Suspending.Subscribe(static _ => throw new InsufficientMemoryException());
         var answered = false;
 
-        await OnAnotherThread(() => system.Raise(SystemNoticeKind.Suspending, _ => answered = true));
+        await OnAnotherThread(() => _ = system.Suspend(_ => answered = true));
 
         await Assert.That(() => ui.Context.Drain()).Throws<InsufficientMemoryException>();
 
@@ -154,18 +153,18 @@ public sealed class UiWindowEventTests
         using var watchingActive = ui.ActiveChanged.SubscribeSafe(active.Add);
         using var watchingScale = ui.ScaleChanged.SubscribeSafe(scales.Add);
 
-        window.Raise(WindowStateEvents.Changed(WindowStates.None));
+        window.StateChanged.OnNext(WindowStates.None);
         window.IsActive = true;
-        window.Raise(WindowStateEvents.Changed(WindowStates.Active));
-        window.Raise(WindowStateEvents.Changed(WindowStates.Active));
+        window.StateChanged.OnNext(WindowStates.Active);
+        window.StateChanged.OnNext(WindowStates.Active);
         window.IsActive = false;
-        window.Raise(WindowStateEvents.Changed(WindowStates.None));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        window.StateChanged.OnNext(WindowStates.None);
+        window.Exposed.OnNext(default);
         window.Scale = Doubled;
-        window.Raise(new(WindowEventKind.Resized, Side, Side, 0, 0));
-        window.Raise(new(WindowEventKind.Resized, Side, Side, 0, 0));
+        window.Resized.OnNext(new(Side, Side));
+        window.Resized.OnNext(new(Side, Side));
         window.Scale = 1;
-        window.Raise(new(WindowEventKind.Resized, Side, Side, 0, 0));
+        window.Resized.OnNext(new(Side, Side));
 
         await Assert.That(active).IsEquivalentTo([true, false]);
         await Assert.That(scales).IsEquivalentTo([Doubled, 1]);

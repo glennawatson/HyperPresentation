@@ -4,7 +4,6 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -18,9 +17,6 @@ public sealed partial class ItemSpinner : IGenerated
     /// <summary>The characters a spinner is wide unless told otherwise.</summary>
     private const int DefaultColumns = 12;
 
-    /// <summary>Signals each choice the user makes.</summary>
-    private readonly Signal<int> _selectionChanged = new();
-
     /// <summary>The chosen item, or -1 for none.</summary>
     private int _selectedIndex = -1;
 
@@ -33,7 +29,7 @@ public sealed partial class ItemSpinner : IGenerated
         {
             if (SetLayout(ref field, value ?? []))
             {
-                _selectedIndex = Math.Min(_selectedIndex, field.Count - 1);
+                _ = SetValue(ref _selectedIndex, Math.Min(_selectedIndex, field.Count - 1), nameof(SelectedIndex));
             }
         }
     } = [];
@@ -73,7 +69,7 @@ public sealed partial class ItemSpinner : IGenerated
     public string SelectedItem => _selectedIndex >= 0 ? Items[_selectedIndex] : string.Empty;
 
     /// <summary>Gets the choices the user makes.</summary>
-    public IObservable<int> SelectedIndexChanged => _selectionChanged;
+    public partial IObservable<int> SelectedIndexChanged { get; }
 
     /// <summary>Steps through the choices as the user would, and signals when the choice changed.</summary>
     /// <param name="steps">How many choices to move: positive goes down the list.</param>
@@ -93,18 +89,11 @@ public sealed partial class ItemSpinner : IGenerated
     /// <param name="index">The item, kept within the list.</param>
     public void Choose(int index)
     {
-        if (!IsEnabled || Items.Count == 0 || !SetPaint(ref _selectedIndex, Math.Clamp(index, 0, Items.Count - 1)))
+        if (!IsEnabled || Items.Count == 0 || !SetPaint(ref _selectedIndex, Math.Clamp(index, 0, Items.Count - 1), nameof(SelectedIndex)))
         {
             return;
         }
 
-        _selectionChanged.OnNext(_selectedIndex);
-    }
-
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
-    private void Release()
-    {
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
+        _selectedIndexChanged.OnNext(_selectedIndex);
     }
 }

@@ -10,6 +10,9 @@
     <ProjectReference Include="..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
     <ProjectReference Include="..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
     <ProjectReference Include="..\HyperPresentation.Rendering.Vulkan\HyperPresentation.Rendering.Vulkan.csproj" />
+    <!-- Writes the observables its classes declare. -->
+    <ProjectReference Include="..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="..\HyperPresentation.Controls.Analyzers\HyperPresentation.Controls.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 
   <!-- Key symbol names and characters, so that keyboards need no X11 library. -->
@@ -20,7 +23,8 @@
   <!-- The end point's icon generator ships in this package, and the package needs the bake that feeds it. -->
   <ItemGroup>
     <ProjectReference Include="..\HyperPresentation.Platform.Linux.Generator\HyperPresentation.Platform.Linux.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
-    <ProjectReference Include="..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
+    <!-- The controls' generator, analyzers and build files pass on to what references this package. -->
+    <ProjectReference Include="..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" PrivateAssets="contentfiles" />
     <!-- Only the build task's targets reach what references this project: its assembly is a build tool and must not be linked into an app. -->
     <ProjectReference Include="..\HyperPresentation.Icons.Baking\HyperPresentation.Icons.Baking.csproj" ExcludeAssets="compile;runtime;native" PrivateAssets="contentfiles" />
     <None Include="..\HyperPresentation.Platform.Linux.Generator\bin\$(Configuration)\netstandard2.0\HyperPresentation.Platform.Linux.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />

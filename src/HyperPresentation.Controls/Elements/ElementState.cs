@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel;
 using System.Diagnostics;
 using HyperPresentation.Controls.Animation;
 using HyperPresentation.Controls.Icons;
@@ -12,10 +13,16 @@ namespace HyperPresentation.Controls.Elements;
 
 /// <summary>The state every element keeps: its common settings, where it sits in a tree, and whether it was disposed.</summary>
 [DebuggerDisplay("ElementState: {Name}")]
-public sealed class ElementState
+public sealed class ElementState : INotifyPropertyChanged
 {
     /// <summary>Whether the element was disposed: 1 once it was.</summary>
     private int _disposed;
+
+    /// <summary>The last change told of, kept so that a setting that changes over and over, as a slider's does in a drag, allocates once.</summary>
+    private PropertyChangedEventArgs? _change;
+
+    /// <summary>Raised with the name of each setting of the element that changed.</summary>
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>Gets or sets the element's name.</summary>
     public string Name { get; set; } = string.Empty;
@@ -113,6 +120,26 @@ public sealed class ElementState
 
     /// <summary>Gets or sets the storyboards started in the tree the element is the top of, while the tree is in no window.</summary>
     internal WaitingStoryboards? Started { get; set; }
+
+    /// <summary>Tells whoever follows the element that a setting changed. It costs nothing while nobody does.</summary>
+    /// <param name="element">The element, which the event gives as its sender.</param>
+    /// <param name="propertyName">The setting's name.</param>
+    public void RaisePropertyChanged(IElement element, string propertyName)
+    {
+        if (PropertyChanged is not { } changed)
+        {
+            return;
+        }
+
+        var change = _change;
+        if (!string.Equals(change?.PropertyName, propertyName, StringComparison.Ordinal))
+        {
+            change = new(propertyName);
+            _change = change;
+        }
+
+        changed(element, change!);
+    }
 
     /// <summary>Marks the element disposed.</summary>
     /// <returns><see langword="true"/> the first time only, so the element's signals are completed once.</returns>

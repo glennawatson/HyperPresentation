@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -46,7 +45,7 @@ public sealed class ElementUseFuzzTests
                 using var ui = UiWindow.Attach(window, column, new("Kinds", Choices, Choices));
                 ui.Draw();
                 ui.Host.Focused = element;
-                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)key, 0));
+                _ = ElementInput.KeyDown(ui.Host, new((Key)key, KeyModifiers.None));
                 return element is not Tag || named is not null || acted == (first || second);
             },
             iter: FuzzCounts.Iterations);

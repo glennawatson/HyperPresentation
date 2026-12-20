@@ -8,7 +8,6 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using HyperCodecs.Imaging;
 using HyperPresentation.Core.Rendering;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -28,9 +27,6 @@ public sealed partial class InkPad : IGenerated
 
     /// <summary>The ink width unless told otherwise, in device pixels.</summary>
     private const double DefaultInk = 3;
-
-    /// <summary>Signals each stroke the user finishes.</summary>
-    private readonly Signal<InkStroke> _strokeDrawn = new();
 
     /// <summary>The points of the stroke being drawn.</summary>
     private readonly List<Vector2> _drawing = [];
@@ -71,7 +67,7 @@ public sealed partial class InkPad : IGenerated
     } = DefaultInk;
 
     /// <summary>Gets the strokes the user finishes, each as it is let go.</summary>
-    public IObservable<InkStroke> StrokeDrawn => _strokeDrawn;
+    public partial IObservable<InkStroke> StrokeDrawn { get; }
 
     /// <summary>Gets the points of the stroke being drawn, or none between strokes.</summary>
     public ReadOnlySpan<Vector2> Drawing => CollectionsMarshal.AsSpan(_drawing);
@@ -148,8 +144,6 @@ public sealed partial class InkPad : IGenerated
     /// <summary>Completes the element's change signals and lets the surface go once it is disposed.</summary>
     private void Release()
     {
-        _strokeDrawn.OnCompleted();
-        _strokeDrawn.Dispose();
         Surface?.Dispose();
         Surface = null;
     }

@@ -10,6 +10,7 @@ using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Testing;
@@ -18,10 +19,7 @@ namespace HyperPresentation.Testing;
 [DebuggerDisplay("FakeWindow: {Title}")]
 internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
 {
-    /// <summary>The events the test raises.</summary>
-    private readonly Signal<WindowEvent> _events = new();
-
-    /// <summary>The input method\x27s compositions.</summary>
+    /// <summary>The input method's compositions.</summary>
     private readonly Signal<TextComposition> _compositions = new();
 
     /// <summary>The backend.</summary>
@@ -67,9 +65,6 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     public IAccessibilityBridge Accessibility => HasBridge ? this : null!;
 
     /// <inheritdoc/>
-    public IObservable<WindowEvent> Events => _events;
-
-    /// <inheritdoc/>
     public ISystemMonitor? SystemMonitor => Monitor;
 
     /// <inheritdoc/>
@@ -77,6 +72,57 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
 
     /// <inheritdoc/>
     public bool IsAssistiveTechnologyActive { get; init; } = true;
+
+    /// <summary>Gets the signal of the window needing to be drawn.</summary>
+    internal Signal<RxVoid> Exposed { get; } = new();
+
+    /// <summary>Gets the signal of a new size.</summary>
+    internal Signal<SurfaceSize> Resized { get; } = new();
+
+    /// <summary>Gets the signal of a request to close.</summary>
+    internal Signal<RxVoid> CloseRequested { get; } = new();
+
+    /// <summary>Gets the signal of new states.</summary>
+    internal Signal<WindowStates> StateChanged { get; } = new();
+
+    /// <summary>Gets the signal of the window rebuilt on a new connection.</summary>
+    internal Signal<SurfaceSize> Reconnected { get; } = new();
+
+    /// <summary>Gets the signal of a change of displays.</summary>
+    internal Signal<RxVoid> DisplaysChanged { get; } = new();
+
+    /// <summary>Gets the signal of a key going down.</summary>
+    internal Signal<KeyInput> KeyDown { get; } = new();
+
+    /// <summary>Gets the signal of a key coming up.</summary>
+    internal Signal<KeyInput> KeyUp { get; } = new();
+
+    /// <summary>Gets the signal of a character typed.</summary>
+    internal Signal<TypedCharacter> TextInput { get; } = new();
+
+    /// <summary>Gets the signal of a button going down.</summary>
+    internal Signal<PointerInput> PointerDown { get; } = new();
+
+    /// <summary>Gets the signal of a button coming up.</summary>
+    internal Signal<PointerInput> PointerUp { get; } = new();
+
+    /// <summary>Gets the signal of a move of the pointer.</summary>
+    internal Signal<PointerInput> PointerMoved { get; } = new();
+
+    /// <summary>Gets the signal of a press that ended without its button coming up.</summary>
+    internal Signal<PointerInput> PointerCancelled { get; } = new();
+
+    /// <summary>Gets the signal of the pointer leaving.</summary>
+    internal Signal<RxVoid> PointerLeft { get; } = new();
+
+    /// <summary>Gets the signal of a turn of the wheel.</summary>
+    internal Signal<ScrollInput> Scrolled { get; } = new();
+
+    /// <summary>Gets the signal of text an input method takes away.</summary>
+    internal Signal<SurroundingDeletion> SurroundingDeleted { get; } = new();
+
+    /// <summary>Gets the signal of text an input method selects.</summary>
+    internal Signal<SurroundingSelection> SurroundingSelected { get; } = new();
 
     /// <summary>Gets or sets what hears the system, or <see langword="null"/> for a window that hears nothing.</summary>
     internal ISystemMonitor? Monitor { get; set; }
@@ -151,6 +197,57 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     internal IAccessibleTree? Tree { get; private set; }
 
     /// <inheritdoc/>
+    IObservable<RxVoid> IPlatformWindow.Exposed => Exposed;
+
+    /// <inheritdoc/>
+    IObservable<SurfaceSize> IPlatformWindow.Resized => Resized;
+
+    /// <inheritdoc/>
+    IObservable<RxVoid> IPlatformWindow.CloseRequested => CloseRequested;
+
+    /// <inheritdoc/>
+    IObservable<WindowStates> IPlatformWindow.StateChanged => StateChanged;
+
+    /// <inheritdoc/>
+    IObservable<SurfaceSize> IPlatformWindow.Reconnected => Reconnected;
+
+    /// <inheritdoc/>
+    IObservable<RxVoid> IPlatformWindow.DisplaysChanged => DisplaysChanged;
+
+    /// <inheritdoc/>
+    IObservable<KeyInput> IPlatformWindow.KeyDown => KeyDown;
+
+    /// <inheritdoc/>
+    IObservable<KeyInput> IPlatformWindow.KeyUp => KeyUp;
+
+    /// <inheritdoc/>
+    IObservable<TypedCharacter> IPlatformWindow.TextInput => TextInput;
+
+    /// <inheritdoc/>
+    IObservable<PointerInput> IPlatformWindow.PointerDown => PointerDown;
+
+    /// <inheritdoc/>
+    IObservable<PointerInput> IPlatformWindow.PointerUp => PointerUp;
+
+    /// <inheritdoc/>
+    IObservable<PointerInput> IPlatformWindow.PointerMoved => PointerMoved;
+
+    /// <inheritdoc/>
+    IObservable<PointerInput> IPlatformWindow.PointerCancelled => PointerCancelled;
+
+    /// <inheritdoc/>
+    IObservable<RxVoid> IPlatformWindow.PointerLeft => PointerLeft;
+
+    /// <inheritdoc/>
+    IObservable<ScrollInput> IPlatformWindow.Scrolled => Scrolled;
+
+    /// <inheritdoc/>
+    IObservable<SurroundingDeletion> IPlatformWindow.SurroundingDeleted => SurroundingDeleted;
+
+    /// <inheritdoc/>
+    IObservable<SurroundingSelection> IPlatformWindow.SurroundingSelected => SurroundingSelected;
+
+    /// <inheritdoc/>
     public void SetTitle(string title) => Title = title;
 
     /// <inheritdoc/>
@@ -221,7 +318,7 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     public void Show() => Shown = true;
 
     /// <inheritdoc/>
-    public void Close() => Raise(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+    public void Close() => CloseRequested.OnNext(default);
 
     /// <inheritdoc/>
     public void Attach(IAccessibleTree tree) => Tree = tree;
@@ -230,7 +327,23 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     public void Dispose()
     {
         IsDisposed = true;
-        _events.Dispose();
+        Exposed.Dispose();
+        Resized.Dispose();
+        CloseRequested.Dispose();
+        StateChanged.Dispose();
+        Reconnected.Dispose();
+        DisplaysChanged.Dispose();
+        KeyDown.Dispose();
+        KeyUp.Dispose();
+        TextInput.Dispose();
+        PointerDown.Dispose();
+        PointerUp.Dispose();
+        PointerMoved.Dispose();
+        PointerCancelled.Dispose();
+        PointerLeft.Dispose();
+        Scrolled.Dispose();
+        SurroundingDeleted.Dispose();
+        SurroundingSelected.Dispose();
         _compositions.Dispose();
         _backend.Dispose();
     }
@@ -242,10 +355,6 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
         _backend = new(static (_, _, _) => { });
         _backend.Resize(ClientSize);
     }
-
-    /// <summary>Raises an event.</summary>
-    /// <param name="windowEvent">The event.</param>
-    internal void Raise(WindowEvent windowEvent) => _events.OnNext(windowEvent);
 
     /// <summary>Raises a composition, as an input method does.</summary>
     /// <param name="composition">The composition.</param>

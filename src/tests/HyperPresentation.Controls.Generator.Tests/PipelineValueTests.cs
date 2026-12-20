@@ -48,6 +48,18 @@ public sealed class PipelineValueTests
         await Assert.That(LayoutCatalog.Repeats([], First, "Sample.A")).IsFalse();
     }
 
+    /// <summary>Verifies that a layout is listed only when its class could be told.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Lists_OnlyALayoutInTheCatalog()
+    {
+        LayoutView[] catalog = [new("/earlier.ui.json", "Sample.Earlier", string.Empty), new(First, SecondClass, string.Empty)];
+
+        await Assert.That(LayoutCatalog.Lists(catalog, First)).IsTrue();
+        await Assert.That(LayoutCatalog.Lists(catalog, "/missing.ui.json")).IsFalse();
+        await Assert.That(LayoutCatalog.Lists([], First)).IsFalse();
+    }
+
     /// <summary>Verifies that a project with the element interfaces but no change reports or commands follows and runs nothing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

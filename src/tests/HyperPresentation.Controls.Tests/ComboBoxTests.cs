@@ -54,11 +54,11 @@ public sealed class ComboBoxTests
         ui.Draw();
         ui.Host.Focus(combo);
 
-        var closed = ElementInput.Handle(ui.Host, Key(Core.Input.Key.Down));
+        var closed = ElementInput.KeyDown(ui.Host, Key(Core.Input.Key.Down));
         combo.Items = ["a"];
-        _ = ElementInput.Handle(ui.Host, Key(Core.Input.Key.Space));
+        _ = ElementInput.KeyDown(ui.Host, Key(Core.Input.Key.Space));
         combo.Items = [];
-        var open = ElementInput.Handle(ui.Host, Key(Core.Input.Key.Down));
+        var open = ElementInput.KeyDown(ui.Host, Key(Core.Input.Key.Down));
 
         await Assert.That(closed).IsFalse();
         await Assert.That(open).IsTrue();
@@ -110,6 +110,6 @@ public sealed class ComboBoxTests
 
     /// <summary>Makes a key press with no modifiers.</summary>
     /// <param name="key">The key.</param>
-    /// <returns>The event.</returns>
-    private static Windowing.Windows.WindowEvent Key(Core.Input.Key key) => new(Windowing.Windows.WindowEventKind.KeyDown, 0, 0, (uint)key, 0);
+    /// <returns>The input.</returns>
+    private static Windowing.Windows.KeyInput Key(Core.Input.Key key) => new(key, Core.Input.KeyModifiers.None);
 }

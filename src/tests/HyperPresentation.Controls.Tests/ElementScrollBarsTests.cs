@@ -6,7 +6,6 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
-using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -137,7 +136,7 @@ public sealed class ElementScrollBarsTests
         var thumb = BarOf(driver, tiles).Thumb(driver.Host.Look);
         _ = driver.Down(thumb.X + 1, thumb.Y + 1);
 
-        _ = driver.Send(WindowEventKind.PointerCancelled, 0, 0, 0, KeyModifiers.None);
+        _ = ElementInput.PointerCancelled(driver.Host, new(0, 0, PointerButtons.None, KeyModifiers.None));
         _ = driver.Move(thumb.X + 1, Side - 1);
 
         await Assert.That(tiles.RowViewState.Scroll).IsEqualTo(0);

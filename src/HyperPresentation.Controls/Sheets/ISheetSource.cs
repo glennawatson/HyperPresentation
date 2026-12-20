@@ -4,7 +4,7 @@
 
 using HyperPresentation.Core.Rendering;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
+using ReactiveUI.Primitives.Advanced;
 
 namespace HyperPresentation.Controls.Sheets;
 
@@ -38,7 +38,7 @@ public interface ISheetSource
     /// <summary>Gets a sheet ready to draw, such as by reading it from a file, before its first tile is drawn.</summary>
     /// <param name="sheet">The sheet.</param>
     /// <returns>One value when the sheet is ready.</returns>
-    IObservable<RxVoid> Prepare(int sheet) => Signal.Return(RxVoid.Default);
+    IObservable<RxVoid> Prepare(int sheet) => ImmutableReturnRxVoidSignal.Instance;
 
     /// <summary>Warms up what drawing a part of a sheet will need, such as fonts and images, ahead of the request; most sources do nothing.</summary>
     /// <param name="render">The part that will be drawn.</param>

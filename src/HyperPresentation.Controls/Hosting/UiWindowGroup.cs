@@ -6,8 +6,8 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Disposables;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Hosting;
 
@@ -81,7 +81,7 @@ public sealed class UiWindowGroup : IWindowOpener, IDisposable
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(owned);
-        return Signal.Create<bool>(observer => Show(content, owned, observer));
+        return new CreateSignal<bool>(observer => Show(content, owned, observer));
     }
 
     /// <summary>Changes how every window looks, such as after the app's colours or text size change; each keeps its own title.</summary>

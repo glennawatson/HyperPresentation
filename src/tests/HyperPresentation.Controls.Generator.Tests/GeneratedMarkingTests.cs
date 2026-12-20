@@ -25,8 +25,8 @@ public sealed class GeneratedMarkingTests
     /// <summary>The hand-written part of the layout's class.</summary>
     private const string View = "namespace Sample; public partial class View { public int Own => 1; }";
 
-    /// <summary>The number of classes in <see cref="ElementSources"/>.</summary>
-    private const int ElementClassCount = 3;
+    /// <summary>The number of classes in <see cref="ElementSources"/>, with those that hold the observables of the two that have properties.</summary>
+    private const int ElementClassCount = 5;
 
     /// <summary>A sealed panel, a row view and a plain element, each with hand-written members beside the generated ones.</summary>
     private static readonly string[] ElementSources =
@@ -72,7 +72,7 @@ public sealed class GeneratedMarkingTests
     [Test]
     public async Task ElementMembers_AreMarkedGeneratedAndExcludedFromCoverage()
     {
-        var outcome = await GeneratorRun.RunFiles([], ElementSources);
+        var outcome = GeneratorRun.RunFiles([], ElementSources);
 
         var members = GeneratedMembers(outcome.Compilation, ".ElementGenerator");
 
@@ -86,7 +86,7 @@ public sealed class GeneratedMarkingTests
     [Test]
     public async Task ElementClass_HasNoGeneratedOrCoverageMark()
     {
-        var outcome = await GeneratorRun.RunFiles([], ElementSources);
+        var outcome = GeneratorRun.RunFiles([], ElementSources);
 
         var classes = GeneratedClasses(outcome.Compilation, ".ElementGenerator");
 
@@ -103,7 +103,7 @@ public sealed class GeneratedMarkingTests
     [Test]
     public async Task LayoutMembers_AreMarkedGeneratedAndExcludedFromCoverage()
     {
-        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(Layout), GeneratorRun.Model, View);
+        var outcome = GeneratorRun.Run(GeneratorRun.Layout(Layout), GeneratorRun.Model, View);
 
         var members = GeneratedMembers(outcome.Compilation, ".LayoutGenerator");
 
@@ -117,7 +117,7 @@ public sealed class GeneratedMarkingTests
     [Test]
     public async Task LayoutClass_HasNoGeneratedOrCoverageMark()
     {
-        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(Layout), GeneratorRun.Model, View);
+        var outcome = GeneratorRun.Run(GeneratorRun.Layout(Layout), GeneratorRun.Model, View);
 
         var classes = GeneratedClasses(outcome.Compilation, ".LayoutGenerator");
 
@@ -131,7 +131,7 @@ public sealed class GeneratedMarkingTests
     [Test]
     public async Task HandWrittenMembers_AreNotMarked()
     {
-        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(Layout), GeneratorRun.Model, View);
+        var outcome = GeneratorRun.Run(GeneratorRun.Layout(Layout), GeneratorRun.Model, View);
 
         var own = outcome.Compilation.GetTypeByMetadataName("Sample.View")!.GetMembers("Own")[0];
 
