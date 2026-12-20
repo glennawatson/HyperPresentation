@@ -48,7 +48,8 @@ internal static class ViewModelMembers
     /// <returns><see langword="true"/> when it cannot change.</returns>
     internal static bool IsFixed(ISymbol member)
     {
-        if (TypeOf(member) is not { } type || !(type.IsValueType || type.SpecialType == SpecialType.System_String))
+        var type = TypeOf(member);
+        if (!type.IsValueType && type.SpecialType != SpecialType.System_String)
         {
             return false;
         }

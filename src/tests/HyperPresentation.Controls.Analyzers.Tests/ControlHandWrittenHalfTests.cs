@@ -67,6 +67,35 @@ public sealed class ControlHandWrittenHalfTests
         await Assert.That(outcome.Compilation.SyntaxTrees.Any(static tree => tree.ToString().Contains("public partial string Title", StringComparison.Ordinal))).IsTrue();
     }
 
+    /// <summary>Verifies the observables the hand-written half declares end when the control is disposed, and its parts can be controls of the app's own.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DeclaredObservable_EndsWithTheControl()
+    {
+        const string Dial = """
+            { "class": "Sample.Dial", "control": { },
+              "root": { "type": "Column", "children": [ { "type": "Label", "name": "words" }, { "type": "Sample.Needle", "name": "needle" } ] } }
+            """;
+        const string Needle = """{ "class": "Sample.Needle", "control": { }, "root": { "type": "Row" } }""";
+        const string DialHalf = """
+            namespace Sample;
+
+            public partial class Dial
+            {
+                public partial System.IObservable<int> Turned { get; }
+
+                public void Turn(int by) => _turned.OnNext(by);
+            }
+            """;
+
+        var outcome = await AnalyzerRun.RunFiles([new LayoutText("/project/Dial.ui.json", Dial), new LayoutText("/project/Needle.ui.json", Needle)], DialHalf);
+
+        await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
+        await Assert.That(outcome.Generated).Contains("CompleteObservables();");
+        await Assert.That(outcome.Generated).Contains("global::Sample.Needle Needle");
+    }
+
     /// <summary>Verifies a member written again by hand, not as a partial property, is left to the compiler to refuse.</summary>
     /// <param name="member">The member.</param>
     /// <returns>A task representing the asynchronous test.</returns>

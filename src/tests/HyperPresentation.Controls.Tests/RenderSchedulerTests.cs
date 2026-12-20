@@ -697,25 +697,15 @@ public sealed class RenderSchedulerTests
         await Assert.That(tiles.Length).IsEqualTo(1);
     }
 
-    /// <summary>Verifies that a released signal refuses as its owner, and a released semaphore wakes nothing.</summary>
+    /// <summary>Verifies that a released semaphore wakes nothing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task SharedResources_OnceReleased_RefuseQuietly()
+    public async Task Semaphore_OnceReleased_WakesNothing()
     {
-        var signal = new Signal<RxVoid>();
-        var raised = new int[1];
-        using (signal.SubscribeSafe(_ => raised[0]++))
-        {
-            RenderScheduler.Raise(signal, this);
-        }
-
-        signal.Dispose();
         var semaphore = new SemaphoreSlim(0);
         var woken = RenderScheduler.TryRelease(semaphore, 1);
         semaphore.Dispose();
 
-        await Assert.That(raised[0]).IsEqualTo(1);
-        await Assert.That(() => RenderScheduler.Raise(signal, this)).Throws<ObjectDisposedException>();
         await Assert.That(woken).IsTrue();
         await Assert.That(RenderScheduler.TryRelease(semaphore, 1)).IsFalse();
     }

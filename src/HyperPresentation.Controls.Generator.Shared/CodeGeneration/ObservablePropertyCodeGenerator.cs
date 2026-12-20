@@ -48,18 +48,13 @@ internal static class ObservablePropertyCodeGenerator
     /// <param name="properties">The observables.</param>
     private static void Completion(SourceWriter writer, ObservablePropertyInfo[] properties)
     {
-        _ = writer.Summary("Completes every observable and lets go of those who follow them. Call it as the object is disposed; a second call does nothing.")
+        _ = writer.Summary("Completes every observable and lets go of those who follow them. Call it as the object is disposed. A second call, or a value raised later, does nothing.")
             .GeneratedMember()
-            .Append("private void ").Append(CompleteMethod).Append("()").OpenBody()
-            .If($"{Field(properties[0])}.IsDisposed")
-            .Line("return;")
-            .CloseBlock()
-            .BlankLine();
+            .Append("private void ").Append(CompleteMethod).Append("()").OpenBody();
         foreach (var property in properties)
         {
-            // Disposing a signal lets its followers go without telling them, so it is completed first.
-            _ = writer.Append(Field(property)).Line(".OnCompleted();")
-                .Append(Field(property)).Line(".Dispose();");
+            // A completed signal holds no follower. Disposing it as well would throw when a follower closes the object in the middle of a value.
+            _ = writer.Append(Field(property)).Line(".OnCompleted();");
         }
 
         _ = writer.CloseBlock();

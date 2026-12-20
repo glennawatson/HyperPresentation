@@ -199,6 +199,27 @@ public sealed class X11WindowEventTests
         await Assert.That(harness.Events[KeyAndText].Name).IsEqualTo(nameof(IPlatformWindow.KeyUp));
     }
 
+    /// <summary>Verifies a key whose press closes the window types nothing into it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Key_ThatClosesTheWindow_TypesNothing()
+    {
+        using var harness = await X11WindowHarness.StartAsync();
+        var isClosed = false;
+        using var keys = harness.Window.KeyDown.SubscribeSafe(
+            _ =>
+            {
+                harness.Window.Dispose();
+                isClosed = true;
+            },
+            static _ => { });
+
+        harness.Peer.SendInput((nint)harness.Window.NativeHandle, new(KeyPress, PointerX, PointerY, 0, LetterCode));
+
+        await Assert.That(harness.PumpUntil(() => isClosed)).IsTrue();
+        await Assert.That(harness.Events.Count(static found => found.Name == nameof(IPlatformWindow.TextInput))).IsEqualTo(0);
+    }
+
     /// <summary>Verifies a shortcut with Control reports the key but types nothing, and a key with no character types nothing either.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

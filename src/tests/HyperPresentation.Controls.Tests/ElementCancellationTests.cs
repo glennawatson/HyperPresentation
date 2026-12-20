@@ -43,6 +43,25 @@ public sealed class ElementCancellationTests
         await Assert.That(clicks).IsEqualTo(0);
     }
 
+    /// <summary>A cancelled press leaves an open menu open, and what is under it alone.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task OpenMenu_StaysOpen()
+    {
+        var export = new MenuButton { Text = "Export" };
+        export.Add(new MenuItem { Text = "As PDF" });
+        using var driver = new ElementDriver(export, Side, Side);
+        driver.Layout();
+        ElementPanels.OpenMenu(driver.Host, export);
+        driver.Host.Pressed = export;
+
+        var used = ElementInput.PointerCancelled(driver.Host, Cancelled);
+
+        await Assert.That(used).IsTrue();
+        await Assert.That(driver.Host.IsMenuOpen).IsTrue();
+        await Assert.That(driver.Host.Pressed).IsSameReferenceAs(export);
+    }
+
     /// <summary>Each kind of drag ends where it is.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

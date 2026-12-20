@@ -6,28 +6,21 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Layout;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Blocks;
 
 /// <summary>
 /// What screen readers read of a block list: the list, and each block on the screen as a heading or a list item with its place in
-/// the list. It is built only once a reader has asked for the changes, from the blocks in hand each frame.
+/// the list. It is built only while a reader follows the changes, from the blocks in hand each frame.
 /// </summary>
 [DebuggerDisplay("BlockListTree: {_snapshot.Items.Length} items")]
-public sealed class BlockListTree : IAccessibleTree, IDisposable
+public sealed partial class BlockListTree : IAccessibleTree, IDisposable
 {
     /// <summary>The list.</summary>
     private readonly BlockListContent _content;
 
-    /// <summary>Reports changes to screen readers.</summary>
-    private readonly Signal<AccessibleChange> _changes = new();
-
     /// <summary>What a reader sees, replaced as a whole each time it changes.</summary>
     private BlockListSnapshot _snapshot = BlockListSnapshot.Empty;
-
-    /// <summary>Whether a reader has asked for the changes.</summary>
-    private bool _observed;
 
     /// <summary>The block last told as having the focus.</summary>
     private int _told = -1;
@@ -53,14 +46,7 @@ public sealed class BlockListTree : IAccessibleTree, IDisposable
     public int FocusedId => Volatile.Read(ref _snapshot).FocusedId;
 
     /// <inheritdoc/>
-    public IObservable<AccessibleChange> Changes
-    {
-        get
-        {
-            Volatile.Write(ref _observed, true);
-            return _changes;
-        }
-    }
+    public partial IObservable<AccessibleChange> Changes { get; }
 
     /// <summary>Gets or sets the name screen readers give the list.</summary>
     public string Label { get; set; } = string.Empty;
@@ -105,17 +91,14 @@ public sealed class BlockListTree : IAccessibleTree, IDisposable
     public bool SetCaret(int id, int offset) => false;
 
     /// <inheritdoc/>
-    public void Dispose()
-    {
-        _changes.OnCompleted();
-        _changes.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => CompleteObservables();
 
     /// <summary>Rebuilds what a reader sees after a frame, when a reader is listening and something it sees changed.</summary>
     /// <param name="view">The part of the canvas the blocks are shown in.</param>
     public void Publish(in LayoutRect view)
     {
-        if (!Volatile.Read(ref _observed))
+        if (!_changes.HasObservers)
         {
             return;
         }

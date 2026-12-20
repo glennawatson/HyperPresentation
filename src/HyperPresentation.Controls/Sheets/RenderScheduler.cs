@@ -13,7 +13,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Advanced;
-using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Sheets;
 
@@ -168,25 +167,6 @@ public sealed partial class RenderScheduler : IDisposable
             {
                 return _queue.Count == 0 && _pending.Count == 0;
             }
-        }
-    }
-
-    /// <summary>
-    /// Raises a signal, refusing as the owner when it has been released. The last render thread releases it after a dispose,
-    /// which can come between a request's check and its signal.
-    /// </summary>
-    /// <param name="signal">The signal.</param>
-    /// <param name="owner">The object a refusal names.</param>
-    /// <exception cref="ObjectDisposedException">The signal was released.</exception>
-    public static void Raise(Signal<RxVoid> signal, object owner)
-    {
-        try
-        {
-            signal.OnNext(RxVoid.Default);
-        }
-        catch (ObjectDisposedException)
-        {
-            throw new ObjectDisposedException(owner.GetType().FullName);
         }
     }
 
@@ -397,7 +377,7 @@ public sealed partial class RenderScheduler : IDisposable
 
     /// <summary>Tells background preparation that something on screen needs drawing.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void SignalVisibleWork() => Raise(_visibleWorkRequested, this);
+    private void SignalVisibleWork() => _visibleWorkRequested.OnNext(RxVoid.Default);
 
     /// <summary>Queues an active request, preserving latest-client coalescing.</summary>
     /// <param name="request">The active request.</param>

@@ -30,6 +30,8 @@ public sealed class SignalPartsTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments("""{ "type": "TabView", "itemViews": "Items", "reorderRequested": "Swap" }""")]
+    [Arguments("""{ "type": "TabView", "reorderRequested": "Trade" }""")]
+    [Arguments("""{ "type": "TabView", "itemViews": "Items", "selectedIndexChanged": "MoveTo" }""")]
     [Arguments("""{ "type": "TabView", "reorderRequested": "MoveTo" }""")]
     [Arguments("""{ "type": "TabView", "contextRequested": "Close" }""")]
     public async Task PartThatFitsNothing_IsReported(string root)

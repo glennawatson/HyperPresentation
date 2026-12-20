@@ -201,6 +201,7 @@ internal static class BindingSamples
             public void MoveItem(int fromIndex, int toIndex) => PropertyChanged?.Invoke(this, new(nameof(Current)));
             public void MoveTo(Item item, long toIndex) => PropertyChanged?.Invoke(this, new(nameof(Current)));
             public void Swap(int left, int toIndex) => PropertyChanged?.Invoke(this, new(nameof(Current)));
+            public void Trade(ref int fromIndex, int toIndex) => PropertyChanged?.Invoke(this, new(nameof(Current)));
         }
         """;
 

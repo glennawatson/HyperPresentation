@@ -74,6 +74,24 @@ public sealed class ElementDropDownsTests
         await Assert.That(driver.Host.ListHighlight).IsEqualTo(0);
     }
 
+    /// <summary>Verifies that an open list takes a character that starts no item, such as a control code or half of a pair, and stays where it is.</summary>
+    /// <param name="code">The character's code point.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0x1BU)]
+    [Arguments(0xD800U)]
+    [Arguments((uint)'z')]
+    public async Task CharacterThatStartsNoItem_MovesNothing(uint code)
+    {
+        var combo = Combo();
+        using var driver = Open(combo);
+
+        var taken = ElementDropDowns.Type(driver.Host, combo, code);
+
+        await Assert.That(taken).IsTrue();
+        await Assert.That(driver.Host.ListHighlight).IsEqualTo(0);
+    }
+
     /// <summary>Verifies that a long list shows a dozen rows inside the window, and the last item can be reached and chosen.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

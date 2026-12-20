@@ -29,6 +29,20 @@ public sealed class ElementNullSettingTests
         }
     }
 
+    /// <summary>Verifies that missing lists of days of a date picker become empty.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DatePicker_MissingDays_BecomeEmpty()
+    {
+        using var picker = new DatePicker { MarkedDates = [DateOnly.MinValue], BlockedDates = [DateOnly.MinValue] };
+
+        picker.MarkedDates = null!;
+        picker.BlockedDates = null!;
+
+        await Assert.That(picker.MarkedDates).IsEmpty();
+        await Assert.That(picker.BlockedDates).IsEmpty();
+    }
+
     /// <summary>Verifies that missing texts of a sparkline become empty.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

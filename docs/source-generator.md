@@ -65,7 +65,7 @@ Give each event a property of its own, with a type that says what it carries. Th
 
 ### End them with the object
 
-`CompleteObservables` tells every follower that nothing more will come, then lets them go. Call it when your object is disposed. A second call does nothing.
+`CompleteObservables` tells every follower that nothing more will come, then lets them go. Call it when your object is disposed. A second call does nothing, and neither does publishing afterwards. So a follower can close your object in the middle of an event, as a "Close" button does.
 
 Publish nothing after that call: a signal that has ended throws.
 

@@ -19,7 +19,8 @@ public sealed class ReactiveCommandLayoutTests
 
         public class Animal { }
         public sealed class Cat : Animal { }
-        public sealed class Row { public string Name { get; } = ""; }
+        public sealed class Row { public string Name { get; } = ""; public static implicit operator Ticket(Row row) => new(); }
+        public sealed class Ticket { }
 
         public sealed class Model
         {
@@ -34,6 +35,7 @@ public sealed class ReactiveCommandLayoutTests
             public ReactiveCommand<Cat, int> Feed { get; } = new();
             public ReactiveCommand<object, int> Anything { get; } = new();
             public ReactiveCommand<Row, int> Open { get; } = new();
+            public ReactiveCommand<Ticket, int> Print { get; } = new();
             public ReactiveUI.Reactive.IRunCommand<double> Other { get; } = null!;
             public System.Windows.Input.ICommand Plain { get; } = null!;
             public double Size { get; }
@@ -138,6 +140,26 @@ public sealed class ReactiveCommandLayoutTests
         await Assert.That(ids).IsEqualTo(expected);
         await Assert.That(outcome.Errors).IsEmpty();
         await Assert.That(outcome.Generated.Contains("static _ => null, ", StringComparison.Ordinal)).IsEqualTo(givesNothing);
+    }
+
+    /// <summary>
+    /// Verifies a command is checked against the item a tab shows. One that takes a type the item converts to is refused, as nothing
+    /// converts a value held as an object.
+    /// </summary>
+    /// <param name="command">The command.</param>
+    /// <param name="expected">The problem, or empty for none.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("Open", "")]
+    [Arguments("Print", Wrong)]
+    public async Task ItemOfATab_IsChecked(string command, string expected)
+    {
+        const string RowView = """{ "class": "Sample.RowView", "viewModel": "Sample.Row", "root": { "type": "TabPage", "header": { "bind": "Name", "mode": "oneTime" } } }""";
+        var tabs = GeneratorRun.Layout($$"""{ "type": "TabView", "itemViews": "Rows", "contextRequested": { "command": "{{command}}" } }""");
+
+        var outcome = await AnalyzerRun.RunFiles([new LayoutText(GeneratorRun.LayoutPath, tabs), new LayoutText("/project/Views/Row.ui.json", RowView)], Model, ReactiveCommands.Source);
+
+        await Assert.That(string.Join(',', outcome.Ids)).IsEqualTo(expected);
     }
 
     /// <summary>Verifies the message says what the command takes and what it is given.</summary>

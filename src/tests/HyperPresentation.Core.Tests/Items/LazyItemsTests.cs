@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Collections;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Items;
 
@@ -164,6 +165,44 @@ public sealed class LazyItemsTests
         await Assert.That(items.Count).IsEqualTo(isReading ? 0 : Page);
     }
 
+    /// <summary>Verifies that a page that arrives after the list was let go is dropped, though its source never heard that the read ended.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task PageAfterDisposal_IsDropped()
+    {
+        var page = new TaskCompletionSource<IReadOnlyList<int>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var items = new LazyItems<int>((_, _, _) => new(page.Task), Page);
+        var loading = items.LoadMoreAsync();
+
+        items.Dispose();
+        page.SetResult([1]);
+        await loading;
+
+        await Assert.That(items.Count).IsEqualTo(0);
+        await Assert.That(items.Error).IsNull();
+        await Assert.That(items.IsLoading).IsFalse();
+    }
+
+    /// <summary>Verifies that a page of any read-only list is told as the items it holds, which a list on screen reads by place.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task PageOfAnyReadOnlyList_IsTold()
+    {
+        using var items = new LazyItems<int>(static (skip, take, _) => ValueTask.FromResult<IReadOnlyList<int>>(new CountedPage(skip, take)), Page);
+        var told = new List<int>();
+        items.CollectionChanged += (_, change) => told.AddRange(change.NewItems!.Cast<int>());
+
+        await items.LoadMoreAsync();
+        var listed = new List<int>();
+        foreach (var item in (IEnumerable)items)
+        {
+            listed.Add((int)item);
+        }
+
+        await Assert.That(told.SequenceEqual(Enumerable.Range(0, Page))).IsTrue();
+        await Assert.That(listed.SequenceEqual(told)).IsTrue();
+    }
+
     /// <summary>Verifies that pages of no items are refused.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -232,5 +271,20 @@ public sealed class LazyItemsTests
         }
 
         yield return 0;
+    }
+
+    /// <summary>A page of numbers that is a read-only list and nothing more.</summary>
+    /// <param name="First">The first number.</param>
+    /// <param name="Count">How many numbers it has.</param>
+    private sealed record CountedPage(int First, int Count) : IReadOnlyList<int>
+    {
+        /// <inheritdoc/>
+        public int this[int index] => First + index;
+
+        /// <inheritdoc/>
+        public IEnumerator<int> GetEnumerator() => Enumerable.Range(First, Count).GetEnumerator();
+
+        /// <inheritdoc/>
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }

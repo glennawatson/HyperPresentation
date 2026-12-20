@@ -492,6 +492,20 @@ public sealed class ElementColorEditorsTests
         }
     }
 
+    /// <summary>Verifies an editor in no window leaves the arrow keys alone.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Keys_OutsideAWindow_AreLeft()
+    {
+        using var editor = new ColorEditor();
+        var before = editor.Color;
+
+        var used = ElementColorEditors.KeyDown(Content(editor.Square), new(Key.Right, KeyModifiers.None));
+
+        await Assert.That(used).IsFalse();
+        await Assert.That(editor.Color).IsEqualTo(before);
+    }
+
     /// <summary>Verifies the arrow keys on the bars move the hue and the alpha along, in either axis, and stop at the ends.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

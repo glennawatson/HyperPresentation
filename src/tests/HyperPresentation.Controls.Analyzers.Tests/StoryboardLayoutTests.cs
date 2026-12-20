@@ -42,6 +42,23 @@ public sealed class StoryboardLayoutTests
         await Assert.That(outcome.Generated).Contains("StoryboardStarts.Follow(_storyboard0!, ");
     }
 
+    /// <summary>Verifies a property of fewer digits than a storyboard counts in is given the value as its own type.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SingleProperty_IsMoved()
+    {
+        const string Layout = """
+            { "class": "Sample.SheetsView", "root": { "type": "SheetView", "name": "sheets" },
+              "storyboards": { "grow": { "tracks": [ { "element": "sheets", "property": "fallbackScale", "to": 2 } ] } } }
+            """;
+
+        var outcome = await AnalyzerRun.Run(Layout, BindingSamples.Models);
+
+        await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
+        await Assert.That(outcome.Generated).Contains(".FallbackScale = (float)value");
+    }
+
     /// <summary>Verifies a mistake in a storyboard is reported by its rule.</summary>
     /// <param name="storyboards">The storyboards.</param>
     /// <param name="rule">The rule expected.</param>
