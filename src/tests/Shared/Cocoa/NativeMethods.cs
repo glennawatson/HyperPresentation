@@ -58,16 +58,6 @@ internal static partial class NativeMethods
     [LibraryImport(ObjectiveC, EntryPoint = Send)]
     internal static partial void SendPost(nint receiver, nint selector, nint posted, byte atStart);
 
-    /// <summary>Native <c>sendAction:to:from:</c>.</summary>
-    /// <param name="receiver">The application.</param>
-    /// <param name="selector">The selector.</param>
-    /// <param name="action">The action's selector.</param>
-    /// <param name="target">The target.</param>
-    /// <param name="sender">The sender.</param>
-    /// <returns>Non zero when the action was taken.</returns>
-    [LibraryImport(ObjectiveC, EntryPoint = Send)]
-    internal static partial byte SendAction(nint receiver, nint selector, nint action, nint target, nint sender);
-
     /// <summary>Native <c>keyEventWithType:location:modifierFlags:timestamp:windowNumber:context:characters:charactersIgnoringModifiers:isARepeat:keyCode:</c>.</summary>
     /// <param name="receiver">The event class.</param>
     /// <param name="selector">The selector.</param>

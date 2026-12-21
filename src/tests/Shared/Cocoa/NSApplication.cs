@@ -59,13 +59,6 @@ internal sealed class NSApplication
         return window.IsNone ? null : new(window);
     }
 
-    /// <summary>Sends an action to a target.</summary>
-    /// <param name="action">The action's selector.</param>
-    /// <param name="target">The target.</param>
-    /// <returns><see langword="true"/> when it was taken.</returns>
-    internal bool SendAction(ObjectiveCSelector action, INativeObject target) =>
-        NativeMethods.SendAction(_value.ToPointer(), NativeObjects.Selector("sendAction:to:from:"u8).ToPointer(), action.ToPointer(), target.Object.ToPointer(), 0) != 0;
-
     /// <summary>Ends the modal session without an answer.</summary>
     internal void AbortModal() => ObjectiveCMessages.SendVoid(_value, NativeObjects.Selector("abortModal"u8));
 
