@@ -87,6 +87,8 @@ public sealed class CocoaWindowTests
         var report = await RunAsync("dialogs", cancellationToken);
 
         await Assert.That(report).Contains("alerts: ok");
+        await Assert.That(report).Contains("open panels: ok");
+        await Assert.That(report).Contains("save panels: ok");
         await Assert.That(report).Contains("result: ok");
     }
 

@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Platform.MacOS.Cocoa;
-using HyperPresentation.Rendering.Metal.ObjectiveC;
 using HyperPresentation.Testing.Cocoa;
 using HyperPresentation.Windowing.Windows;
 
@@ -133,6 +132,9 @@ internal static class DialogChecks
     /// <param name="PressOk">Whether to press the panel's OK button instead of aborting.</param>
     private sealed record EndRequest(bool PressOk)
     {
+        /// <summary>The macOS virtual key code for Return.</summary>
+        private const ushort ReturnKey = 0x24;
+
         /// <summary>Asks the main thread to end the session. AppKit answers only on the main thread, so the timer's thread hands the work over.</summary>
         internal void Send() => MainQueue.Post(End);
 
@@ -144,7 +146,9 @@ internal static class DialogChecks
             {
                 using (panel)
                 {
-                    _ = application.SendAction(ObjectiveCSelector.Register("ok:"u8), panel);
+                    // NSSavePanel raises an exception for ok:. Let AppKit handle Return as the default action.
+                    using var key = NSEvent.KeyEvent(NSEventType.KeyDown, CGPoint.Empty, NSEventModifierMask.None, panel.WindowNumber, "\r", ReturnKey);
+                    application.PostEvent(key);
                 }
 
                 return;

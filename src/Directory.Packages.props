@@ -16,11 +16,11 @@
   </ItemGroup>
 
   <ItemGroup Label="Imaging">
-    <PackageVersion Include="HyperCodecs" Version="5.3.0" />
-    <PackageVersion Include="HyperCodecs.Managed" Version="5.3.0" />
-    <PackageVersion Include="HyperCodecs.Imaging" Version="5.3.0" />
-    <PackageVersion Include="HyperCodecs.Platform.Linux" Version="5.3.0" />
-    <PackageVersion Include="HyperCodecs.Platform.Mac" Version="5.3.0" />
+    <PackageVersion Include="HyperCodecs" Version="5.4.0" />
+    <PackageVersion Include="HyperCodecs.Managed" Version="5.4.0" />
+    <PackageVersion Include="HyperCodecs.Imaging" Version="5.4.0" />
+    <PackageVersion Include="HyperCodecs.Platform.Linux" Version="5.4.0" />
+    <PackageVersion Include="HyperCodecs.Platform.Mac" Version="5.4.0" />
   </ItemGroup>
 
   <ItemGroup Label="Testing">
@@ -56,7 +56,7 @@
     <Otherwise>
       <ItemGroup>
         <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
-        <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.0.2" />
+        <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.9.6" />
       </ItemGroup>
     </Otherwise>
   </Choose>

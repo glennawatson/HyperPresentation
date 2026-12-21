@@ -19,6 +19,9 @@ internal sealed class NSWindow : INativeObject
     /// <inheritdoc/>
     public ObjectiveCObject Object => ObjectiveCReference.ObjectOf(_reference);
 
+    /// <summary>Gets the number AppKit uses to route events to this window.</summary>
+    internal nint WindowNumber => ObjectiveCMessages.SendInteger(Object, NativeObjects.Selector("windowNumber"u8));
+
     /// <summary>Gets the view that fills the window.</summary>
     internal NSView? ContentView
     {
