@@ -41,4 +41,20 @@ public static class UiApp
             window.Run();
         }
     }
+
+    /// <summary>
+    /// Reads a window's events until it closes, then disposes it, on every system: a browser page, which cannot hold its thread, is
+    /// followed as <see cref="UiWindow.RunAsync"/> follows it.
+    /// </summary>
+    /// <param name="window">The window, which this now owns.</param>
+    /// <param name="cancellationToken">Closes the window when cancelled.</param>
+    /// <returns>A task that completes when the window has closed and is disposed.</returns>
+    public static async Task RunUntilClosedAsync(UiWindow window, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        using (window)
+        {
+            await window.RunAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
 }

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <!-- One published program on the CoreCLR runtime for WebAssembly, not Mono. -->
+    <TargetFrameworks></TargetFrameworks>
+    <TargetFramework>net11.0</TargetFramework>
+    <UseMonoRuntime>false</UseMonoRuntime>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>false</IsTestProject>
+    <IsBenchmarkProject>true</IsBenchmarkProject>
+    <IsPackable>false</IsPackable>
+    <Description>Runs the browser platform layer inside a real page: the WebGL 2 device, the CPU frame, and a window with a person's presses and keys. The browser tests publish it, open it in headless Chromium and Firefox, and read what it reports.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperPresentation.Platform.Browser\HyperPresentation.Platform.Browser.csproj" />
+    <Compile Include="..\Shared\BrowserRunReport.cs" Link="Shared\BrowserRunReport.cs" />
+    <Compile Include="..\Shared\BrowserRunChecks.cs" Link="Shared\BrowserRunChecks.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+      <_Parameter1>browser</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

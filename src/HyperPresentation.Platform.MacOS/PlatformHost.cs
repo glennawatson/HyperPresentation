@@ -25,6 +25,16 @@ public static class PlatformHost
     /// <summary>Gets how the system's file names compare.</summary>
     public static StringComparison PathComparison => StringComparison.OrdinalIgnoreCase;
 
+    /// <summary>
+    /// Makes the platform ready to open windows. macOS has nothing to load, so the task is already complete; a head that also builds
+    /// for the browser, which loads its page code here, awaits it on every system.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the wait.</param>
+    /// <returns>A completed task, or a cancelled one when the token already is.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Task PrepareAsync(CancellationToken cancellationToken) =>
+        cancellationToken.IsCancellationRequested ? Task.FromCanceled(cancellationToken) : Task.CompletedTask;
+
     /// <summary>Finds the folders an app's saved state goes in. Nothing is made until something is saved.</summary>
     /// <param name="applicationId">The app's id.</param>
     /// <returns>The folders.</returns>

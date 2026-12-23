@@ -96,6 +96,15 @@ public sealed partial class RenderScheduler : IDisposable
     /// <param name="surfaceFactory">Creates output surfaces on the render threads.</param>
     /// <param name="workers">The number of render threads. Tiles of one document render side by side, which the document types allow.</param>
     public RenderScheduler(IRenderSurfaceFactory surfaceFactory, [Range(1, int.MaxValue)] int workers)
+        : this(surfaceFactory, workers, RenderLoops.Default)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="RenderScheduler"/> class whose render loops run in a chosen way.</summary>
+    /// <param name="surfaceFactory">Creates output surfaces where the tiles are rendered.</param>
+    /// <param name="workers">The number of render loops.</param>
+    /// <param name="loops">How the loops run: on threads of their own, or in turns with the caller's thread where the runtime has one thread, as in a browser.</param>
+    public RenderScheduler(IRenderSurfaceFactory surfaceFactory, [Range(1, int.MaxValue)] int workers, RenderLoopKind loops)
     {
         ArgumentNullException.ThrowIfNull(surfaceFactory);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(workers);
@@ -106,6 +115,12 @@ public sealed partial class RenderScheduler : IDisposable
         _liveWorkers = workers + 1;
         for (var i = 0; i < workers; i++)
         {
+            if (loops == RenderLoopKind.Turns)
+            {
+                _ = RunInTurnsAsync();
+                continue;
+            }
+
             new Thread(Run) { IsBackground = true, Name = "HyperPresentation render" }.Start();
         }
     }
@@ -494,25 +509,61 @@ public sealed partial class RenderScheduler : IDisposable
                     return;
                 }
 
-                if (!TryDequeue(out var next))
-                {
-                    continue;
-                }
-
-                if (!next.Prepared && !PreparedAtOnce(next, token))
-                {
-                    continue;
-                }
-
-                if (!Execute(next.Request, next.Epoch))
-                {
-                    Forget(next.Request.Key, next.Stamp);
-                }
+                RenderNext(token);
             }
         }
         finally
         {
             Leave();
+        }
+    }
+
+    /// <summary>
+    /// The render loop of a runtime with one thread: it renders a tile, then gives the thread back before the next, so the caller's
+    /// work takes turns with it.
+    /// </summary>
+    /// <returns>A task that completes when the scheduler is disposed.</returns>
+    private async Task RunInTurnsAsync()
+    {
+        try
+        {
+            var token = _shutdown.Token;
+            while (true)
+            {
+                // The dispose releases a permit for every loop, so the wait ends without a token.
+                await _signal.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+                if (token.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                RenderNext(token);
+                await Task.Yield();
+            }
+        }
+        finally
+        {
+            Leave();
+        }
+    }
+
+    /// <summary>Renders the next tile in the queue, when there is one that is still wanted.</summary>
+    /// <param name="token">Cancels the work when the scheduler is disposed.</param>
+    private void RenderNext(CancellationToken token)
+    {
+        if (!TryDequeue(out var next))
+        {
+            return;
+        }
+
+        if (!next.Prepared && !PreparedAtOnce(next, token))
+        {
+            return;
+        }
+
+        if (!Execute(next.Request, next.Epoch))
+        {
+            Forget(next.Request.Key, next.Stamp);
         }
     }
 

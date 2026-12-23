@@ -17,6 +17,26 @@ public sealed class UiAppTests
     /// <summary>The window's height.</summary>
     private const int Height = 200;
 
+    /// <summary>Verifies that a window run as a task is read until it closes and then disposed, and that no window is refused.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RunUntilClosedAsync_RunsThenDisposesTheWindow()
+    {
+        var window = new FakeWindow(Width, Height);
+        var ui = UiApp.Attach(new(window, window), new Label { Text = "Ready" }, Options());
+        window.WhenPumped = ui.Close;
+
+        await UiApp.RunUntilClosedAsync(ui, CancellationToken.None);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Pumped).IsEqualTo(1);
+            await Assert.That(ui.IsOpen).IsFalse();
+            await Assert.That(window.IsDisposed).IsTrue();
+            await Assert.That(static () => UiApp.RunUntilClosedAsync(null!, CancellationToken.None)).Throws<ArgumentNullException>();
+        }
+    }
+
     /// <summary>Verifies that a tree runs in the platform window it is given, which is read until it closes and then disposed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

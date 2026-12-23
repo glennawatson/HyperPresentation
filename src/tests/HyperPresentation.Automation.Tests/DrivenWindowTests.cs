@@ -51,6 +51,7 @@ public sealed class DrivenWindowTests
         await Assert.That(window.Traits).IsSameReferenceAs(inner.Traits);
         await Assert.That(window.Backend).IsSameReferenceAs(inner.Backend);
         await Assert.That(window.SystemMonitor).IsNull();
+        await Assert.That(window.Turns).IsNull();
         await Assert.That(window.IsActive && window.IsMaximized && window.IsFullScreen && window.HasSystemFrame).IsTrue();
         await Assert.That(window.Accessibility).IsSameReferenceAs(window);
         await Assert.That(window.IsAssistiveTechnologyActive).IsTrue();

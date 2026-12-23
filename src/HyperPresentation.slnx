@@ -26,6 +26,8 @@
     <Project Path="HyperPresentation.Rendering.Direct3D12/HyperPresentation.Rendering.Direct3D12.csproj" />
     <Project Path="HyperPresentation.Rendering.Metal/HyperPresentation.Rendering.Metal.csproj" />
     <Project Path="HyperPresentation.Platform.Linux/HyperPresentation.Platform.Linux.csproj" />
+    <Project Path="HyperPresentation.Rendering.Web/HyperPresentation.Rendering.Web.csproj" />
+    <Project Path="HyperPresentation.Platform.Browser/HyperPresentation.Platform.Browser.csproj" />
     <Project Path="HyperPresentation.Platform.Windows/HyperPresentation.Platform.Windows.csproj" />
     <Project Path="HyperPresentation.Platform.MacOS/HyperPresentation.Platform.MacOS.csproj" />
     <Project Path="HyperPresentation.Platform.Media/HyperPresentation.Platform.Media.csproj" />
@@ -61,6 +63,9 @@
     <Project Path="tests/HyperPresentation.Platform.MacOS.Generator.Tests/HyperPresentation.Platform.MacOS.Generator.Tests.csproj" />
     <Project Path="tests/HyperPresentation.App.Tests/HyperPresentation.App.Tests.csproj" />
     <Project Path="tests/HyperPresentation.App.Linux.Tests/HyperPresentation.App.Linux.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Platform.Browser.Tests/HyperPresentation.Platform.Browser.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Platform.Browser.Page.Tests/HyperPresentation.Platform.Browser.Page.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.BrowserRun/HyperPresentation.BrowserRun.csproj" />
     <Project Path="tests/HyperPresentation.App.Windows.Tests/HyperPresentation.App.Windows.Tests.csproj" />
     <Project Path="tests/HyperPresentation.App.MacOS.Tests/HyperPresentation.App.MacOS.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Platform.Media.Tests/HyperPresentation.Platform.Media.Tests.csproj" />
@@ -70,6 +75,7 @@
   </Folder>
   <Folder Name="/examples/">
     <Project Path="examples/HyperPresentation.Example.Linux/HyperPresentation.Example.Linux.csproj" />
+    <Project Path="examples/HyperPresentation.Example.Browser/HyperPresentation.Example.Browser.csproj" />
     <Project Path="examples/HyperPresentation.Example.Windows/HyperPresentation.Example.Windows.csproj" />
     <Project Path="examples/HyperPresentation.Example.MacOS/HyperPresentation.Example.MacOS.csproj" />
   </Folder>

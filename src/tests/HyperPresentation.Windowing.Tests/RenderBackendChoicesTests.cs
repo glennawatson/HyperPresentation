@@ -17,6 +17,9 @@ public sealed class RenderBackendChoicesTests
         await Assert.That(RenderBackendChoices.Parse("d3d12")).IsEqualTo(RenderBackendPreference.Direct3D12);
         await Assert.That(RenderBackendChoices.Parse(" DX11 ")).IsEqualTo(RenderBackendPreference.Direct3D11);
         await Assert.That(RenderBackendChoices.Parse("Vulkan")).IsEqualTo(RenderBackendPreference.Vulkan);
+        await Assert.That(RenderBackendChoices.Parse("WebGL")).IsEqualTo(RenderBackendPreference.WebGl);
+        await Assert.That(RenderBackendChoices.Parse("webgl2")).IsEqualTo(RenderBackendPreference.WebGl);
+        await Assert.That(RenderBackendChoices.Parse("WebGPU")).IsEqualTo(RenderBackendPreference.WebGpu);
         await Assert.That(RenderBackendChoices.Parse("cpu")).IsEqualTo(RenderBackendPreference.Cpu);
         await Assert.That(RenderBackendChoices.Parse("auto")).IsEqualTo(RenderBackendPreference.Gpu);
     }

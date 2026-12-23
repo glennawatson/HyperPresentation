@@ -396,6 +396,32 @@ public sealed partial class UiWindow : IDisposable
         }
     }
 
+    /// <summary>
+    /// Reads the window's events until it closes, on every system. A window a loop pumps is run as <see cref="Run"/> runs it, and the
+    /// task is complete when this returns. A window whose system calls the program instead, as a browser page does, is followed
+    /// through its <see cref="IPlatformWindow.Turns"/>: this returns at once and the task completes when the window closes.
+    /// </summary>
+    /// <param name="cancellationToken">Closes the window when cancelled, from any thread.</param>
+    /// <returns>A task that completes when the window has closed.</returns>
+    public Task RunAsync(CancellationToken cancellationToken)
+    {
+        if (_window.Turns is not { } turns)
+        {
+            using (cancellationToken.UnsafeRegister(static state => ((UiWindow)state!).PostClose(), this))
+            {
+                Run();
+            }
+
+            return Task.CompletedTask;
+        }
+
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        MultipleDisposable following = [];
+        following.Add(cancellationToken.UnsafeRegister(static state => ((UiWindow)state!).PostClose(), this));
+        following.Add(turns.SubscribeSafe(_ => TakeTurn(finished, following), LogMessages.SignalFailures(Options.Logger)));
+        return finished.Task;
+    }
+
     /// <summary>Reads the events the window has queued, waiting up to a while for one, and shows a resting pointer's tool tip.</summary>
     /// <param name="timeoutMilliseconds">How long to wait for an event.</param>
     public void Pump(int timeoutMilliseconds)
@@ -457,6 +483,38 @@ public sealed partial class UiWindow : IDisposable
         Host.Dispose();
         _icons.Dispose();
         _resources.Dispose();
+    }
+
+    /// <summary>Closes the window from any thread, by posting the close to the thread that pumps it.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void PostClose() => Context.Post(static state => ((UiWindow)state!).Close(), this);
+
+    /// <summary>
+    /// Answers one turn of a window whose system calls the program: reads what is queued with the window's context as the thread's, so
+    /// awaits in what it runs come back on a later turn, and ends the run once the window has closed.
+    /// </summary>
+    /// <param name="finished">Completes when the window has closed.</param>
+    /// <param name="following">What follows the turns and the cancellation, let go once the window has closed.</param>
+    private void TakeTurn(TaskCompletionSource finished, MultipleDisposable following)
+    {
+        if (IsOpen)
+        {
+            var previous = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(Context);
+            try
+            {
+                Pump(0);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previous);
+            }
+        }
+
+        if (!IsOpen && finished.TrySetResult())
+        {
+            following.Dispose();
+        }
     }
 
     /// <summary>

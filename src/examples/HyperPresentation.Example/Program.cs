@@ -22,6 +22,9 @@ using var view = new SettingsView();
 
 var options = new UiWindowOptions("Reading comfort", Width, Height);
 
+// A browser loads its page code here; a desktop has nothing to load.
+await PlatformHost.PrepareAsync(CancellationToken.None);
+
 // PlatformHost is the one of the platform project this head references.
 using var window = UiApp.Attach(PlatformHost.OpenWindow("hyperpresentation-example", RenderBackendPreference.Gpu, options.Logger), view.Content, options);
 
@@ -37,4 +40,5 @@ using var sizes = model.TextSize.SubscribeSafe(points => window.Restyle(window.O
 
 using var closing = model.Closing.SubscribeSafe(_ => window.Close(), onError);
 
-window.Run();
+// A desktop window is read here until it closes. A browser page cannot hold its thread, so there this follows the page's calls.
+await window.RunAsync(CancellationToken.None);

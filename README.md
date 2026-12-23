@@ -44,6 +44,7 @@ Each guide does one job, with layouts and C# you can copy. The build checks ever
 | Act when a property of a control changes | [Follow a control's properties](docs/property-changes.md) |
 | Work well with screen readers | [Accessibility](docs/accessibility.md) |
 | Test my app by clicking and typing in it, with no display | [Test an app by driving it](docs/automation.md) |
+| Run my app in a web page | [Running in a browser](docs/browser.md) |
 | Name the app, its icon and its file types | [Describe your app](docs/app-description.md) |
 | Keep settings, recent files and window places | [Saved app state](docs/app-state.md) |
 | Look up a layout member | [Layouts](docs/layouts.md) and [layout elements](docs/layout-elements.md) |
@@ -101,6 +102,8 @@ The source generator and its analyzers are inside `HyperPresentation.Controls`. 
 | `HyperPresentation.Platform.Linux` | Wayland and X11 windows with AT-SPI screen reader support (`LinuxPlatform.Open`). |
 | `HyperPresentation.Platform.Windows` | Win32 windows with UI Automation screen reader support (`WindowsPlatform.Open`). |
 | `HyperPresentation.Platform.MacOS` | Cocoa windows with NSAccessibility screen reader support (`MacOSPlatform.Open`). |
+| `HyperPresentation.Platform.Browser` | A WebAssembly page's canvas as the window, on the CoreCLR runtime, with an ARIA mirror for screen readers (`BrowserPlatform.Open`). See [running in a browser](docs/browser.md). |
+| `HyperPresentation.Rendering.Web` | WebGPU and WebGL 2 GPU render backends for the browser, written against the browser's own APIs. |
 | `HyperPresentation.Platform.Media` | The media parts the platform packages share: hardware video decoders and sound output for `MediaPlayer` through HyperCodecs. The platform packages bring it in. |
 | `HyperPresentation.Rendering.Vulkan` | Vulkan GPU render backend for Linux and Windows. |
 | `HyperPresentation.Rendering.Direct3D` | Direct3D 11 GPU render backend for Windows. |
@@ -173,7 +176,7 @@ The Windows platform layer and the Direct3D back ends need a 64 bit process (win
    | Pick a colour | `ColorDialogs.Show(window, title, initialColor)` |
    | Host inside your own `IPlatformWindow` | `UiWindow.Attach(platformWindow, rootElement, options)` |
 
-See [`src/examples/HyperPresentation.Example`](src/examples/HyperPresentation.Example) for the complete Reading comfort example shown in the screenshots above. Its source is shared by one head project for each system (`src/examples/HyperPresentation.Example.Linux`, `.Windows` and `.MacOS`).
+See [`src/examples/HyperPresentation.Example`](src/examples/HyperPresentation.Example) for the complete Reading comfort example shown in the screenshots above. Its source is shared by one head project for each system (`src/examples/HyperPresentation.Example.Linux`, `.Windows` and `.MacOS`) and one for the browser (`.Browser`).
 
 ### 2. Open a low-level window and draw frames directly
 

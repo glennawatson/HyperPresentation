@@ -17,7 +17,7 @@ jobs:
       contents: read # checks out the code
       actions: write # deletes the temporary test artifacts of each system once the coverage is merged
       pull-requests: write # comments the Snyk results on the pull request
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@591a40eeae256b5766431a23856f0dd5b62d8e35 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@fac5107c46ac6fdb53ed68237526416bc388769a # main
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
@@ -29,14 +29,16 @@ jobs:
       # A test host that exits without saying why leaves its trace in the diagnostic logs.
       enableDetailedTestLogging: true
       uploadCodecov: false
+      # The browser head and the page the browser tests load are WebAssembly projects, which need the wasm-tools workload.
+      installWorkloads: true
       # Mesa's software driver runs the Vulkan backend and the Linux windows' GPU paths, and Xvfb gives the X11 tests a display.
       # Sharing frames with a compositor as dmabufs needs a GPU, so those tests skip here.
-      linuxPackages: libvulkan1 mesa-vulkan-drivers vulkan-validationlayers xvfb
+      # Mesa's software OpenGL gives headless Firefox the WebGL 2 context the browser tests draw with.
+      linuxPackages: libvulkan1 mesa-vulkan-drivers vulkan-validationlayers xvfb libegl1 libgl1-mesa-dri libgles2
       # Every library counts. The benchmarks, the example apps, the file-based tools and the macOS window-run harness are tool
       # projects, not library code. The helpers in tests/Shared are test code that sits outside any test project, so Sonar would
       # otherwise count them as library code.
-      sonarCoverageExclusions: '**/tests/**,**/benchmarks/**,**/examples/**,**/tools/**'
-  # The branch ruleset requires only this check. It waits for every other job and fails when any of them
+      sonarCoverageExclusions: '**/tests/**,**/benchmarks/**,**/examples/**,**/tools/**'  # The branch ruleset requires only this check. It waits for every other job and fails when any of them
   # failed or was cancelled, so skipped jobs and matrix legs count correctly and a new job needs no ruleset change.
   ci-result:
     name: ci-result

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reading comfort</title>
+    <style>
+        html, body { margin: 0; height: 100%; overflow: hidden; }
+        canvas { display: block; width: 100vw; height: 100vh; }
+    </style>
+</head>
+<body>
+    <!-- The window draws into the canvas whose id is the app's id. -->
+    <canvas id="hyperpresentation-example"></canvas>
+    <script type="module">
+        import { dotnet } from './_framework/dotnet.js';
+
+        // A program that cannot start says why in the page, where a person and a test can read it.
+        const fail = reason => {
+            const text = document.createElement('pre');
+            text.id = 'failure';
+            text.textContent = String(reason && reason.stack ? reason.stack : reason);
+            document.body.replaceChildren(text);
+        };
+        window.addEventListener('error', event => fail(event.error ?? event.message));
+        window.addEventListener('unhandledrejection', event => fail(event.reason));
+        try {
+            const { runMain } = await dotnet.create();
+            await runMain();
+        } catch (reason) {
+            fail(reason);
+        }
+    </script>
+</body>
+</html>

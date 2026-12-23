@@ -21,4 +21,10 @@ public enum RenderBackendKind
 
     /// <summary>Direct3D 12 on Windows.</summary>
     Direct3D12 = 5,
+
+    /// <summary>WebGL 2 in a browser.</summary>
+    WebGl = 6,
+
+    /// <summary>WebGPU in a browser.</summary>
+    WebGpu = 7,
 }
