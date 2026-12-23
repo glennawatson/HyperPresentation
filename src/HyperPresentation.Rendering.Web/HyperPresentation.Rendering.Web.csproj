@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>GPU render backend for the HyperPresentation browser platform layer: tiles are uploaded as textures and composited through a small quad device, whose first implementation is WebGL 2, with no JavaScript framework.</Description>
+    <RootNamespace>HyperPresentation.Rendering.Web</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+  </ItemGroup>
+
+  <!-- The page's half of the device travels inside the assembly, so an app serves no file for it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="QuadDevice.js" LogicalName="HyperPresentation.Rendering.Web.QuadDevice.js" />
+    <EmbeddedResource Include="WebGl2.js" LogicalName="HyperPresentation.Rendering.Web.WebGl2.js" />
+    <EmbeddedResource Include="WebGpu.js" LogicalName="HyperPresentation.Rendering.Web.WebGpu.js" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Platform.Browser.Tests" />
+  </ItemGroup>
+</Project>

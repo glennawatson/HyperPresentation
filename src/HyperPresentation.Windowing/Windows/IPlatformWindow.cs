@@ -115,6 +115,13 @@ public interface IPlatformWindow : IDisposable
     /// </remarks>
     IObservable<TextComposition> Compositions => ImmutableNeverSignal<TextComposition>.Instance;
 
+    /// <summary>
+    /// Gets each time the system has given the window something to read, for a window that cannot wait inside <see cref="PumpEvents"/>
+    /// because its system calls the program instead, as a browser page does. Whoever runs the window answers each one with
+    /// <c>PumpEvents(0)</c>. It is <see langword="null"/> for a window a loop pumps, which is every desktop window.
+    /// </summary>
+    IObservable<RxVoid>? Turns => null;
+
     /// <summary>Gets a value indicating whether the window is maximised: made as big as the screen allows while keeping its frame.</summary>
     bool IsMaximized => false;
 

@@ -73,6 +73,9 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     /// <inheritdoc/>
     public bool IsAssistiveTechnologyActive { get; init; } = true;
 
+    /// <inheritdoc/>
+    public IObservable<RxVoid>? Turns => TurnsFromSystem;
+
     /// <summary>Gets the signal of the window needing to be drawn.</summary>
     internal Signal<RxVoid> Exposed { get; } = new();
 
@@ -126,6 +129,9 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
 
     /// <summary>Gets or sets what hears the system, or <see langword="null"/> for a window that hears nothing.</summary>
     internal ISystemMonitor? Monitor { get; set; }
+
+    /// <summary>Gets the turns of a window whose system calls the program, or <see langword="null"/> for a window that is pumped.</summary>
+    internal Signal<RxVoid>? TurnsFromSystem { get; init; }
 
     /// <summary>Gets or sets the kind of backend the window says it has, which draws on the CPU backend either way, or <see langword="null"/> for the real kind.</summary>
     internal RenderBackendKind? ReportedKind { get; set; }

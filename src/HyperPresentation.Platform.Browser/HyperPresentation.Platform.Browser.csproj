@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>HyperPresentation platform layer for the browser: a WebAssembly page's canvas as the window, drawn through the WebGL 2 or CPU render backend, with the page's keyboard, pointer and clipboard and no JavaScript framework.</Description>
+    <RootNamespace>HyperPresentation.Platform.Browser</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Rendering.Web\HyperPresentation.Rendering.Web.csproj" />
+    <!-- The controls' generator, analyzers and build files pass on to what references this package. -->
+    <ProjectReference Include="..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" PrivateAssets="contentfiles" />
+    <!-- Writes the observables its classes declare. -->
+    <ProjectReference Include="..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="..\HyperPresentation.Controls.Analyzers\HyperPresentation.Controls.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- The page's half of the window travels inside the assembly, so an app serves no file for it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Browser.js" LogicalName="HyperPresentation.Platform.Browser.Browser.js" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Platform.Browser.Tests" />
+  </ItemGroup>
+</Project>

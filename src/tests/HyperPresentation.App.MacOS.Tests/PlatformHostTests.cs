@@ -37,6 +37,8 @@ public sealed class PlatformHostTests
             await Assert.That(PlatformHost.FoldersFor(Id).Settings).EndsWith(Id);
             await Assert.That(PlatformHost.PathComparison).IsEqualTo(StringComparison.OrdinalIgnoreCase);
             await Assert.That(PlatformHost.CreateMedia()).IsNotNull();
+            await Assert.That(PlatformHost.PrepareAsync(CancellationToken.None).IsCompletedSuccessfully).IsTrue();
+            await Assert.That(PlatformHost.PrepareAsync(new(canceled: true)).IsCanceled).IsTrue();
         }
     }
 }

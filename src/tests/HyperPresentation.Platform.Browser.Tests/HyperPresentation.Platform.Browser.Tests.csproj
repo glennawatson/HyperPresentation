@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CsCheck" />
+    <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <Compile Include="..\Shared\RecordingLogger.cs" Link="Shared\RecordingLogger.cs" />
+    <Compile Include="..\Shared\LoggedEntry.cs" Link="Shared\LoggedEntry.cs" />    <ProjectReference Include="..\..\HyperPresentation.Platform.Browser\HyperPresentation.Platform.Browser.csproj" />
+  </ItemGroup>
+
+  <!-- The browser projects are marked for the browser alone. These tests give them a canvas and a device of their own, so they run on any system. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+      <_Parameter1>browser</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

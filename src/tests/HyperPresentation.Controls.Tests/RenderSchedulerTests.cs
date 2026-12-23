@@ -63,6 +63,28 @@ public sealed class RenderSchedulerTests
         await Assert.That(RenderScheduler.DefaultWorkers).IsBetween(1, ColumnFour);
     }
 
+    /// <summary>Verifies that render loops that take turns, as a runtime with no threads needs, render every request and end when disposed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TurnLoops_RenderAndEndWhenDisposed()
+    {
+        using var source = new ScriptedSource(Sheets);
+        var scheduler = new RenderScheduler(new CpuSurfaceFactory(), Workers, RenderLoopKind.Turns);
+        var client = new RenderClient();
+        for (var column = 0; column < ManyTiles; column++)
+        {
+            _ = scheduler.Request(Ask(source, client, column, RenderPriority.Visible));
+        }
+
+        var tiles = await TakeAsync(scheduler, ManyTiles);
+        var idle = await Condition.MetAsync(() => scheduler.IsIdle);
+        scheduler.Dispose();
+
+        await Assert.That(tiles.Length).IsEqualTo(ManyTiles);
+        await Assert.That(PixelOf(tiles[0])).IsEqualTo(ScriptedSource.Ink);
+        await Assert.That(idle).IsTrue();
+    }
+
     /// <summary>Verifies that a visible request renders, announces itself, and is delivered with the pixels of its source.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

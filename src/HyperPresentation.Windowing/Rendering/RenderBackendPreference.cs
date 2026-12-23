@@ -21,4 +21,10 @@ public enum RenderBackendPreference
 
     /// <summary>Vulkan only, on Windows and Linux. A system without it falls back to the CPU.</summary>
     Vulkan = 4,
+
+    /// <summary>WebGL 2 only, in a browser. A browser without it falls back to the CPU.</summary>
+    WebGl = 5,
+
+    /// <summary>WebGPU first, in a browser. A browser without it falls back to WebGL 2 and then to the CPU.</summary>
+    WebGpu = 6,
 }

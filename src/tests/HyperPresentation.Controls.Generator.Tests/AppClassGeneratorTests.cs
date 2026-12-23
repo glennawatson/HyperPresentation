@@ -50,6 +50,8 @@ public sealed class AppClassGeneratorTests
                 Microsoft.Extensions.Logging.ILogger logger) => throw null!;
 
             public static HyperPresentation.Controls.Elements.IMediaPlatform CreateMedia() => throw null!;
+
+            public static System.Threading.Tasks.Task PrepareAsync(System.Threading.CancellationToken cancellationToken) => throw null!;
         }
         """;
 
@@ -141,6 +143,8 @@ public sealed class AppClassGeneratorTests
         await Assert.That(run.Source).Contains("UiWindow Open(global::HyperPresentation.Windowing.Windows.AccessibleWindow? platformWindow)");
         await Assert.That(run.Source).Contains("var opened = platformWindow;");
         await Assert.That(run.Source).Contains("options.Media ?? global::HyperPresentation.Platform.PlatformHost.CreateMedia()");
+        await Assert.That(run.Source).Contains("await global::HyperPresentation.Platform.PlatformHost.PrepareAsync(cancellationToken).ConfigureAwait(true);");
+        await Assert.That(run.Source).Contains("await window.RunAsync(cancellationToken).ConfigureAwait(true);");
         await Assert.That(run.Source).Contains("_signals.Watch(window);");
         await Assert.That(run.Source).Contains("SessionEnding => _signals.SessionEnding;");
     }

@@ -175,6 +175,9 @@ public sealed partial class DrivenWindow : IPlatformWindow, IAccessibilityBridge
     public IObservable<string[]> FileDrops => Inner.FileDrops;
 
     /// <inheritdoc/>
+    public IObservable<RxVoid>? Turns => Inner.Turns;
+
+    /// <inheritdoc/>
     public IObservable<DroppedFiles> Drops => Inner.Drops;
 
     /// <inheritdoc/>

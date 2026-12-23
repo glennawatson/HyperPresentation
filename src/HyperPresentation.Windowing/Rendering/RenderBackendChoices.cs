@@ -27,6 +27,9 @@ public static class RenderBackendChoices
         ["DX12"] = RenderBackendPreference.Direct3D12,
         ["VULKAN"] = RenderBackendPreference.Vulkan,
         ["VK"] = RenderBackendPreference.Vulkan,
+        ["WEBGL"] = RenderBackendPreference.WebGl,
+        ["WEBGL2"] = RenderBackendPreference.WebGl,
+        ["WEBGPU"] = RenderBackendPreference.WebGpu,
     };
 
     /// <summary>Reads the choice from the environment variable first, and uses the app's choice when the variable is not set.</summary>
@@ -35,7 +38,7 @@ public static class RenderBackendChoices
     public static RenderBackendPreference Choose(RenderBackendPreference chosen) => Parse(Environment.GetEnvironmentVariable(EnvironmentVariable)) ?? chosen;
 
     /// <summary>Reads a choice written as text.</summary>
-    /// <param name="text">The text: <c>cpu</c>, <c>gpu</c>, <c>auto</c>, <c>d3d11</c>, <c>d3d12</c> or <c>vulkan</c>, in any case.</param>
+    /// <param name="text">The text: <c>cpu</c>, <c>gpu</c>, <c>auto</c>, <c>d3d11</c>, <c>d3d12</c>, <c>vulkan</c>, <c>webgl</c> or <c>webgpu</c>, in any case.</param>
     /// <returns>The preference, or <see langword="null"/> when the text is empty or names none.</returns>
     public static RenderBackendPreference? Parse(string? text) =>
         text is not null && Names.TryGetValue(text.Trim().ToUpperInvariant(), out var preference) ? preference : null;

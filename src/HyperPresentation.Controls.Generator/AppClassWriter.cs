@@ -106,6 +106,18 @@ internal static class AppClassWriter
             .BlankLine()
             .Line("Closed();")
             .CloseBlock()
+            .BlankLine()
+            .Summary("Opens the main window and runs it until it closes, as a task. A system that calls the program, such as a browser, needs this one.")
+            .Line("/// <param name=\"cancellationToken\">Closes the window when cancelled.</param>")
+            .Line("/// <returns>A task that completes when the window has closed.</returns>")
+            .Append("public async global::System.Threading.Tasks.Task RunAsync(global::System.Threading.CancellationToken cancellationToken)").OpenBody()
+            .Append("await ").Append(Host).Line("PrepareAsync(cancellationToken).ConfigureAwait(true);")
+            .Append("using (var window = Open())").OpenBody()
+            .Line("await window.RunAsync(cancellationToken).ConfigureAwait(true);")
+            .CloseBlock()
+            .BlankLine()
+            .Line("Closed();")
+            .CloseBlock()
             .BlankLine();
         Open(writer, app);
         _ = writer.Append("partial void Starting(ref ").Append(Hosting).Line("UiWindowOptions options);")
