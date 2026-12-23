@@ -26,6 +26,9 @@ internal static class AppClassWriter
     /// <summary>The class each platform project declares.</summary>
     private const string Host = "global::HyperPresentation.Platform.PlatformHost.";
 
+    /// <summary>The start of a member anyone can use.</summary>
+    private const string Public = "public ";
+
     /// <summary>The type of an element.</summary>
     private const string Element = "global::HyperPresentation.Controls.Elements.IElement";
 
@@ -122,13 +125,16 @@ internal static class AppClassWriter
     private static void Open(SourceWriter writer, AppDescription app)
     {
         _ = writer.Summary("Opens the main window.")
-            .Append("public ").Append(Hosting).Append("UiWindow Open()").OpenBody()
+            .Append(Public).Append(Hosting).Line("UiWindow Open() => Open(null);")
+            .BlankLine()
+            .Summary("Opens the main window in a platform window the caller opened, such as the window of a test that drives the app. With none, the system opens one.")
+            .Append(Public).Append(Hosting).Append("UiWindow Open(global::HyperPresentation.Windowing.Windows.AccessibleWindow? platformWindow)").OpenBody()
             .Append("var options = new ").Append(Hosting).Append("UiWindowOptions(Name, ").Append(app.Window.Width).Append(", ").Append(app.Window.Height).Append(')');
         AppThemeWriter.Options(writer, app);
         _ = writer.Line(";")
             .Line("Starting(ref options);")
             .Line("var preference = Renderer;")
-            .Line("global::HyperPresentation.Windowing.Windows.AccessibleWindow? opened = null;")
+            .Line("var opened = platformWindow;")
             .Line("OpeningPlatformWindow(preference, ref opened);")
             .Line("var content = CreateContent();")
             .Append("var shown = options with { Media = options.Media ?? ").Append(Host).Line("CreateMedia() };")
@@ -155,7 +161,7 @@ internal static class AppClassWriter
         Signal(writer, "A signal that the computer woke.", "global::ReactiveUI.Primitives.RxVoid", "Resumed");
         Signal(writer, "A signal of a log out, shut down or quit event, which can ask the session not to end.", NoticeType, "SessionEnding");
         _ = writer.Summary("The system preferences as last heard.")
-            .Append("public ").Append(PreferencesType).Line(" Preferences => _signals.Preferences;")
+            .Append(Public).Append(PreferencesType).Line(" Preferences => _signals.Preferences;")
             .BlankLine();
     }
 

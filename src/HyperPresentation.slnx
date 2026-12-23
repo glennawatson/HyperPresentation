@@ -19,6 +19,7 @@
     <Project Path="HyperPresentation.Platform.Windows.Generator/HyperPresentation.Platform.Windows.Generator.csproj" />
     <Project Path="HyperPresentation.Platform.MacOS.Generator/HyperPresentation.Platform.MacOS.Generator.csproj" />
     <Project Path="HyperPresentation.App/HyperPresentation.App.csproj" />
+    <Project Path="HyperPresentation.Automation/HyperPresentation.Automation.csproj" />
     <Project Path="HyperPresentation.Rendering.Cpu/HyperPresentation.Rendering.Cpu.csproj" />
     <Project Path="HyperPresentation.Rendering.Vulkan/HyperPresentation.Rendering.Vulkan.csproj" />
     <Project Path="HyperPresentation.Rendering.Direct3D/HyperPresentation.Rendering.Direct3D.csproj" />
@@ -43,6 +44,9 @@
     <Project Path="tests/HyperPresentation.Text.Tests/HyperPresentation.Text.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Text.Linux.Tests/HyperPresentation.Text.Linux.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Controls.Tests/HyperPresentation.Controls.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Automation.Tests/HyperPresentation.Automation.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Automation.Linux.Tests/HyperPresentation.Automation.Linux.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Automation.Windows.Tests/HyperPresentation.Automation.Windows.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Controls.Linux.Tests/HyperPresentation.Controls.Linux.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Controls.Analyzers.Tests/HyperPresentation.Controls.Analyzers.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Controls.Generator.Tests/HyperPresentation.Controls.Generator.Tests.csproj" />

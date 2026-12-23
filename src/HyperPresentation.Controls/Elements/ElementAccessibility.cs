@@ -426,6 +426,17 @@ public sealed partial class ElementAccessibility : IAccessibleTree, IDisposable
         }
     }
 
+    /// <summary>Gets the control a number stands for, so that whoever reads the tree can reach the control itself.</summary>
+    /// <param name="id">The element's number.</param>
+    /// <returns>The control, or <see langword="null"/> when it is gone or the number is that of the window, a part or a canvas's own node.</returns>
+    public IElement? ElementOf(int id)
+    {
+        lock (_idGate)
+        {
+            return _elements.GetValueOrDefault(id);
+        }
+    }
+
     /// <summary>Has screen readers speak words that appear without the keyboard moving, such as a toast.</summary>
     /// <param name="message">The words.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -648,17 +659,6 @@ public sealed partial class ElementAccessibility : IAccessibleTree, IDisposable
     {
         _toldStates = element is null ? AccessibleStates.None : StatesOf(element);
         _toldValue = element is null ? null : ElementDescriptions.ValueOf(element);
-    }
-
-    /// <summary>Looks up an ordinary control by its window-wide identifier.</summary>
-    /// <param name="id">The identifier.</param>
-    /// <returns>The control, or null if it was removed.</returns>
-    private IElement? ElementOf(int id)
-    {
-        lock (_idGate)
-        {
-            return _elements.GetValueOrDefault(id);
-        }
     }
 
     /// <summary>Releases references and identifiers for a detached control.</summary>

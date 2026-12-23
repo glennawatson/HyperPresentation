@@ -19,6 +19,7 @@ The window above is drawn by the toolkit, the same on every system. Each system 
 - **Built-in accessibility:** One `IAccessibleTree` drives AT-SPI (Orca), UI Automation (Narrator, NVDA, JAWS) and NSAccessibility (VoiceOver). See [screen readers and magnifiers](docs/accessibility.md) for what a magnifier can follow.
 - **Calm, adjustable controls:** Rounded frames, clear focus rings, high-contrast text, live dark mode and scalable text metrics.
 - **Compile-time JSON layouts:** A Roslyn source generator turns `*.ui.json` files into strongly typed C# views with zero runtime parsing.
+- **Tests that use the app:** `HyperPresentation.Automation` runs the controls with no display, or in a real window, and drives them by what a person sees, waiting for each control to be ready. See [test an app by driving it](docs/automation.md).
 - **Zero-allocation hot paths:** Trim and Native AOT safe, targeting `net10.0` and `net11.0`, with zero allocations on steady frames.
 
 ## Guides
@@ -42,6 +43,7 @@ Each guide does one job, with layouts and C# you can copy. The build checks ever
 | Act when a window is resized, loses the keyboard or closes | [Window events](docs/window-events.md) |
 | Act when a property of a control changes | [Follow a control's properties](docs/property-changes.md) |
 | Work well with screen readers | [Accessibility](docs/accessibility.md) |
+| Test my app by clicking and typing in it, with no display | [Test an app by driving it](docs/automation.md) |
 | Name the app, its icon and its file types | [Describe your app](docs/app-description.md) |
 | Keep settings, recent files and window places | [Saved app state](docs/app-state.md) |
 | Look up a layout member | [Layouts](docs/layouts.md) and [layout elements](docs/layout-elements.md) |
@@ -105,6 +107,7 @@ The source generator and its analyzers are inside `HyperPresentation.Controls`. 
 | `HyperPresentation.Rendering.Direct3D12` | Direct3D 12 GPU render backend for Windows. |
 | `HyperPresentation.Rendering.Metal` | Metal GPU render backend for macOS. |
 | `HyperPresentation.Rendering.Cpu` | Managed CPU render backend used everywhere when requested or when no GPU driver is available. |
+| `HyperPresentation.Automation` | Drives an app from a test, in a window that shows on no screen (`UiPage.LaunchAsync`) or in a real window on the desktop (`UiPage.LaunchOnDesktopAsync`): finds controls by role, name, label or identifier, waits until each can be used, then clicks, types and reads. |
 
 ## Platform support
 
