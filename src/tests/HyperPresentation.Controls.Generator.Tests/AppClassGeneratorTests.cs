@@ -137,6 +137,9 @@ public sealed class AppClassGeneratorTests
 
         await Assert.That(run.Errors).IsEmpty();
         await Assert.That(run.Source).Contains("opened ?? global::HyperPresentation.Platform.PlatformHost.OpenWindow(Id, preference, shown.Logger)");
+        await Assert.That(run.Source).Contains("UiWindow Open() => Open(null);");
+        await Assert.That(run.Source).Contains("UiWindow Open(global::HyperPresentation.Windowing.Windows.AccessibleWindow? platformWindow)");
+        await Assert.That(run.Source).Contains("var opened = platformWindow;");
         await Assert.That(run.Source).Contains("options.Media ?? global::HyperPresentation.Platform.PlatformHost.CreateMedia()");
         await Assert.That(run.Source).Contains("_signals.Watch(window);");
         await Assert.That(run.Source).Contains("SessionEnding => _signals.SessionEnding;");

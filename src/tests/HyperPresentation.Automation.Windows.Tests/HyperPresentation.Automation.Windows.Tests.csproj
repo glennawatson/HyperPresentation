@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Drives a real Windows window. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\RealWindowPageChecks.cs" Link="Shared\RealWindowPageChecks.cs" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.Windows\HyperPresentation.Platform.Windows.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Automation\HyperPresentation.Automation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
+</Project>

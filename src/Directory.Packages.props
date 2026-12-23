@@ -5,14 +5,14 @@
   </PropertyGroup>
 
   <PropertyGroup Label="Shared Version Variables">
-    <TUnitVersion>1.95.9</TUnitVersion>
+    <TUnitVersion>1.95.10</TUnitVersion>
     <!-- StyleSharp.Analyzers, PerformanceSharp.Analyzers and SecuritySharp.Analyzers ship from the
          same release pipeline and always share a version. -->
     <RoslynCommonAnalyzersVersion>5.6.2</RoslynCommonAnalyzersVersion>
   </PropertyGroup>
 
   <ItemGroup Label="ReactiveUI">
-    <PackageVersion Include="ReactiveUI.Primitives" Version="11.1.0" />
+    <PackageVersion Include="ReactiveUI.Primitives" Version="11.2.0" />
   </ItemGroup>
 
   <ItemGroup Label="Imaging">

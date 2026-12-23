@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Drives a HyperPresentation app from a test, with no display or in a real window on the desktop: a headless window drawn on the CPU, a window that adds sent input to a real one, and a page that finds controls by role, name, label or identifier, waits until each can be used, then clicks, types and reads as a person would.</Description>
+    <RootNamespace>HyperPresentation.Automation</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+    <!-- Writes the observables its classes declare. -->
+    <ProjectReference Include="..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="..\HyperPresentation.Controls.Analyzers\HyperPresentation.Controls.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Automation.Tests" />
+  </ItemGroup>
+</Project>

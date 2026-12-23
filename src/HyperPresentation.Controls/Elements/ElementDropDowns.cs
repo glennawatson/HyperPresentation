@@ -82,6 +82,45 @@ public static class ElementDropDowns
         return new(combo.Bounds.X, isAbove ? combo.Bounds.Y - gap - height : combo.Bounds.Bottom + gap, Math.Ceiling(width), height);
     }
 
+    /// <summary>Gets the box of an item's row in a combo box's open list, for code that points at the row as a person does.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <param name="index">The item.</param>
+    /// <returns>The row's box, or <see langword="null"/> when the combo box's list is not open or the row is out of sight.</returns>
+    public static LayoutRect? RowBounds(ElementHost host, ComboBox combo, int index)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(combo);
+        if (!ReferenceEquals(host.OpenList, combo) || index < 0 || index >= combo.Items.Count)
+        {
+            return null;
+        }
+
+        var list = BoundsOf(host, combo);
+        var place = index - host.ListScroll.First;
+        return place >= 0 && place < RowsShown(host.Look, list) ? RowBox(host.Look, list, BarOf(host.Look, combo, list), place) : null;
+    }
+
+    /// <summary>Gets how far to turn the wheel over a combo box's open list to bring an item's row just into sight.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <param name="index">The item.</param>
+    /// <returns>The notches, positive up; 0 when the row is in sight, the list is not open or there is no such item.</returns>
+    public static double NotchesToShow(ElementHost host, ComboBox combo, int index)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(combo);
+        if (!ReferenceEquals(host.OpenList, combo) || index < 0 || index >= combo.Items.Count)
+        {
+            return 0;
+        }
+
+        var first = host.ListScroll.First;
+        var last = first + RowsShown(host, combo) - 1;
+        double rows = index < first ? first - index : Math.Min(0, last - index);
+        return rows / RowsPerNotch;
+    }
+
     /// <summary>Draws the open list of a combo box.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
@@ -90,8 +129,6 @@ public static class ElementDropDowns
     {
         var look = host.Look;
         var list = BoundsOf(host, combo);
-        var gap = ElementLayout.ListGap(look);
-        var row = look.Metrics.RowHeight;
         var shown = RowsShown(look, list);
         var first = Math.Clamp(host.ListScroll.First, 0, Math.Max(0, combo.Items.Count - shown));
         var bar = BarOf(look, combo, list);
@@ -100,8 +137,7 @@ public static class ElementDropDowns
         {
             var state = i == combo.SelectedIndex ? ControlState.Checked : ControlState.None;
             state |= i == host.ListHighlight ? ControlState.Hovered : ControlState.None;
-            var bounds = new LayoutRect(list.X + gap, list.Y + gap + ((i - first) * row), list.Width - gap - gap - bar.Width, row);
-            MenuPainter.Row(pass, look, bounds, new(combo.Items[i], string.Empty, true, false), state);
+            MenuPainter.Row(pass, look, RowBox(look, list, bar, i - first), new(combo.Items[i], string.Empty, true, false), state);
         }
 
         ElementEnds.Watch(host, combo, Math.Min(combo.Items.Count, first + shown) - 1, shown, combo.Items.Count, combo.Items.Count);
@@ -269,6 +305,19 @@ public static class ElementDropDowns
     /// <returns>The rows.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int RowsShown(ElementHost host, ComboBox combo) => RowsShown(host.Look, BoundsOf(host, combo));
+
+    /// <summary>Gets the box of a row of a list.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="list">The list's box.</param>
+    /// <param name="bar">The list's scroll bar, or an empty box.</param>
+    /// <param name="place">The row's place among the rows shown, from 0.</param>
+    /// <returns>The row's box.</returns>
+    private static LayoutRect RowBox(ControlLook look, in LayoutRect list, in LayoutRect bar, int place)
+    {
+        var gap = ElementLayout.ListGap(look);
+        var row = look.Metrics.RowHeight;
+        return new(list.X + gap, list.Y + gap + (place * row), list.Width - gap - gap - bar.Width, row);
+    }
 
     /// <summary>Gets the scroll bar of a list that has more rows than it shows.</summary>
     /// <param name="look">The look.</param>

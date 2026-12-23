@@ -59,6 +59,75 @@ public sealed class ElementDropDownsTests
         await Assert.That(page.Scroll).IsEqualTo(0);
     }
 
+    /// <summary>Verifies that a row's box is where a press chooses its item, and that there is none for a closed list, a row out of sight or no such item.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RowBounds_IsWhereAPressChoosesTheItem()
+    {
+        var combo = Combo();
+        var closed = Combo();
+        using var driver = Open(combo);
+        var row = ElementDropDowns.RowBounds(driver.Host, combo, 1 + 1);
+        var outOfSight = ElementDropDowns.RowBounds(driver.Host, combo, MostRows);
+        var before = ElementDropDowns.RowBounds(driver.Host, combo, -1);
+        var after = ElementDropDowns.RowBounds(driver.Host, combo, Many);
+        var notOpen = ElementDropDowns.RowBounds(driver.Host, closed, 0);
+
+        driver.ClickAt(row!.Value.X + 1, row.Value.Y + 1);
+
+        await Assert.That(combo.SelectedIndex).IsEqualTo(1 + 1);
+        await Assert.That(outOfSight).IsNull();
+        await Assert.That(before).IsNull();
+        await Assert.That(after).IsNull();
+        await Assert.That(notOpen).IsNull();
+        await Assert.That(ElementDropDowns.RowBounds(driver.Host, combo, 0)).IsNull();
+        await Assert.That(() => ElementDropDowns.RowBounds(null!, combo, 0)).Throws<ArgumentNullException>();
+        await Assert.That(() => ElementDropDowns.RowBounds(driver.Host, null!, 0)).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>Verifies that turning the wheel as far as asked brings a row below or above the rows shown just into sight.</summary>
+    /// <param name="index">The item to show.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(Many - 1)]
+    [Arguments(Middle + MostRows)]
+    [Arguments(0)]
+    [Arguments(Middle)]
+    public async Task NotchesToShow_BringsTheRowIntoSight(int index)
+    {
+        var combo = Combo();
+        combo.SelectedIndex = Middle;
+        using var driver = Open(combo);
+        var list = ElementLayout.ListOf(driver.Host, combo);
+        _ = driver.Move(list.X + (list.Width / (1 + 1)), list.Y + (list.Height / (1 + 1)));
+
+        var notches = ElementDropDowns.NotchesToShow(driver.Host, combo, index);
+        if (notches != 0)
+        {
+            _ = ElementInput.Scrolled(driver.Host, new(0, notches, KeyModifiers.None));
+        }
+
+        await Assert.That(ElementDropDowns.RowBounds(driver.Host, combo, index)).IsNotNull();
+        await Assert.That(ElementDropDowns.NotchesToShow(driver.Host, combo, index)).IsEqualTo(0);
+        await Assert.That(notches == 0).IsEqualTo(index == Middle);
+    }
+
+    /// <summary>Verifies that no turn of the wheel is asked for a closed list or an item there is none of.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task NotchesToShow_WithNothingToShow_IsNone()
+    {
+        var combo = Combo();
+        var closed = Combo();
+        using var driver = Open(combo);
+
+        await Assert.That(ElementDropDowns.NotchesToShow(driver.Host, closed, Middle)).IsEqualTo(0);
+        await Assert.That(ElementDropDowns.NotchesToShow(driver.Host, combo, -1)).IsEqualTo(0);
+        await Assert.That(ElementDropDowns.NotchesToShow(driver.Host, combo, Many)).IsEqualTo(0);
+        await Assert.That(() => ElementDropDowns.NotchesToShow(null!, combo, 0)).Throws<ArgumentNullException>();
+        await Assert.That(() => ElementDropDowns.NotchesToShow(driver.Host, null!, 0)).Throws<ArgumentNullException>();
+    }
+
     /// <summary>Verifies that the wheel outside an open list moves neither the list nor the page.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

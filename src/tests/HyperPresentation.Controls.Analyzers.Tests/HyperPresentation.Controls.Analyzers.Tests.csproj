@@ -11,6 +11,8 @@
     <ProjectReference Include="..\..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
     <!-- The generated app class opens its window with this library, so the tests compile against it. -->
     <ProjectReference Include="..\..\HyperPresentation.App\HyperPresentation.App.csproj" />
+    <!-- The automation guide's examples compile against it. -->
+    <ProjectReference Include="..\..\HyperPresentation.Automation\HyperPresentation.Automation.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="CsCheck" />
   </ItemGroup>

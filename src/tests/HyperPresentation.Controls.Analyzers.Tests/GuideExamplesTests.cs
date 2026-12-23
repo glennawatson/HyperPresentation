@@ -97,6 +97,28 @@ public sealed class GuideExamplesTests
     /// <summary>The method another generator writes, which draws a layout's icons from files these tests do not have.</summary>
     private const string BakedIcons = "'BakedIcons'";
 
+    /// <summary>What the automation guide takes from the platform project its reader references: the method that opens a real window.</summary>
+    private const string AutomationPlatform = """
+        namespace HyperPresentation.Platform
+        {
+            public static class PlatformHost
+            {
+                public static HyperPresentation.Windowing.Windows.AccessibleWindow OpenWindow(
+                    string applicationId,
+                    HyperPresentation.Windowing.Rendering.RenderBackendPreference preference,
+                    Microsoft.Extensions.Logging.ILogger logger) => null!;
+            }
+        }
+
+        namespace Guide
+        {
+            public sealed class MailApp
+            {
+                public HyperPresentation.Controls.Hosting.UiWindow Open(HyperPresentation.Windowing.Windows.AccessibleWindow? platformWindow) => null!;
+            }
+        }
+        """;
+
     /// <summary>The line that opens a block of JSON.</summary>
     private const string JsonFence = "```json";
 
@@ -180,6 +202,50 @@ public sealed class GuideExamplesTests
 
         await Assert.That(outcome.Errors).IsEmpty();
     }
+
+    /// <summary>Verifies the examples of the automation guide build: a whole test class as it is, and steps in a method that has a page.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AutomationExamples_Build()
+    {
+        var lines = await File.ReadAllLinesAsync(Repository.Find(Path.Combine("docs", "automation.md")));
+        List<string> sources = [Setting, "global using TUnit.Core;", AutomationPlatform];
+        foreach (var block in Blocks(lines, CodeFence))
+        {
+            sources.Add(block.Contains("class ", StringComparison.Ordinal) ? block : AutomationSteps(sources.Count, block));
+        }
+
+        var outcome = await AnalyzerRun.RunFiles([], new([]), [.. sources]);
+
+        await Assert.That(sources.Count).IsGreaterThan(1 + 1);
+        await Assert.That(outcome.Errors).IsEmpty();
+    }
+
+    /// <summary>Puts steps of the automation guide in a method that has the page and the token they name.</summary>
+    /// <param name="number">The place of the piece in its page.</param>
+    /// <param name="block">The steps.</param>
+    /// <returns>The source.</returns>
+    private static string AutomationSteps(int number, string block) =>
+        $$"""
+        using HyperPresentation.Automation;
+        using HyperPresentation.Controls.Elements;
+        using HyperPresentation.Controls.Hosting;
+        using HyperPresentation.Core.Accessibility;
+        using HyperPresentation.Platform;
+        using HyperPresentation.Windowing.Rendering;
+        using HyperPresentation.Windowing.Windows;
+        using Microsoft.Extensions.Logging.Abstractions;
+
+        namespace Guide;
+
+        internal static class AutomationPiece{{number}}
+        {
+            internal static async Task Run(UiPage page, CancellationToken cancellationToken)
+            {
+        {{block}}
+            }
+        }
+        """;
 
     /// <summary>Puts a piece of a guide about properties in a class: a member as it is, and statements in a method.</summary>
     /// <param name="number">The place of the piece in its page.</param>

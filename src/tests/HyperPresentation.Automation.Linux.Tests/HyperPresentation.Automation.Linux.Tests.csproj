@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Drives a real Linux window, in the headless session that src/tools/RunHeadlessTests.cs starts. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\RealWindowPageChecks.cs" Link="Shared\RealWindowPageChecks.cs" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.Linux\HyperPresentation.Platform.Linux.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Automation\HyperPresentation.Automation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
+</Project>
