@@ -17,6 +17,9 @@ public interface IBrowserCanvas : IDisposable
     /// <summary>Gets a value indicating whether the page runs on an Apple system, whose keys and button order the controls then follow.</summary>
     bool IsApple { get; }
 
+    /// <summary>Gets the place in the app the page's address names: the part after its <c>#</c>.</summary>
+    string Place { get; }
+
     /// <summary>Starts the page telling the window that it has something to read.</summary>
     /// <param name="turn">Called by the page each time events wait, a frame is due or a rest has passed.</param>
     void Listen(Action turn);
@@ -79,12 +82,28 @@ public interface IBrowserCanvas : IDisposable
     /// <param name="text">The text.</param>
     void SetClipboardText(string text);
 
+    /// <summary>Moves the page's address to a place in the app, adding a step to the browser's history.</summary>
+    /// <param name="place">The place, or empty for the app's start.</param>
+    void SetPlace(string place);
+
+    /// <summary>Keeps the page open when its person is leaving. Only the answer to the close just asked about is heard.</summary>
+    void KeepOpen();
+
+    /// <summary>Takes the files of the drop that has waited longest.</summary>
+    /// <returns>The files, or none when no drop waits.</returns>
+    BrowserFile[] TakeDroppedFiles();
+
     /// <summary>Opens the browser's file chooser and reads what the person picks.</summary>
     /// <param name="multiple">Whether more than one file may be picked.</param>
     /// <param name="accept">The file name endings offered, with commas between, or empty for every file.</param>
     /// <param name="cancellationToken">Cancels the wait.</param>
     /// <returns>The files picked, or none when the person cancelled.</returns>
     Task<BrowserFile[]> PickFilesAsync(bool multiple, string accept, CancellationToken cancellationToken);
+
+    /// <summary>Hands a file to the person as a download, which is how a page saves a file.</summary>
+    /// <param name="name">The name the file is saved under.</param>
+    /// <param name="bytes">The file.</param>
+    void Download(string name, ReadOnlySpan<byte> bytes);
 
     /// <summary>Shows a frame the CPU drew.</summary>
     /// <param name="pixels">The premultiplied BGRA frame.</param>

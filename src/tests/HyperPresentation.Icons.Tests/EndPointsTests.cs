@@ -21,6 +21,8 @@ public sealed class EndPointsTests
     [Arguments("WINDOWS", BakeTarget.Direct3D12)]
     [Arguments("MacOS", BakeTarget.Metal)]
     [Arguments("macos", BakeTarget.Metal)]
+    [Arguments("Browser", BakeTarget.Vulkan)]
+    [Arguments("BROWSER", BakeTarget.Vulkan)]
     [Arguments("Vulkan", BakeTarget.Vulkan)]
     [Arguments("Cpu", BakeTarget.Cpu)]
     [Arguments("Direct3D11", BakeTarget.Direct3D11)]
@@ -45,6 +47,18 @@ public sealed class EndPointsTests
     [Arguments(BakeTarget.None, "")]
     public async Task NameOf_IsTheEndPointOfTheFormat(BakeTarget target, string name) => await Assert.That(EndPoints.NameOf(target)).IsEqualTo(name);
 
+    /// <summary>Verifies that a browser is known by its own name alone, whatever its case: it shares Linux's bake but is not Linux.</summary>
+    /// <param name="name">The name.</param>
+    /// <param name="browser">Whether it names a browser.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("Browser", true)]
+    [Arguments("browser", true)]
+    [Arguments("Linux", false)]
+    [Arguments("Vulkan", false)]
+    [Arguments("", false)]
+    public async Task IsBrowser_IsTheBrowsersNameAlone(string name, bool browser) => await Assert.That(EndPoints.IsBrowser(name)).IsEqualTo(browser);
+
     /// <summary>Fuzzes the names: any text is a framework or not, and what is found is a framework whose name or end point the text is.</summary>
     [Test]
     [Category("Fuzz")]
@@ -54,7 +68,7 @@ public sealed class EndPointsTests
             {
                 var target = EndPoints.TargetOf(name);
                 var named = string.Equals(target.ToString(), name, StringComparison.OrdinalIgnoreCase) || string.Equals(EndPoints.NameOf(target), name, StringComparison.OrdinalIgnoreCase);
-                if (target != BakeTarget.None && !named)
+                if (target != BakeTarget.None && !named && !EndPoints.IsBrowser(name))
                 {
                     throw new InvalidOperationException("The text found a framework it does not name.");
                 }

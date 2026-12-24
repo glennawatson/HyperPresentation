@@ -19,7 +19,7 @@ public sealed class BakeAppIconTask : BuildTask
     [Required]
     public string Source { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the end point the project is built as: Linux, Windows or MacOS.</summary>
+    /// <summary>Gets or sets the end point the project is built as: Linux, Windows, MacOS or Browser.</summary>
     [Required]
     public string EndPoint { get; set; } = string.Empty;
 
@@ -50,6 +50,10 @@ public sealed class BakeAppIconTask : BuildTask
     [Output]
     public string InstallDirectory { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the folder whose files go in a page's web root, or empty.</summary>
+    [Output]
+    public string WebDirectory { get; set; } = string.Empty;
+
     /// <summary>Gets or sets the icon the compiler puts in a Windows executable, or empty.</summary>
     [Output]
     public string ApplicationIcon { get; set; } = string.Empty;
@@ -67,6 +71,7 @@ public sealed class BakeAppIconTask : BuildTask
             var files = AppIconBake.Run(new(Source, EndPoint, OutputDirectory, ApplicationId, ApplicationName, Program) { WritesEntry = !WithoutEntry }, CancellationToken.None);
             ApplicationIcon = files.ApplicationIcon;
             InstallDirectory = files.InstallDirectory;
+            WebDirectory = files.WebDirectory;
             if (files.Resource.Length > 0)
             {
                 var resource = new Microsoft.Build.Utilities.TaskItem(files.Resource);

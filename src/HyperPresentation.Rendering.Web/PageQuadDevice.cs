@@ -7,6 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
+using HyperPresentation.Core.Rendering;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Rendering.Web;
@@ -18,13 +19,16 @@ namespace HyperPresentation.Rendering.Web;
 /// </summary>
 [ExcludeFromCodeCoverage]
 [DebuggerDisplay("PageQuadDevice {Kind}")]
-public sealed class PageQuadDevice : IQuadDevice
+public sealed class PageQuadDevice : IQuadDevice, ICoverageFiller
 {
     /// <summary>The width that tells the page to stop clipping.</summary>
     private const int NoClip = -1;
 
     /// <summary>The device's state in the page.</summary>
     private readonly JSObject _state;
+
+    /// <summary>Fills glyph outlines with the page's own canvas.</summary>
+    private readonly PageCoverageFiller _filler = new();
 
     /// <summary>One once the device is disposed.</summary>
     private int _disposed;
@@ -131,6 +135,11 @@ public sealed class PageQuadDevice : IQuadDevice
     public void ReadPixels(Span<byte> destination) => NativeMethods.ReadPixels(_state, destination);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool TryFill(ReadOnlySpan<float> edges, float shiftX, float shiftY, int width, int height, Span<byte> coverage) =>
+        _filler.TryFill(edges, shiftX, shiftY, width, height, coverage);
+
+    /// <inheritdoc/>
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0)
@@ -140,6 +149,7 @@ public sealed class PageQuadDevice : IQuadDevice
 
         NativeMethods.Dispose(_state);
         _state.Dispose();
+        _filler.Dispose();
     }
 
     /// <summary>Gives the page memory it only reads. The interop passes a view of memory only as a span that could be written.</summary>

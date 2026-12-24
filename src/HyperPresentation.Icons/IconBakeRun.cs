@@ -36,7 +36,8 @@ public static class IconBakeRun
         var target = EndPoints.TargetOf(endPoint);
         if (target == BakeTarget.None)
         {
-            throw new ArgumentException($"\"{endPoint}\" is not an end point: use {EndPoints.Linux}, {EndPoints.Windows} or {EndPoints.Apple}.", nameof(endPoint));
+            var names = $"{EndPoints.Linux}, {EndPoints.Windows}, {EndPoints.Apple} or {EndPoints.Browser}";
+            throw new ArgumentException($"\"{endPoint}\" is not an end point: use {names}.", nameof(endPoint));
         }
 
         _ = Directory.CreateDirectory(outputDirectory);

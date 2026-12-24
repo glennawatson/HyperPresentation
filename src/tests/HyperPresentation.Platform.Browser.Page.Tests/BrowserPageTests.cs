@@ -25,7 +25,7 @@ public sealed class BrowserPageTests(PageRuns runs)
     [Test]
     [MatrixDataSource]
     public async Task Page_Check_Passes(
-        [Matrix(PageBrowser.Chromium, PageBrowser.Firefox)] PageBrowser browser,
+        [Matrix(PageBrowser.Chromium, PageBrowser.Firefox, PageBrowser.ChromiumWindow)] PageBrowser browser,
         [Matrix(
             BrowserRunChecks.Runtime,
             BrowserRunChecks.DeviceDraws,
@@ -38,13 +38,33 @@ public sealed class BrowserPageTests(PageRuns runs)
             BrowserRunChecks.WebGpuRetires,
             BrowserRunChecks.WindowDrawsOnWebGpu,
             BrowserRunChecks.CpuPresents,
+            BrowserRunChecks.PageServesAppFiles,
+            BrowserRunChecks.ProgramLoadsBakedIcons,
+            BrowserRunChecks.PageKeepsFiles,
+            BrowserRunChecks.PageSavesFiles,
+            BrowserRunChecks.PageWorksWithoutNetwork,
+            BrowserRunChecks.PageFillsOutlines,
+            BrowserRunChecks.PagePlaysVideo,
+            BrowserRunChecks.PagePlaysSoundInTime,
+            BrowserRunChecks.PageSchedulesSound,
+            BrowserRunChecks.PageDecodesVideoWithBrowser,
             BrowserRunChecks.WindowDraws,
             BrowserRunChecks.WindowClicks,
             BrowserRunChecks.WindowMirrorsAria,
             BrowserRunChecks.WindowComposesText,
+            BrowserRunChecks.WindowWarnsBeforeLeaving,
+            BrowserRunChecks.WindowTakesDroppedFiles,
+            BrowserRunChecks.WindowFollowsAddress,
             BrowserRunChecks.WindowRecoversWebGl,
             BrowserRunChecks.WindowKeys,
             BrowserRunChecks.WindowScrollsAndPastes,
+            BrowserRunChecks.WindowReadsTwoFingers,
+            BrowserRunChecks.RealPressClicks,
+            BrowserRunChecks.RealKeyTypes,
+            BrowserRunChecks.RealInputMethodComposes,
+            BrowserRunChecks.RealFingersZoom,
+            BrowserRunChecks.RealPressOpensFileChooser,
+            BrowserRunChecks.ScreenReaderTreeNamesButton,
             BrowserRunChecks.WindowDrawsOnCpu,
             BrowserRunChecks.WindowCloses)] string check)
     {

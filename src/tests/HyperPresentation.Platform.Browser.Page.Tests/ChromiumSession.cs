@@ -43,6 +43,9 @@ internal sealed class ChromiumSession : IAsyncDisposable
     /// <summary>The number of the last call, which its answer carries.</summary>
     private int _calls;
 
+    /// <summary>The file box of the file chooser the page last opened, until it is taken.</summary>
+    private int? _fileBox;
+
     /// <summary>Initializes a new instance of the <see cref="ChromiumSession"/> class.</summary>
     /// <param name="socket">The connected socket, which the session now owns.</param>
     private ChromiumSession(ClientWebSocket socket) => _socket = socket;
@@ -132,6 +135,48 @@ internal sealed class ChromiumSession : IAsyncDisposable
         return scripts;
     }
 
+    /// <summary>
+    /// Makes one call and waits for its answer. What the browser says of its own accord in between is passed over, but for a file
+    /// chooser opening, which is kept for <see cref="TakeFileChooser"/>.
+    /// </summary>
+    /// <param name="method">The method's name.</param>
+    /// <param name="parameters">The method's parameters, as JSON.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    /// <returns>The answer, which the caller disposes.</returns>
+    /// <exception cref="InvalidOperationException">The browser refused the call.</exception>
+    internal async Task<JsonDocument> CallAsync(string method, string parameters, CancellationToken cancellationToken)
+    {
+        var call = await SendAsync(method, parameters, cancellationToken).ConfigureAwait(false);
+        while (true)
+        {
+            var answer = await ReadAsync(cancellationToken).ConfigureAwait(false);
+            if (!answer.RootElement.TryGetProperty("id", out var id) || id.GetInt32() != call)
+            {
+                NoteFileChooser(answer.RootElement);
+                answer.Dispose();
+                continue;
+            }
+
+            if (answer.RootElement.TryGetProperty("error", out var error))
+            {
+                var reason = error.ToString();
+                answer.Dispose();
+                throw new InvalidOperationException($"Chromium refused {method}: {reason}");
+            }
+
+            return answer;
+        }
+    }
+
+    /// <summary>Takes the file box of the file chooser the page last opened, once.</summary>
+    /// <returns>The box's node in the browser, or <see langword="null"/> when no chooser opened since the last take.</returns>
+    internal int? TakeFileChooser()
+    {
+        var box = _fileBox;
+        _fileBox = null;
+        return box;
+    }
+
     /// <summary>Waits for the browser's first page, which it makes a moment after it starts.</summary>
     /// <param name="cancellationToken">Ends the wait.</param>
     /// <returns>The page's id.</returns>
@@ -153,32 +198,13 @@ internal sealed class ChromiumSession : IAsyncDisposable
         }
     }
 
-    /// <summary>Makes one call and waits for its answer. What the browser says of its own accord in between is passed over.</summary>
-    /// <param name="method">The method's name.</param>
-    /// <param name="parameters">The method's parameters, as JSON.</param>
-    /// <param name="cancellationToken">Ends the wait.</param>
-    /// <returns>The answer, which the caller disposes.</returns>
-    /// <exception cref="InvalidOperationException">The browser refused the call.</exception>
-    private async Task<JsonDocument> CallAsync(string method, string parameters, CancellationToken cancellationToken)
+    /// <summary>Keeps the file box the browser names when it says a file chooser opened.</summary>
+    /// <param name="said">What the browser said of its own accord.</param>
+    private void NoteFileChooser(JsonElement said)
     {
-        var call = await SendAsync(method, parameters, cancellationToken).ConfigureAwait(false);
-        while (true)
+        if (said.TryGetProperty("method", out var method) && method.GetString() == "Page.fileChooserOpened")
         {
-            var answer = await ReadAsync(cancellationToken).ConfigureAwait(false);
-            if (!answer.RootElement.TryGetProperty("id", out var id) || id.GetInt32() != call)
-            {
-                answer.Dispose();
-                continue;
-            }
-
-            if (answer.RootElement.TryGetProperty("error", out var error))
-            {
-                var reason = error.ToString();
-                answer.Dispose();
-                throw new InvalidOperationException($"Chromium refused {method}: {reason}");
-            }
-
-            return answer;
+            _fileBox = said.GetProperty("params").GetProperty("backendNodeId").GetInt32();
         }
     }
 

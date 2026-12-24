@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/HyperPresentation.Benchmarks/HyperPresentation.Benchmarks.csproj" />
+    <Project Path="benchmarks/HyperPresentation.Browser.Benchmarks.Generator/HyperPresentation.Browser.Benchmarks.Generator.csproj" />
+    <Project Path="benchmarks/HyperPresentation.Browser.Benchmarks/HyperPresentation.Browser.Benchmarks.csproj" />
     <Project Path="benchmarks/HyperPresentation.Linux.Benchmarks/HyperPresentation.Linux.Benchmarks.csproj" />
     <Project Path="benchmarks/HyperPresentation.MacOS.Benchmarks/HyperPresentation.MacOS.Benchmarks.csproj" />
     <Project Path="benchmarks/HyperPresentation.Windows.Benchmarks/HyperPresentation.Windows.Benchmarks.csproj" />
@@ -27,6 +29,7 @@
     <Project Path="HyperPresentation.Rendering.Metal/HyperPresentation.Rendering.Metal.csproj" />
     <Project Path="HyperPresentation.Platform.Linux/HyperPresentation.Platform.Linux.csproj" />
     <Project Path="HyperPresentation.Rendering.Web/HyperPresentation.Rendering.Web.csproj" />
+    <Project Path="HyperPresentation.Platform.Browser.Generator/HyperPresentation.Platform.Browser.Generator.csproj" />
     <Project Path="HyperPresentation.Platform.Browser/HyperPresentation.Platform.Browser.csproj" />
     <Project Path="HyperPresentation.Platform.Windows/HyperPresentation.Platform.Windows.csproj" />
     <Project Path="HyperPresentation.Platform.MacOS/HyperPresentation.Platform.MacOS.csproj" />
@@ -63,6 +66,8 @@
     <Project Path="tests/HyperPresentation.Platform.MacOS.Generator.Tests/HyperPresentation.Platform.MacOS.Generator.Tests.csproj" />
     <Project Path="tests/HyperPresentation.App.Tests/HyperPresentation.App.Tests.csproj" />
     <Project Path="tests/HyperPresentation.App.Linux.Tests/HyperPresentation.App.Linux.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Browser.Benchmarks.Generator.Tests/HyperPresentation.Browser.Benchmarks.Generator.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Platform.Browser.Generator.Tests/HyperPresentation.Platform.Browser.Generator.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Platform.Browser.Tests/HyperPresentation.Platform.Browser.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Platform.Browser.Page.Tests/HyperPresentation.Platform.Browser.Page.Tests.csproj" />
     <Project Path="tests/HyperPresentation.BrowserRun/HyperPresentation.BrowserRun.csproj" />

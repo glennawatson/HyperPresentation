@@ -102,7 +102,7 @@ The source generator and its analyzers are inside `HyperPresentation.Controls`. 
 | `HyperPresentation.Platform.Linux` | Wayland and X11 windows with AT-SPI screen reader support (`LinuxPlatform.Open`). |
 | `HyperPresentation.Platform.Windows` | Win32 windows with UI Automation screen reader support (`WindowsPlatform.Open`). |
 | `HyperPresentation.Platform.MacOS` | Cocoa windows with NSAccessibility screen reader support (`MacOSPlatform.Open`). |
-| `HyperPresentation.Platform.Browser` | A WebAssembly page's canvas as the window, on the CoreCLR runtime, with an ARIA mirror for screen readers (`BrowserPlatform.Open`). See [running in a browser](docs/browser.md). |
+| `HyperPresentation.Platform.Browser` | A WebAssembly page's canvas as the window, on the Mono or CoreCLR runtime, with an ARIA mirror for screen readers (`BrowserPlatform.Open`). See [running in a browser](docs/browser.md). |
 | `HyperPresentation.Rendering.Web` | WebGPU and WebGL 2 GPU render backends for the browser, written against the browser's own APIs. |
 | `HyperPresentation.Platform.Media` | The media parts the platform packages share: hardware video decoders and sound output for `MediaPlayer` through HyperCodecs. The platform packages bring it in. |
 | `HyperPresentation.Rendering.Vulkan` | Vulkan GPU render backend for Linux and Windows. |
@@ -395,7 +395,7 @@ To play a local video, attach an `ImageView` to a `UiWindow` and call `window.Pl
 
 `MediaPlayer` plays a video or sound file with its own picture area, sound and `MediaBar`. Set `Source` to a path, or call `Load(stream)`, and use `Play`, `Pause`, `Seek`, `Volume`, `Muted`, `Loop` and `AutoPlay`. It signals `PlayToggled`, `PositionChanged`, `Ended` and `Failed`, and reports `IsBuffering`, `Position` and `Duration`. Space plays or pauses, Left and Right seek, Home and End go to the ends, Up and Down change the volume, M mutes and F takes the window full screen. Screen readers hear the state ("Playing", "Paused", "Loading", "Ended") when it changes, never the time. With reduce motion on, `AutoPlay` shows the first picture and waits for play. The sound clock drives the picture when the file has sound, and a steady clock drives a silent file; pictures that arrive late are dropped.
 
-Set `UiWindowOptions.Media` to `PlatformHost.CreateMedia()`, as the generated app class does, to get the system's hardware video decoders and sound output through HyperCodecs. Without one, `MediaPlayer` uses the managed decoders on the CPU and plays no sound.
+Set `UiWindowOptions.Media` to `PlatformHost.CreateMedia()`, as the generated app class does, to get the system's hardware video decoders and sound output through HyperCodecs. In a browser it gives the managed decoders and the page's sound. Without one, `MediaPlayer` uses the managed decoders on the CPU and plays no sound.
 
 `Acceleration` chooses where pictures are decoded and shown:
 

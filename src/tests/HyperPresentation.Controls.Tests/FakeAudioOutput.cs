@@ -38,6 +38,12 @@ internal sealed class FakeAudioOutput : IAudioOutput
     /// <summary>Gets the number of samples accepted, counting every channel.</summary>
     internal long Samples { get; private set; }
 
+    /// <summary>Gets the number of times the player waited for room before a write.</summary>
+    internal int RoomWaits { get; private set; }
+
+    /// <summary>Gets the number of writes, accepted or not.</summary>
+    internal int Writes { get; private set; }
+
     /// <summary>Gets the number of times the sound was thrown away.</summary>
     internal int Flushes { get; private set; }
 
@@ -59,9 +65,19 @@ internal sealed class FakeAudioOutput : IAudioOutput
         return StartsOk;
     }
 
+    /// <summary>Counts the wait and has room at once: this output's write waits by itself.</summary>
+    /// <param name="cancellationToken">Not used, as nothing waits.</param>
+    /// <returns>A completed task.</returns>
+    public ValueTask WaitForRoomAsync(CancellationToken cancellationToken)
+    {
+        RoomWaits++;
+        return ValueTask.CompletedTask;
+    }
+
     /// <inheritdoc/>
     public bool Write(ReadOnlySpan<float> samples, CancellationToken cancellationToken)
     {
+        Writes++;
         while (_accepted - _clock.Elapsed.TotalSeconds > Capacity)
         {
             if (cancellationToken.IsCancellationRequested)

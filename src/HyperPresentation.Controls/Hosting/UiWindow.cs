@@ -763,10 +763,14 @@ public sealed partial class UiWindow : IDisposable
     {
         var request = new QuitRequest();
         _closeRequested.OnNext(request);
-        if (!request.Cancel)
+        if (request.Cancel)
         {
-            Close();
+            // A page's browser takes the answer only now, while it is still asking, and then asks the person whether to leave.
+            _window.CloseRefused();
+            return;
         }
+
+        Close();
     }
 
     /// <summary>Draws the window again.</summary>

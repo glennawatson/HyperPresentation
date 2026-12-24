@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFrameworks>$(BrowserLibraryTargetFrameworks)</TargetFrameworks>
     <Description>GPU render backend for the HyperPresentation browser platform layer: tiles are uploaded as textures and composited through a small quad device, whose first implementation is WebGL 2, with no JavaScript framework.</Description>
     <RootNamespace>HyperPresentation.Rendering.Web</RootNamespace>
   </PropertyGroup>
@@ -18,5 +19,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="HyperPresentation.Platform.Browser.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Browser.Benchmarks" />
   </ItemGroup>
 </Project>

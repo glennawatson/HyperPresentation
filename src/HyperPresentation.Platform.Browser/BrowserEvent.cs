@@ -20,7 +20,7 @@ public readonly record struct BrowserEvent(BrowserEventKind Kind, double First, 
     internal const int Length = 6;
 
     /// <summary>The largest kind this version knows.</summary>
-    private const int LastKind = (int)BrowserEventKind.TextCommitted;
+    private const int LastKind = (int)BrowserEventKind.Place;
 
     /// <summary>Reads one record.</summary>
     /// <param name="record">The record's numbers, at least <see cref="Length"/> of them.</param>

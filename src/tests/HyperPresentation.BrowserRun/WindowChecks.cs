@@ -73,6 +73,39 @@ internal sealed class WindowChecks : IDisposable
     /// <summary>The text pasted into the window.</summary>
     private const string Pasted = "pasted text";
 
+    /// <summary>The page's event for a finger going down.</summary>
+    private const string PointerDownEvent = "pointerdown";
+
+    /// <summary>The page's event for a finger moving.</summary>
+    private const string PointerMoveEvent = "pointermove";
+
+    /// <summary>The page's event for a finger lifting.</summary>
+    private const string PointerUpEvent = "pointerup";
+
+    /// <summary>The first finger down.</summary>
+    private const int FirstFinger = 1;
+
+    /// <summary>The second finger down.</summary>
+    private const int SecondFinger = 2;
+
+    /// <summary>The fingers of a pinch, which is also how many times as far apart they end.</summary>
+    private const int FingerCount = 2;
+
+    /// <summary>Where the first finger goes down, across the canvas.</summary>
+    private const int FingerLeft = 100;
+
+    /// <summary>Where the second finger goes down, across the canvas.</summary>
+    private const int FingerRight = 180;
+
+    /// <summary>Where both fingers go down, down the canvas.</summary>
+    private const int FingerTop = 60;
+
+    /// <summary>Where both fingers move to, down the canvas.</summary>
+    private const int FingerLower = 120;
+
+    /// <summary>What one wheel notch with Control held zooms a view by.</summary>
+    private const double NotchZoom = 1.1;
+
     /// <summary>The keys pressed, in order.</summary>
     private static readonly Key[] PressedKeys = [Key.A, Key.Left];
 
@@ -138,7 +171,10 @@ internal sealed class WindowChecks : IDisposable
             await report.RunAsync(BrowserRunChecks.WindowMirrorsAria, window.MirrorsAriaAsync);
             await report.RunAsync(BrowserRunChecks.WindowKeys, window.KeysAsync);
             await report.RunAsync(BrowserRunChecks.WindowScrollsAndPastes, window.ScrollsAndPastesAsync);
+            await report.RunAsync(BrowserRunChecks.WindowReadsTwoFingers, window.ReadsTwoFingersAsync);
             await report.RunAsync(BrowserRunChecks.WindowComposesText, window.ComposesTextAsync);
+            await new RealInputChecks(Canvas, window._platform, window._button).RunAllAsync(report);
+            await new PageEventChecks(Canvas, window._platform, window._window).RunAllAsync(report);
             await report.RunAsync(BrowserRunChecks.WindowDrawsOnCpu, DrawsOnCpuAsync);
             await RunOrMissAsync(report, BrowserRunChecks.WindowRecoversWebGl, noWebGl, RecoversWebGlAsync);
             await RunOrMissAsync(report, BrowserRunChecks.WindowDrawsOnWebGpu, await DeviceChecks.MissingOfAsync(RenderBackendKind.WebGpu), DrawsOnWebGpuAsync);
@@ -262,6 +298,57 @@ internal sealed class WindowChecks : IDisposable
         await Expect.EventuallyAsync(() => _platform.GetClipboardText() == Pasted, "the pasted text should be on the window's clipboard");
     }
 
+    /// <summary>
+    /// Puts two fingers on the canvas, moves them down together and then apart, and lifts them. The first finger's press is taken
+    /// back, the move scrolls, the spread zooms as a wheel with Control held, and neither lift is a click. One finger alone is
+    /// still a press.
+    /// </summary>
+    /// <returns>A task that completes when each arrived.</returns>
+    internal async Task ReadsTwoFingersAsync()
+    {
+        var scrolls = new List<ScrollInput>();
+        var (downs, ups, cancels) = (0, 0, 0);
+        using var scrolled = _platform.Scrolled.SubscribeSafe(scrolls.Add);
+        using var pressed = _platform.PointerDown.SubscribeSafe(_ => downs++);
+        using var released = _platform.PointerUp.SubscribeSafe(_ => ups++);
+        using var cancelled = _platform.PointerCancelled.SubscribeSafe(_ => cancels++);
+
+        PageMethods.Touch(Canvas, PointerDownEvent, FirstFinger, FingerLeft, FingerTop);
+        await Expect.EventuallyAsync(() => downs == 1, "one finger should be a press");
+        PageMethods.Touch(Canvas, PointerDownEvent, SecondFinger, FingerRight, FingerTop);
+        await Expect.EventuallyAsync(() => cancels == 1, "a second finger should take the first one's press back");
+        Expect.That(downs == 1, "The second finger should not be a press.");
+
+        PageMethods.Touch(Canvas, PointerMoveEvent, FirstFinger, FingerLeft, FingerLower);
+        PageMethods.Touch(Canvas, PointerMoveEvent, SecondFinger, FingerRight, FingerLower);
+
+        // The fingers move one after the other, so each move also changes how far apart they are, and the second undoes the first.
+        await Expect.EventuallyAsync(() => scrolls.FindAll(IsPlain).Count == FingerCount, "two fingers moving together should scroll");
+        Expect.That(scrolls.FindAll(IsPlain).TrueForAll(static scroll => scroll is { Up: > 0, Left: 0 }), "Fingers moving down should scroll up and not across.");
+        var spread = 0.0;
+        foreach (var scroll in scrolls.FindAll(IsZoom))
+        {
+            spread += scroll.Up;
+        }
+
+        Expect.That(Math.Abs(spread) < NotchTolerance, $"Fingers that end as far apart as they began should not have zoomed, but zoomed by {spread} notches.");
+
+        scrolls.Clear();
+        PageMethods.Touch(Canvas, PointerMoveEvent, SecondFinger, FingerLeft + ((FingerRight - FingerLeft) * FingerCount), FingerLower);
+        await Expect.EventuallyAsync(() => scrolls.Exists(IsZoom), "two fingers moving apart should zoom");
+        var zoom = scrolls.Find(IsZoom);
+        Expect.That(Math.Abs(Math.Pow(NotchZoom, zoom.Up) - FingerCount) < NotchTolerance, $"Fingers twice as far apart should zoom by two, not by {Math.Pow(NotchZoom, zoom.Up)}.");
+
+        PageMethods.Touch(Canvas, PointerUpEvent, SecondFinger, FingerRight, FingerLower);
+        PageMethods.Touch(Canvas, PointerMoveEvent, FirstFinger, FingerLeft, FingerTop);
+        PageMethods.Touch(Canvas, PointerUpEvent, FirstFinger, FingerLeft, FingerTop);
+        PageMethods.Touch(Canvas, PointerDownEvent, FirstFinger, FingerLeft, FingerTop);
+        PageMethods.Touch(Canvas, PointerUpEvent, FirstFinger, FingerLeft, FingerTop);
+        await Expect.EventuallyAsync(() => ups == 1, "one finger lifting should be a release");
+        Expect.That(downs == FingerCount, "Only the fingers that were alone should be presses.");
+        _logger.ExpectNone();
+    }
+
     /// <summary>Cancels the run, and finds the task complete and the window closed.</summary>
     /// <returns>A task that completes when the run ended.</returns>
     internal async Task ClosesAsync()
@@ -273,6 +360,16 @@ internal sealed class WindowChecks : IDisposable
         Expect.That(!_window.IsOpen, "The window should be closed.");
         _logger.ExpectNone();
     }
+
+    /// <summary>Tells whether a scroll has no key held, as two fingers moving together scroll.</summary>
+    /// <param name="scroll">The scroll.</param>
+    /// <returns><see langword="true"/> when no key is held.</returns>
+    private static bool IsPlain(ScrollInput scroll) => scroll.Held == KeyModifiers.None;
+
+    /// <summary>Tells whether a scroll has Control held, as two fingers moving apart zoom.</summary>
+    /// <param name="scroll">The scroll.</param>
+    /// <returns><see langword="true"/> when Control is held.</returns>
+    private static bool IsZoom(ScrollInput scroll) => scroll.Held == KeyModifiers.Control;
 
     /// <summary>Opens a window of one button on a canvas of its own, waits for its first frame, checks it and closes the window.</summary>
     /// <param name="canvas">The id of the canvas to add.</param>

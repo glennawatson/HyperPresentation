@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFrameworks>$(BrowserLibraryTargetFrameworks)</TargetFrameworks>
     <Description>HyperPresentation primitives shared by every layer: the accessibility tree, BGRA render surfaces, layout rectangles, keyboard and pointer vocabulary and native library loading.</Description>
     <RootNamespace>HyperPresentation.Core</RootNamespace>
   </PropertyGroup>

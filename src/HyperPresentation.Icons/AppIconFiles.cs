@@ -12,4 +12,8 @@ namespace HyperPresentation.Icons;
 /// <param name="ResourceName">The name the embedded file is read by, or empty.</param>
 /// <param name="InstallDirectory">The folder whose files go beside the built program, with their folders, or empty.</param>
 [DebuggerDisplay("AppIconFiles {ApplicationIcon} {ResourceName} {InstallDirectory}")]
-public sealed record AppIconFiles(string ApplicationIcon, string Resource, string ResourceName, string InstallDirectory);
+public sealed record AppIconFiles(string ApplicationIcon, string Resource, string ResourceName, string InstallDirectory)
+{
+    /// <summary>Gets the folder whose files go in a page's web root, with their folders, or empty.</summary>
+    public string WebDirectory { get; init; } = string.Empty;
+}

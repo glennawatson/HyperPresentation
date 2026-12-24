@@ -1,0 +1,34 @@
+<Project>
+  <!--
+    Chooses the .NET runtime a browser head runs on. Set HyperPresentationBrowserRuntime to Mono or CoreClr; Mono is the default.
+
+    Mono: the head targets the browser platform, so it loads the libraries' browser builds, which have no runtime async methods
+    (Mono cannot run them). A Release publish is compiled ahead of time to WebAssembly; Mono refuses that in a Debug build.
+
+    CoreClr: the head targets plain .NET 11 and loads the libraries' runtime async builds. The .NET 11 SDK has no ahead-of-time
+    compile for CoreCLR in a browser, so there the program is interpreted. From the .NET 12 SDK on, a publish is compiled with
+    ReadyToRun. Nothing here needs that SDK: on an older one the condition is false and the setting is never made.
+  -->
+  <PropertyGroup>
+    <HyperPresentationBrowserRuntime Condition="'$(HyperPresentationBrowserRuntime)' == ''">Mono</HyperPresentationBrowserRuntime>
+    <BrowserHeadTargetFramework>$(BrowserTargetFramework)</BrowserHeadTargetFramework>
+    <BrowserHeadTargetFramework Condition="'$(HyperPresentationBrowserRuntime)' == 'CoreClr'">net11.0</BrowserHeadTargetFramework>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsBrowserHead)' == 'true'">
+    <!-- A browser head is one published program, so it has one target framework. -->
+    <TargetFrameworks></TargetFrameworks>
+    <TargetFramework>$(BrowserHeadTargetFramework)</TargetFramework>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsBrowserHead)' == 'true' and '$(HyperPresentationBrowserRuntime)' != 'CoreClr'">
+    <UseMonoRuntime>true</UseMonoRuntime>
+    <RunAOTCompilation Condition="'$(Configuration)' == 'Release'">true</RunAOTCompilation>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsBrowserHead)' == 'true' and '$(HyperPresentationBrowserRuntime)' == 'CoreClr'">
+    <UseMonoRuntime>false</UseMonoRuntime>
+    <DefineConstants>$(DefineConstants);BROWSER_RUNTIME_CORECLR</DefineConstants>
+    <PublishReadyToRun Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '12.0'))">true</PublishReadyToRun>
+  </PropertyGroup>
+</Project>

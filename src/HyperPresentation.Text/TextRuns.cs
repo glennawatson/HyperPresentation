@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperCodecs.Imaging;
 using HyperPresentation.Core.Rendering;
+using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Text;
 
@@ -24,6 +25,12 @@ public sealed class TextRuns : IDisposable
 
     /// <summary>The pixels of room left around a run, so anti-aliased edges are not cut.</summary>
     private const int Padding = 1;
+
+    /// <summary>Half a step, which rounds a pen to its nearest step.</summary>
+    private const float Half = 0.5F;
+
+    /// <summary>The largest text, in pixels, whose glyphs are kept filled. Larger text is rare, and its glyphs would crowd the rest out.</summary>
+    private const float MostKeptSize = 64;
 
     /// <summary>The most pixels a run's surface holds: as many as a surface of four-byte pixels can.</summary>
     private static readonly double MostRunPixels = (double)Array.MaxLength / sizeof(uint);
@@ -46,6 +53,12 @@ public sealed class TextRuns : IDisposable
     /// <summary>Makes the surfaces runs are kept in.</summary>
     private readonly IRenderSurfaceFactory _surfaces;
 
+    /// <summary>Keeps each glyph filled once, so a run of usual size is put together from glyphs and fills nothing again.</summary>
+    private readonly GlyphMasks _masks;
+
+    /// <summary>The glyphs of the run being drawn and where each goes, kept and cleared for the next run.</summary>
+    private readonly List<MaskPlace> _places = [];
+
     /// <summary>The number of the frame being drawn.</summary>
     private int _frame;
 
@@ -65,6 +78,9 @@ public sealed class TextRuns : IDisposable
         ArgumentNullException.ThrowIfNull(faces);
         _surfaces = surfaces;
         Faces = faces;
+
+        // A backend whose system fills outlines faster than managed code, as a browser page's does, says so through its factory.
+        _masks = new(surfaces as ICoverageFiller);
     }
 
     /// <summary>Gets the bundled faces text is drawn with.</summary>
@@ -262,10 +278,27 @@ public sealed class TextRuns : IDisposable
             return Empty;
         }
 
-        var width = (int)wide;
-        var height = (int)high;
-        _outlines.Clear();
+        var area = new SurfaceSize((int)wide, (int)high);
         var baseline = Padding + ascent;
+
+        // Text larger than this is rare and its glyphs are too big to be worth keeping, so its outlines are filled as one path.
+        return size <= MostKeptSize
+            ? DrawFromMasks(text, face, size, plain, baseline, area, color)
+            : DrawFromOutlines(text, face, size, plain, baseline, area, color);
+    }
+
+    /// <summary>Draws a run by filling the outlines of all its glyphs as one path.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="face">The bundled face of the run's style.</param>
+    /// <param name="size">The size in pixels.</param>
+    /// <param name="plain">Whether the bundled face has every character, so the text needs no layout.</param>
+    /// <param name="baseline">The row of the run's baseline on its surface.</param>
+    /// <param name="area">The surface's size.</param>
+    /// <param name="color">The ink.</param>
+    /// <returns>The run.</returns>
+    private TextRun DrawFromOutlines(ReadOnlySpan<char> text, FontFace face, float size, bool plain, float baseline, SurfaceSize area, uint color)
+    {
+        _outlines.Clear();
         if (plain)
         {
             face.Draw(text, size, new(Padding, baseline), _outlines);
@@ -278,9 +311,65 @@ public sealed class TextRuns : IDisposable
             }
         }
 
-        var surface = _surfaces.Create(width, height);
+        var surface = _surfaces.Create(area.Width, area.Height);
         _ = surface.Write(new GlyphInk(_outlines, color), GlyphPixels.Write);
-        return new(surface, width, height);
+        return new(surface, area.Width, area.Height);
+    }
+
+    /// <summary>Draws a run by copying its glyphs, each of which is filled only the first time it is met.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="face">The bundled face of the run's style.</param>
+    /// <param name="size">The size in pixels.</param>
+    /// <param name="plain">Whether the bundled face has every character, so the text needs no layout.</param>
+    /// <param name="baseline">The row of the run's baseline on its surface.</param>
+    /// <param name="area">The surface's size.</param>
+    /// <param name="color">The ink.</param>
+    /// <returns>The run.</returns>
+    private TextRun DrawFromMasks(ReadOnlySpan<char> text, FontFace face, float size, bool plain, float baseline, SurfaceSize area, uint color)
+    {
+        // The kept glyphs are only thrown away here, between runs, so the ones this run places stay good until it is written.
+        _masks.Trim();
+        _places.Clear();
+        if (plain)
+        {
+            var x = (float)Padding;
+            foreach (var rune in text.EnumerateRunes())
+            {
+                var glyph = face.GlyphOf(rune);
+                Place(face, glyph, size, x, baseline);
+                x += face.Advance(glyph, size);
+            }
+        }
+        else
+        {
+            foreach (var glyph in _layout.Placed)
+            {
+                Place(glyph.Font, glyph.Glyph, size, Padding + glyph.X, baseline - glyph.Rise);
+            }
+        }
+
+        var surface = _surfaces.Create(area.Width, area.Height);
+        _ = surface.Write(new MaskInk(_places, _masks, color), MaskPixels.Write);
+        return new(surface, area.Width, area.Height);
+    }
+
+    /// <summary>Adds a glyph to the run being drawn, with its pen moved to the nearest step inside a pixel.</summary>
+    /// <param name="face">The glyph's face.</param>
+    /// <param name="glyph">The glyph's number in the face.</param>
+    /// <param name="size">The size in pixels.</param>
+    /// <param name="x">Where the pen is.</param>
+    /// <param name="baseline">Where the glyph's baseline is.</param>
+    private void Place(FontFace face, int glyph, float size, float x, float baseline)
+    {
+        // The pen is counted in steps, then split by shifting and masking, which round down for a pen left of the surface or
+        // above it too: a division would round those towards zero and need mending.
+        var stepsX = (int)MathF.Floor((x * GlyphMasks.Steps) + Half);
+        var stepsY = (int)MathF.Floor((baseline * GlyphMasks.Steps) + Half);
+        var mask = _masks.Get(face, glyph, size, stepsX & GlyphMasks.StepMask, stepsY & GlyphMasks.StepMask);
+        if (mask.Width > 0)
+        {
+            _places.Add(new((stepsX >> GlyphMasks.StepBits) + mask.Left, (stepsY >> GlyphMasks.StepBits) + mask.Top, mask));
+        }
     }
 
     /// <summary>Disposes every kept run.</summary>

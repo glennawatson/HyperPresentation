@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFrameworks>$(BrowserLibraryTargetFrameworks)</TargetFrameworks>
     <Description>Text for HyperPresentation with no native font library: reads TrueType and OpenType fonts, rasterises glyphs with anti-aliasing, falls back to system and bundled fonts for every script, and keeps drawn runs as cached surfaces of the render backend.</Description>
     <RootNamespace>HyperPresentation.Text</RootNamespace>
   </PropertyGroup>

@@ -84,6 +84,15 @@ internal static partial class PageMethods
     [JSImport("pressKey", Module)]
     internal static partial void PressKey(string id, string key);
 
+    /// <summary>Tells a canvas of one finger going down, moving or lifting.</summary>
+    /// <param name="id">The canvas's id.</param>
+    /// <param name="type">The pointer event: pointerdown, pointermove or pointerup.</param>
+    /// <param name="finger">The finger's number, which is 1 for the first down.</param>
+    /// <param name="x">The x in the canvas's pixels.</param>
+    /// <param name="y">The y in the canvas's pixels.</param>
+    [JSImport("touch", Module)]
+    internal static partial void Touch(string id, string type, int finger, int x, int y);
+
     /// <summary>Turns the wheel.</summary>
     /// <param name="id">The canvas's id.</param>
     /// <param name="deltaY">The pixels scrolled down.</param>
@@ -95,6 +104,135 @@ internal static partial class PageMethods
     /// <param name="text">The text.</param>
     [JSImport("paste", Module)]
     internal static partial void Paste(string id, string text);
+
+    /// <summary>Drags a file over a canvas and drops it.</summary>
+    /// <param name="id">The canvas's id.</param>
+    /// <param name="name">The file's name.</param>
+    /// <param name="text">What the file holds.</param>
+    /// <param name="x">Where it is dropped, across, in page pixels from the canvas's left.</param>
+    /// <param name="y">Where it is dropped, down, in page pixels from the canvas's top.</param>
+    /// <returns>Whether the canvas took the drag over.</returns>
+    [JSImport("dropFile", Module)]
+    internal static partial bool DropFile(string id, string name, string text, int x, int y);
+
+    /// <summary>Tells the page its person is leaving.</summary>
+    /// <returns>Whether the page asked the browser to stop them.</returns>
+    [JSImport("leave", Module)]
+    internal static partial bool Leave();
+
+    /// <summary>Moves the page's address as a link does.</summary>
+    /// <param name="place">The part after the address's #.</param>
+    [JSImport("goTo", Module)]
+    internal static partial void GoTo(string place);
+
+    /// <summary>Goes back one step in the browser's history.</summary>
+    [JSImport("goBack", Module)]
+    internal static partial void GoBack();
+
+    /// <summary>Gets the part of the page's address from its #.</summary>
+    /// <returns>The part, or empty.</returns>
+    [JSImport("addressPlace", Module)]
+    internal static partial string AddressPlace();
+
+    /// <summary>Tells the test that opened the browser that a check is starting. It does not wait for the test to hear.</summary>
+    /// <param name="check">The check's name.</param>
+    [JSImport("progress", Module)]
+    internal static partial void Progress(string check);
+
+    /// <summary>Encodes a short VP8 video with the browser's own encoder: pictures of one colour each, red and blue by turns.</summary>
+    /// <param name="width">The width of the pictures.</param>
+    /// <param name="height">The height of the pictures.</param>
+    /// <param name="frames">The number of pictures.</param>
+    /// <returns>A task that gives the number of packets, or -1 in a browser that cannot encode VP8.</returns>
+    [JSImport("encodeVideo", Module)]
+    internal static partial Task<int> EncodeVideoAsync(int width, int height, int frames);
+
+    /// <summary>Gets the size of an encoded packet.</summary>
+    /// <param name="index">The packet's place in the video.</param>
+    /// <returns>The size in bytes.</returns>
+    [JSImport("encodedSize", Module)]
+    internal static partial int EncodedSize(int index);
+
+    /// <summary>Gets when an encoded packet's picture is shown.</summary>
+    /// <param name="index">The packet's place in the video.</param>
+    /// <returns>The time in seconds.</returns>
+    [JSImport("encodedTime", Module)]
+    internal static partial double EncodedTime(int index);
+
+    /// <summary>Says whether an encoded packet's picture needs no other picture.</summary>
+    /// <param name="index">The packet's place in the video.</param>
+    /// <returns>Whether it is a key picture.</returns>
+    [JSImport("encodedIsKey", Module)]
+    internal static partial bool EncodedIsKey(int index);
+
+    /// <summary>Copies an encoded packet.</summary>
+    /// <param name="index">The packet's place in the video.</param>
+    /// <param name="destination">Receives the packet.</param>
+    [JSImport("readEncoded", Module)]
+    internal static partial void ReadEncoded(int index, [JSMarshalAs<JSType.MemoryView>] Span<byte> destination);
+
+    /// <summary>Asks the page's server for a file.</summary>
+    /// <param name="path">The file's path from the page.</param>
+    /// <param name="count">How many of its first bytes to give.</param>
+    /// <returns>The status of the answer, a space and the bytes in hexadecimal.</returns>
+    [JSImport("fetchStart", Module)]
+    internal static partial Task<string> FetchStartAsync(string path, int count);
+
+    /// <summary>Asks the page's server for a file of text.</summary>
+    /// <param name="path">The file's path from the page.</param>
+    /// <returns>The text.</returns>
+    [JSImport("fetchText", Module)]
+    internal static partial Task<string> FetchTextAsync(string path);
+
+    /// <summary>Gets the address the page's head names for a kind of link.</summary>
+    /// <param name="relation">The kind of link, such as manifest or icon.</param>
+    /// <returns>The address, or empty when the page names none.</returns>
+    [JSImport("linkedAddress", Module)]
+    internal static partial string LinkedAddress(string relation);
+
+    /// <summary>Starts noting each piece of sound the program schedules on the browser's sound.</summary>
+    [JSImport("watchSound", Module)]
+    internal static partial void WatchSound();
+
+    /// <summary>Gets what was noted of the scheduled sound.</summary>
+    /// <returns>The frames, the pieces, the sample rate, the channels and the most seconds of sound that waited on the device, with spaces between.</returns>
+    [JSImport("soundSeen", Module)]
+    internal static partial string SoundSeen();
+
+    /// <summary>Asks whether the browser lets this page make sound now, and not only once a person has used the page.</summary>
+    /// <returns>A task that gives whether it does.</returns>
+    [JSImport("soundAwake", Module)]
+    internal static partial Task<bool> SoundAwakeAsync();
+
+    /// <summary>Asks the test that opened the browser to make a person's input, which a page cannot make itself.</summary>
+    /// <param name="command">The command and its values on the first line, and its text on the lines after.</param>
+    /// <returns>The status of the answer, a line break and what the input gave.</returns>
+    [JSImport("realInput", Module)]
+    internal static partial Task<string> RealInputAsync(string command);
+
+    /// <summary>Finds where a place in a canvas's own pixels is on the page.</summary>
+    /// <param name="id">The canvas's id.</param>
+    /// <param name="x">The x in the canvas's pixels.</param>
+    /// <param name="y">The y in the canvas's pixels.</param>
+    /// <returns>The place on the page as "x y".</returns>
+    [JSImport("pagePointOf", Module)]
+    internal static partial string PagePointOf(string id, int x, int y);
+
+    /// <summary>Starts the app's worker, loads a file through it, and asks for the file again with the network down.</summary>
+    /// <param name="path">The file to load and ask for again.</param>
+    /// <param name="neverLoaded">A file the worker has no copy of, which must fail with the network down.</param>
+    /// <returns>"kept" when the worker's copy came back as the file was, and otherwise what went wrong.</returns>
+    [JSImport("keptWithoutNetwork", Module)]
+    internal static partial Task<string> KeptWithoutNetworkAsync(string path, string neverLoaded);
+
+    /// <summary>Starts recording the files the program hands to the person, and keeps them off the machine that runs the tests.</summary>
+    [JSImport("watchDownloads", Module)]
+    internal static partial void WatchDownloads();
+
+    /// <summary>Reads the last file the program handed to the person.</summary>
+    /// <returns>The file's name, a space and its bytes in hexadecimal, or empty when none was handed over.</returns>
+    [JSImport("lastDownload", Module)]
+    internal static partial Task<string> LastDownloadAsync();
 
     /// <summary>Sends the report to the test that opened the browser.</summary>
     /// <param name="text">The report.</param>
