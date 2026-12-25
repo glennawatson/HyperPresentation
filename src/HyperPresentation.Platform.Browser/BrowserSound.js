@@ -7,8 +7,11 @@
 /** How close, in seconds, a piece of sound must start to the end of the one before it to be joined to it exactly. */
 const soundJoin = 0.02;
 
-/** The longest a stream waits for its device to wake before it plays on unheard. */
+/** The longest a stream waits for its device to wake before it plays on unheard, when the browser may be holding sound back. */
 const soundWakeMilliseconds = 500;
+
+/** The longest a stream waits for its device to wake when the browser says it lets the page make sound, so the device is only slow. */
+const soundAllowedWakeMilliseconds = 5000;
 
 /** The events after which a browser lets a page that was silent make sound. */
 const soundGestures = ['pointerdown', 'keydown'];
@@ -92,7 +95,8 @@ export function soundStart(sound, sampleRate, channels) {
 
 /**
  * Waits for the device to wake. A browser wakes a new device a moment after it is made, and sound given before then is not
- * heard. One that holds sound back for a person never wakes it, so the wait gives up and the stream plays unheard.
+ * heard. One that holds sound back for a person never wakes it, so the wait gives up and the stream plays unheard. A browser that
+ * says the page may make sound is given longer, as opening the system's sound device can take over a second.
  * @param {object} sound The stream's state.
  * @returns {Promise<void>} A promise that settles once the device is awake, or the wait has given up.
  */
@@ -102,13 +106,14 @@ export function soundReady(sound) {
         return Promise.resolve();
     }
 
+    const isAllowed = navigator.getAutoplayPolicy?.('audiocontext') === 'allowed';
     return new Promise(resolve => {
         const done = () => {
             clearTimeout(timer);
             context.removeEventListener('statechange', done);
             resolve();
         };
-        const timer = setTimeout(done, soundWakeMilliseconds);
+        const timer = setTimeout(done, isAllowed ? soundAllowedWakeMilliseconds : soundWakeMilliseconds);
         context.addEventListener('statechange', done);
     });
 }
