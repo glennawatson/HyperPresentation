@@ -333,10 +333,10 @@ internal sealed class WindowChecks : IDisposable
 
         Expect.That(Math.Abs(spread) < NotchTolerance, $"Fingers that end as far apart as they began should not have zoomed, but zoomed by {spread} notches.");
 
-        scrolls.Clear();
+        var together = scrolls.Count;
         PageMethods.Touch(Canvas, PointerMoveEvent, SecondFinger, FingerLeft + ((FingerRight - FingerLeft) * FingerCount), FingerLower);
-        await Expect.EventuallyAsync(() => scrolls.Exists(IsZoom), "two fingers moving apart should zoom");
-        var zoom = scrolls.Find(IsZoom);
+        await Expect.EventuallyAsync(() => scrolls.FindIndex(together, IsZoom) >= 0, "two fingers moving apart should zoom");
+        var zoom = scrolls[scrolls.FindIndex(together, IsZoom)];
         Expect.That(Math.Abs(Math.Pow(NotchZoom, zoom.Up) - FingerCount) < NotchTolerance, $"Fingers twice as far apart should zoom by two, not by {Math.Pow(NotchZoom, zoom.Up)}.");
 
         PageMethods.Touch(Canvas, PointerUpEvent, SecondFinger, FingerRight, FingerLower);

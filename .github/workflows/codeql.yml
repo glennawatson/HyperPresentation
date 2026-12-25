@@ -26,3 +26,5 @@ jobs:
     with:
       solutionFile: HyperPresentation.slnx
       csharpRunsOn: ubuntu-latest
+      # The browser heads are WebAssembly projects compiled ahead of time, which need the wasm-tools workload.
+      installWorkloads: true

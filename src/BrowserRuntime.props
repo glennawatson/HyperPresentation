@@ -23,8 +23,23 @@
 
   <PropertyGroup Condition="'$(IsBrowserHead)' == 'true' and '$(HyperPresentationBrowserRuntime)' != 'CoreClr'">
     <UseMonoRuntime>true</UseMonoRuntime>
-    <RunAOTCompilation Condition="'$(Configuration)' == 'Release'">true</RunAOTCompilation>
+    <!--
+      "dotnet workload restore" evaluates a project in its default configuration, Debug, and marks that by setting
+      SkipResolvePackageAssets. It is given the Release answer, or it would leave out the wasm-tools workload a Release build needs.
+    -->
+    <RunAOTCompilation Condition="'$(Configuration)' == 'Release' or '$(SkipResolvePackageAssets)' == 'true'">true</RunAOTCompilation>
   </PropertyGroup>
+
+  <!--
+    A publish builds the head a second time, inside the first build, with these properties set. They mean nothing to the libraries, but a
+    reference that inherits them is a different build to MSBuild, so every library would be built again. That includes the icon baking
+    task, whose files MSBuild has loaded by then and Windows does not let it replace.
+  -->
+  <ItemDefinitionGroup Condition="'$(IsBrowserHead)' == 'true'">
+    <ProjectReference>
+      <GlobalPropertiesToRemove>_WasmInNestedPublish_UniqueProperty_XYZ;WasmBuildingForNestedPublish;DeployOnBuild;_IsPublishing;_WasmIsPublishing;ResolveAssemblyReferencesFindRelatedSatellites</GlobalPropertiesToRemove>
+    </ProjectReference>
+  </ItemDefinitionGroup>
 
   <PropertyGroup Condition="'$(IsBrowserHead)' == 'true' and '$(HyperPresentationBrowserRuntime)' == 'CoreClr'">
     <UseMonoRuntime>false</UseMonoRuntime>
