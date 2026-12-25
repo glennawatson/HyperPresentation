@@ -85,11 +85,15 @@ public static class MediaSegments
         var packet = new MediaPacket();
         var sound = new PcmBuffer();
         var pictures = new List<VideoFrame>();
+
+        // A decoder the system runs on its own time is waited on, which is also what gives a host's one thread back to it.
+        var deferred = streams.Video as IDeferredVideoDecoder;
         while (streams.Container.ReadPacket(packet))
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (packet.Track == streams.VideoTrack && streams.Video is { } video)
             {
+                await ReadyAsync(deferred, cancellationToken).ConfigureAwait(false);
                 video.Decode(packet, pictures);
                 if (!await QueueAsync(streams, request, pictures, cancellationToken).ConfigureAwait(false))
                 {
@@ -107,9 +111,24 @@ public static class MediaSegments
             return;
         }
 
+        await FinishedAsync(deferred, cancellationToken).ConfigureAwait(false);
         rest.Flush(pictures);
         _ = await QueueAsync(streams, request, pictures, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Waits until a decoder whose pictures arrive later can take another packet. A decoder that answers at once is not waited on.</summary>
+    /// <param name="deferred">The decoder, or <see langword="null"/> for one that answers at once.</param>
+    /// <param name="cancellationToken">Cancels the wait.</param>
+    /// <returns>A task that completes when a packet may be given.</returns>
+    private static ValueTask ReadyAsync(IDeferredVideoDecoder? deferred, CancellationToken cancellationToken) =>
+        deferred is null ? ValueTask.CompletedTask : deferred.WaitUntilReadyAsync(cancellationToken);
+
+    /// <summary>Waits, at the end of the video, for the pictures still on their way from a decoder whose pictures arrive later.</summary>
+    /// <param name="deferred">The decoder, or <see langword="null"/> for one that answers at once.</param>
+    /// <param name="cancellationToken">Cancels the wait.</param>
+    /// <returns>A task that completes when no picture is on its way.</returns>
+    private static ValueTask FinishedAsync(IDeferredVideoDecoder? deferred, CancellationToken cancellationToken) =>
+        deferred is null ? ValueTask.CompletedTask : deferred.WaitUntilFinishedAsync(cancellationToken);
 
     /// <summary>Converts decoded pictures into free slots and marks them ready, skipping the ones before the place, then gives the pictures back to the decoder.</summary>
     /// <param name="streams">The open media.</param>
@@ -129,7 +148,7 @@ public static class MediaSegments
             if (more && time >= request.Position - Early)
             {
                 var index = await streams.Pictures.RentAsync(cancellationToken).ConfigureAwait(false);
-                streams.Pictures.Slots[index].Fill(picture, streams.Codec, time, cancellationToken);
+                streams.Pictures.Slots[index].Fill(picture, streams.Codec, video as IDeferredVideoDecoder, time, cancellationToken);
                 streams.Pictures.Publish(index);
                 more = request.Play;
             }
@@ -249,6 +268,8 @@ public static class MediaSegments
         {
             while (ring.TryTake(out var index))
             {
+                // An output that cannot hold the thread in its write holds the reader back here instead.
+                await output.WaitForRoomAsync(cancellationToken).ConfigureAwait(false);
                 var slot = ring.Slots[index];
                 origin = written == 0 ? slot.Time : origin;
                 slot.Scale(controls.Gain);

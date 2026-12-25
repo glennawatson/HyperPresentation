@@ -7,7 +7,8 @@
     <PackageReference Include="CsCheck" />
     <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
     <Compile Include="..\Shared\RecordingLogger.cs" Link="Shared\RecordingLogger.cs" />
-    <Compile Include="..\Shared\LoggedEntry.cs" Link="Shared\LoggedEntry.cs" />    <ProjectReference Include="..\..\HyperPresentation.Platform.Browser\HyperPresentation.Platform.Browser.csproj" />
+    <Compile Include="..\Shared\LoggedEntry.cs" Link="Shared\LoggedEntry.cs" />
+    <Compile Include="..\Shared\Scripts\*.cs" LinkBase="Shared\Scripts" />    <ProjectReference Include="..\..\HyperPresentation.Platform.Browser\HyperPresentation.Platform.Browser.csproj" />
   </ItemGroup>
 
   <!-- The browser projects are marked for the browser alone. These tests give them a canvas and a device of their own, so they run on any system. -->

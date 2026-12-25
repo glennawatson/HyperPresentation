@@ -22,6 +22,14 @@ public interface IAudioOutput : IDisposable
     /// <returns><see langword="true"/> when the stream is open.</returns>
     bool Start(int sampleRate, int channels);
 
+    /// <summary>
+    /// Waits until the device has room for more sound, without holding the thread. An output whose <see cref="Write"/> waits by
+    /// itself has room at once; one on a host with a single thread, where nothing may wait, makes its caller wait here instead.
+    /// </summary>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns>A task that completes when there is room.</returns>
+    ValueTask WaitForRoomAsync(CancellationToken cancellationToken);
+
     /// <summary>Writes samples, waiting while the device is full.</summary>
     /// <param name="samples">Interleaved samples, one for each channel in turn.</param>
     /// <param name="cancellationToken">Stops waiting; the samples are then dropped.</param>

@@ -108,6 +108,13 @@ public interface IPlatformWindow : IDisposable
     /// </summary>
     IObservable<DroppedFiles> Drops => ImmutableNeverSignal<DroppedFiles>.Instance;
 
+    /// <summary>
+    /// Gets each move the person makes to another place in the app through the system: a page's Back and Forward, an address they
+    /// type, and a link they open. The value is the place, as the app named it to <see cref="SetPlace"/>, or empty for the app's
+    /// start. Published on the thread that calls <see cref="PumpEvents"/>. A desktop window publishes none.
+    /// </summary>
+    IObservable<string> PlaceChanged => ImmutableNeverSignal<string>.Instance;
+
     /// <summary>Gets the text an input method is building, for text input in languages that need a composition step. A window whose system has no input method publishes none.</summary>
     /// <remarks>
     /// Planned sources: Wayland <c>zwp_text_input_v3</c> (preedit_string, commit_string and done events), X11 XIM and XIC with <c>XFilterEvent</c>,
@@ -121,6 +128,12 @@ public interface IPlatformWindow : IDisposable
     /// <c>PumpEvents(0)</c>. It is <see langword="null"/> for a window a loop pumps, which is every desktop window.
     /// </summary>
     IObservable<RxVoid>? Turns => null;
+
+    /// <summary>
+    /// Gets the place in the app the system says the window shows: the part of a page's address after its <c>#</c>, which is how a
+    /// link opens the app at a place. Empty at the app's start, and for every desktop window.
+    /// </summary>
+    string Place => string.Empty;
 
     /// <summary>Gets a value indicating whether the window is maximised: made as big as the screen allows while keeping its frame.</summary>
     bool IsMaximized => false;
@@ -221,6 +234,25 @@ public interface IPlatformWindow : IDisposable
     void AskToClose()
     {
         // A window with a system frame is closed by its title bar.
+    }
+
+    /// <summary>
+    /// Tells the system that the close it just asked for through <see cref="CloseRequested"/> was refused, such as for unsaved work.
+    /// A page's browser then asks the person whether to leave, in its own words. A desktop window simply stays open.
+    /// </summary>
+    void CloseRefused()
+    {
+        // A desktop window stays open unless it is closed.
+    }
+
+    /// <summary>
+    /// Tells the system the app moved to a place, so the system's own Back returns to the place before. The same place again adds
+    /// nothing. It does nothing for a window whose system keeps no place, which is every desktop window.
+    /// </summary>
+    /// <param name="place">The place, as the app names it, or empty for the app's start.</param>
+    void SetPlace(string place)
+    {
+        // A desktop window has no address and no Back of its system's.
     }
 
     /// <summary>Sets the pointer shape over the canvas.</summary>

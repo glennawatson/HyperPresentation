@@ -67,7 +67,7 @@ public sealed class BrowserPageValuesTests
     [Test]
     [Arguments(0D)]
     [Arguments(-1D)]
-    [Arguments(19D)]
+    [Arguments(22D)]
     [Arguments(double.NaN)]
     [Arguments(double.PositiveInfinity)]
     [Arguments(double.MinValue)]

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFrameworks>$(BrowserLibraryTargetFrameworks)</TargetFrameworks>
     <Description>Toolkit-free controls for HyperPresentation in the KDE Breeze style: colour schemes read from KDE, anti-aliased shapes cached per render backend, control painters, built-in themes (light, dark, high contrast and the desktop's own), an element tree with observable bindings, and a source generator that turns JSON layouts into C#, taking every element's properties, signals and children from the control types.</Description>
     <RootNamespace>HyperPresentation.Controls</RootNamespace>
   </PropertyGroup>
@@ -23,6 +24,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="HyperPresentation.Controls.Tests" />
     <InternalsVisibleTo Include="HyperPresentation.Benchmarks" />
+    <InternalsVisibleTo Include="HyperPresentation.Browser.Benchmarks" />
     <InternalsVisibleTo Include="HyperPresentation.Linux.Benchmarks" />
     <InternalsVisibleTo Include="HyperPresentation.Windows.Benchmarks" />
   </ItemGroup>

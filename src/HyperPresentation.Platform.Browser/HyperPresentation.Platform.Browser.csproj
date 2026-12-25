@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFrameworks>$(BrowserLibraryTargetFrameworks)</TargetFrameworks>
     <Description>HyperPresentation platform layer for the browser: a WebAssembly page's canvas as the window, drawn through the WebGL 2 or CPU render backend, with the page's keyboard, pointer and clipboard and no JavaScript framework.</Description>
     <RootNamespace>HyperPresentation.Platform.Browser</RootNamespace>
   </PropertyGroup>
@@ -18,9 +19,23 @@
   <!-- The page's half of the window travels inside the assembly, so an app serves no file for it. -->
   <ItemGroup>
     <EmbeddedResource Include="Browser.js" LogicalName="HyperPresentation.Platform.Browser.Browser.js" />
+    <EmbeddedResource Include="BrowserStorage.js" LogicalName="HyperPresentation.Platform.Browser.BrowserStorage.js" />
+    <EmbeddedResource Include="BrowserAria.js" LogicalName="HyperPresentation.Platform.Browser.BrowserAria.js" />
+    <EmbeddedResource Include="BrowserSound.js" LogicalName="HyperPresentation.Platform.Browser.BrowserSound.js" />
+    <EmbeddedResource Include="BrowserVideo.js" LogicalName="HyperPresentation.Platform.Browser.BrowserVideo.js" />
+  </ItemGroup>
+
+  <!-- The end point's icon generator ships in this package, and the package needs the bake that feeds it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\HyperPresentation.Platform.Browser.Generator\HyperPresentation.Platform.Browser.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <!-- Only the build task's targets reach what references this project: its assembly is a build tool and must not be linked into an app. -->
+    <ProjectReference Include="..\HyperPresentation.Icons.Baking\HyperPresentation.Icons.Baking.csproj" ExcludeAssets="compile;runtime;native" PrivateAssets="contentfiles" />
+    <None Include="..\HyperPresentation.Platform.Browser.Generator\bin\$(Configuration)\netstandard2.0\HyperPresentation.Platform.Browser.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="buildTransitive\HyperPresentation.Platform.Browser.targets" Pack="true" PackagePath="build;buildTransitive" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="HyperPresentation.Platform.Browser.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Browser.Benchmarks" />
   </ItemGroup>
 </Project>

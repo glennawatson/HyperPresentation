@@ -14,12 +14,16 @@ internal static class PageBrowsers
 
     /// <summary>
     /// The preferences Firefox is given. On a machine with no GPU it refuses WebGL drawn in software unless told to allow it, which is
-    /// what a build machine has.
+    /// what a build machine has. A page's sound is let play with no person to use the page first, and at no volume, so a test run
+    /// makes no noise.
     /// </summary>
     internal const string FirefoxPreferences = """
         user_pref("webgl.force-enabled", true);
         user_pref("webgl.disabled", false);
         user_pref("gfx.webrender.software", true);
+        user_pref("media.autoplay.default", 0);
+        user_pref("media.autoplay.blocking_policy", 0);
+        user_pref("media.volume_scale", "0.0");
 
         """;
 
@@ -29,8 +33,12 @@ internal static class PageBrowsers
     /// <summary>The ending of a program's file on Windows, which is also tried.</summary>
     private const string ProgramEnding = ".exe";
 
-    /// <summary>The names Chromium and the browsers built on it are installed under.</summary>
-    private static readonly string[] ChromiumNames = ["chromium-browser", "chromium", "google-chrome", "google-chrome-stable", "chrome", "Google Chrome", "msedge"];
+    /// <summary>
+    /// The names Chromium and the browsers built on it are installed under. Google Chrome comes first: a Linux machine that stops
+    /// programs making their own user namespaces, as Ubuntu does, lets the installed Chrome do so, and a bare Chromium build
+    /// there cannot start its sandbox, which the tests never turn off.
+    /// </summary>
+    private static readonly string[] ChromiumNames = ["google-chrome", "google-chrome-stable", "chromium-browser", "chromium", "chrome", "Google Chrome", "msedge"];
 
     /// <summary>The names Firefox is installed under.</summary>
     private static readonly string[] FirefoxNames = ["firefox"];
@@ -67,7 +75,7 @@ internal static class PageBrowsers
     internal static string? Find(PageBrowser browser, string? searchPath)
     {
         var onPath = (searchPath ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
-        var installed = browser == PageBrowser.Chromium ? ChromiumInstallFolders() : [];
+        var installed = browser == PageBrowser.Firefox ? [] : ChromiumInstallFolders();
         foreach (var folder in (string[])[.. onPath, .. installed])
         {
             foreach (var name in NamesOf(browser))
@@ -88,7 +96,7 @@ internal static class PageBrowsers
         return null;
     }
 
-    /// <summary>Says how to start a browser with no window, a profile of its own and one page open.</summary>
+    /// <summary>Says how to start a browser with a profile of its own and one page open, with no window unless the browser is the one with a window.</summary>
     /// <param name="browser">The browser.</param>
     /// <param name="program">The browser's program.</param>
     /// <param name="profile">An empty folder for the browser's profile.</param>
@@ -97,10 +105,15 @@ internal static class PageBrowsers
     internal static ProcessStartInfo StartOf(PageBrowser browser, string program, string profile, string address)
     {
         // A machine with no GPU still gives WebGL 2 and WebGPU through Chromium's software renderer, which these switches allow.
+        // A window people can see takes its place from the system's own display, Wayland where there is one. The switch names no
+        // system, and Chromium passes over it where it means nothing.
+        // Another window may cover it on a desktop in use, and a covered window is otherwise given no frames to draw.
+        string[] shown = browser == PageBrowser.ChromiumWindow
+            ? ["--ozone-platform-hint=auto", "--window-size=900,700", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding"]
+            : ["--headless=new"];
         string[] chromium =
         [
-            "--headless=new",
-            "--no-sandbox",
+            .. shown,
             "--no-first-run",
             "--disable-dev-shm-usage",
             "--use-angle=swiftshader",
@@ -109,6 +122,10 @@ internal static class PageBrowsers
             "--enable-unsafe-webgpu",
             "--enable-features=Vulkan",
             "--use-webgpu-adapter=swiftshader",
+
+            // A page's sound plays with no person to use the page first, into a device that makes no noise.
+            "--autoplay-policy=no-user-gesture-required",
+            "--mute-audio",
             $"--user-data-dir={profile}",
 
             // The tests count which JavaScript the page runs through this port. The system picks a free one.

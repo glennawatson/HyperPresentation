@@ -13,6 +13,9 @@ public static class AppIconBake
     /// <summary>The folder of the files that go beside the built program.</summary>
     private const string InstallName = "install";
 
+    /// <summary>The folder of the files that go in a page's web root.</summary>
+    private const string WebName = "web";
+
     /// <summary>The name of the window icon's pixels written for Linux.</summary>
     private const string WindowIconName = "window.argb";
 
@@ -31,11 +34,19 @@ public static class AppIconBake
         var target = EndPoints.TargetOf(request.EndPoint);
         if (target == BakeTarget.None)
         {
-            throw new ArgumentException($"\"{request.EndPoint}\" is not an end point: use {EndPoints.Linux}, {EndPoints.Windows} or {EndPoints.Apple}.", nameof(request));
+            var names = $"{EndPoints.Linux}, {EndPoints.Windows}, {EndPoints.Apple} or {EndPoints.Browser}";
+            throw new ArgumentException($"\"{request.EndPoint}\" is not an end point: use {names}.", nameof(request));
+        }
+
+        var art = AppIconArt.Read(File.ReadAllBytes(request.Source), cancellationToken);
+
+        // A browser shares the format of its layout icons with Linux, but its app icon is a page's, not a desktop's.
+        if (EndPoints.IsBrowser(request.EndPoint))
+        {
+            return Browser(art, Path.Combine(request.OutputDirectory, EndPoints.Browser), cancellationToken);
         }
 
         var folder = Path.Combine(request.OutputDirectory, EndPoints.NameOf(target));
-        var art = AppIconArt.Read(File.ReadAllBytes(request.Source), cancellationToken);
         _ = Directory.CreateDirectory(folder);
         return EndPoints.NameOf(target) switch
         {
@@ -54,6 +65,24 @@ public static class AppIconBake
         {
             File.WriteAllBytes(path, bytes);
         }
+    }
+
+    /// <summary>Writes the icons a browser asks of a page, laid out as they are served from the web root.</summary>
+    /// <param name="art">The art.</param>
+    /// <param name="folder">The end point's folder.</param>
+    /// <param name="cancellationToken">Cancels the drawing.</param>
+    /// <returns>The files.</returns>
+    private static AppIconFiles Browser(AppIconArt art, string folder, CancellationToken cancellationToken)
+    {
+        var web = Path.Combine(folder, WebName);
+        foreach (var file in WebIcons.Files(art, cancellationToken))
+        {
+            var path = Path.Combine(web, file.Path);
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            WriteChanged(path, file.Bytes);
+        }
+
+        return new(string.Empty, string.Empty, string.Empty, string.Empty) { WebDirectory = web };
     }
 
     /// <summary>Writes the icon Windows takes from the executable.</summary>

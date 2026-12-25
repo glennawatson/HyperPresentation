@@ -84,3 +84,25 @@ A window also carries its icon: `_NET_WM_ICON` on X11, and `xdg_toplevel_icon_v1
 - [Desktop Entry Specification](https://specifications.freedesktop.org/desktop-entry/latest/)
 - [`_NET_WM_ICON`](https://specifications.freedesktop.org/wm/latest/ar01s05.html)
 - [`xdg-toplevel-icon-v1`](https://wayland.app/protocols/xdg-toplevel-icon-v1)
+
+## Browser
+
+For a browser head the build writes the icons a page is asked for into the web root, with the web app manifest that names two of
+them:
+
+```text
+favicon.ico
+apple-touch-icon.png
+icons/icon-192.png
+icons/icon-512.png
+icon.svg
+manifest.webmanifest
+```
+
+`favicon.ico` holds the same images as the Windows icon. The SVG is written only for an SVG source. See
+[running in a browser](browser.md#icons-and-the-web-manifest) for the links the page needs.
+
+- [Web Application Manifest](https://www.w3.org/TR/appmanifest/)
+- [`rel="icon"`](https://html.spec.whatwg.org/multipage/links.html#rel-icon)
+
+Whether a phone offers to install the page, and which of the icons it then shows, has not been run on a phone.

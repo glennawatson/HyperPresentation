@@ -9,6 +9,7 @@ using HyperPresentation.App.State;
 namespace HyperPresentation.App.Lifecycle;
 
 /// <summary>Opens the pipe between two starts of an app, and sends and reads on it.</summary>
+[System.Runtime.Versioning.UnsupportedOSPlatform("browser")] // A page has no pipes, and one tab cannot hand a launch to another.
 internal static class InstancePipes
 {
     /// <summary>Makes the pipe later launches connect to.</summary>

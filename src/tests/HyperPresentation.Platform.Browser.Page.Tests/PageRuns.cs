@@ -14,8 +14,14 @@ namespace HyperPresentation.Platform.Browser.Page.Tests;
 /// </summary>
 public sealed class PageRuns
 {
-    /// <summary>The seconds a browser is given to start, load the runtime and run every check.</summary>
-    private const int LimitSeconds = 180;
+    /// <summary>
+    /// The longest, in minutes, a browser may show no sign of life: no file asked for and no check started. A page on a busy
+    /// machine runs slowly but is never silent this long, and one that has stopped is.
+    /// </summary>
+    private const int SilenceMinutes = 3;
+
+    /// <summary>The longest, in minutes, a whole run may take, which stops a page that keeps busy and never reports.</summary>
+    private const int WholeMinutes = 20;
 
     /// <summary>The times a profile folder's delete is tried.</summary>
     private const int DeleteTries = 20;
@@ -25,6 +31,9 @@ public sealed class PageRuns
 
     /// <summary>The address of a page with nothing in it.</summary>
     private const string EmptyPage = "about:blank";
+
+    /// <summary>The folder in a browser's profile for the files the page asks to be chosen.</summary>
+    private const string ChosenFilesFolder = "hyperpresentation-chosen-files";
 
     /// <summary>The runs so far, by browser. Each is started once.</summary>
     private readonly ConcurrentDictionary<PageBrowser, Lazy<Task<PageRunResult>>> _runs = new();
@@ -65,10 +74,11 @@ public sealed class PageRuns
         }
 
         var (listener, address) = PageServer.Start();
-        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(LimitSeconds));
+        using var watch = new PageWatch(TimeSpan.FromMinutes(SilenceMinutes), TimeSpan.FromMinutes(WholeMinutes));
 
-        // Chromium starts on an empty page and is sent to the real one once it counts what the page runs.
-        var counted = browser == PageBrowser.Chromium;
+        // Chromium starts on an empty page and is sent to the real one once the test can reach it, to count what the page runs
+        // and to make a person's input for it.
+        var counted = browser != PageBrowser.Firefox;
         var page = $"{address}index.html";
         using var process = Process.Start(PageBrowsers.StartOf(browser, program, profile, counted ? EmptyPage : page))
             ?? throw new InvalidOperationException($"{program} did not start.");
@@ -80,22 +90,29 @@ public sealed class PageRuns
         {
             if (!counted)
             {
-                return new(await PageServer.ServeUntilReportedAsync(listener, served, limit.Token).ConfigureAwait(false), null);
+                return new(await PageServer.ServeUntilReportedAsync(listener, served, null, watch).ConfigureAwait(false), null);
             }
 
-            var session = await ChromiumSession.ConnectAsync(profile, limit.Token).ConfigureAwait(false);
+            if (await ConnectUnlessEndedAsync(process, profile, watch.Token).ConfigureAwait(false) is not { } session)
+            {
+                // A machine with no display gives a browser no window, which is not a fault of the page. With no window asked for,
+                // the browser ending is a failure, reported for every check.
+                var said = $"{browser} ended before the page opened: {LastLineOf(await errors.ConfigureAwait(false))}";
+                return browser == PageBrowser.ChromiumWindow ? new(null, said) : new(said, null);
+            }
+
             await using (session.ConfigureAwait(false))
             {
-                await session.CountAndOpenAsync(page, limit.Token).ConfigureAwait(false);
-                var report = await PageServer.ServeUntilReportedAsync(listener, served, limit.Token).ConfigureAwait(false);
-                await ScriptCoverageReport.SaveAsync(await session.TakeCountsAsync(limit.Token).ConfigureAwait(false), SourceRoot(), limit.Token).ConfigureAwait(false);
-                return new(report, null);
+                var files = Path.Combine(profile, ChosenFilesFolder);
+                watch.Heard("the browser's debugging port opened");
+                return new(await ServeChromiumAsync(session, new(listener, page, served, files), browser == PageBrowser.Chromium, watch).ConfigureAwait(false), null);
             }
         }
         catch (OperationCanceledException)
         {
-            // A report with no line for any check fails every check of this browser, each with this as what was reported.
-            return new($"The page in {browser} sent no report within {LimitSeconds} seconds.", null);
+            // A report with no line for any check fails every check of this browser, each with this as what was reported: why the
+            // wait ended and how far the page had come, so a run that stops says where.
+            return new(watch.WhyEnded(browser), null);
         }
         finally
         {
@@ -110,6 +127,59 @@ public sealed class PageRuns
             listener.Close();
             await DeleteProfileAsync(profile).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>Gets the last line a browser wrote that has anything on it, which is where it says why it ended.</summary>
+    /// <param name="written">What the browser wrote.</param>
+    /// <returns>The line, or a note that it wrote nothing.</returns>
+    private static string LastLineOf(string written)
+    {
+        var lines = written.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return lines.Length == 0 ? "it said nothing." : lines[^1];
+    }
+
+    /// <summary>Sends a Chromium to the page, makes the input the page asks for, and waits for its report.</summary>
+    /// <param name="session">The session with the browser.</param>
+    /// <param name="served">The page and where its files are.</param>
+    /// <param name="counts">Whether what the page ran of the JavaScript modules is written as a coverage report.</param>
+    /// <param name="watch">Is told each sign of life of the page, and ends the wait when the page is silent too long.</param>
+    /// <returns>The report.</returns>
+    private static async Task<string> ServeChromiumAsync(ChromiumSession session, ServedPage served, bool counts, PageWatch watch)
+    {
+        var cancellationToken = watch.Token;
+        var input = new ChromiumRealInput(session, served.ChosenFiles);
+        await session.CountAndOpenAsync(served.Address, cancellationToken).ConfigureAwait(false);
+        var report = await PageServer.ServeUntilReportedAsync(served.Listener, served.Root, input.DoAsync, watch).ConfigureAwait(false);
+        if (counts)
+        {
+            watch.Heard("the report arrived");
+            await ScriptCoverageReport.SaveAsync(await session.TakeCountsAsync(cancellationToken).ConfigureAwait(false), SourceRoot(), cancellationToken).ConfigureAwait(false);
+        }
+
+        return report;
+    }
+
+    /// <summary>Reaches a Chromium that is starting, unless it ends first.</summary>
+    /// <param name="process">The browser.</param>
+    /// <param name="profile">The browser's profile folder.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    /// <returns>The session, or <see langword="null"/> when the browser ended before it could be reached.</returns>
+    private static async Task<ChromiumSession?> ConnectUnlessEndedAsync(Process process, string profile, CancellationToken cancellationToken)
+    {
+        using var settled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var connecting = ChromiumSession.ConnectAsync(profile, settled.Token);
+        var ending = process.WaitForExitAsync(settled.Token);
+        var first = await Task.WhenAny(connecting, ending).ConfigureAwait(false);
+        await settled.CancelAsync().ConfigureAwait(false);
+        if (first == connecting)
+        {
+            await ending.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            return await connecting.ConfigureAwait(false);
+        }
+
+        await ((Task)connecting).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        cancellationToken.ThrowIfCancellationRequested();
+        return null;
     }
 
     /// <summary>

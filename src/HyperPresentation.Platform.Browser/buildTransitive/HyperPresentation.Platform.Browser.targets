@@ -1,0 +1,12 @@
+<Project>
+  <!--
+    A project that references this package is a browser end point: its layouts' icons are baked by the HyperPresentation.Icons.Baking
+    package this one depends on, in the packed format its WebGPU and WebGL 2 back ends read, and this package's generator registers
+    them. With an app.ui.json the build also writes the page's web app manifest and, from the app's icon, favicon.ico and the PNGs
+    the manifest names, into the web root. Other end points can be added with more HyperPresentationBakePlatform items; none can be
+    taken away.
+  -->
+  <ItemGroup>
+    <HyperPresentationBakePlatform Include="Browser" />
+  </ItemGroup>
+</Project>

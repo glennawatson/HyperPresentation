@@ -115,7 +115,7 @@ public sealed partial class RenderScheduler : IDisposable
         _liveWorkers = workers + 1;
         for (var i = 0; i < workers; i++)
         {
-            if (loops == RenderLoopKind.Turns)
+            if (!RenderLoops.RunOnThreads(loops))
             {
                 _ = RunInTurnsAsync();
                 continue;
@@ -495,6 +495,7 @@ public sealed partial class RenderScheduler : IDisposable
         IsWorkCancelled(latest) || latest.Generation != latest.Client.Generation || IsInvalidated(key, epoch);
 
     /// <summary>The render thread loop.</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("browser")]
     private void Run()
     {
         try

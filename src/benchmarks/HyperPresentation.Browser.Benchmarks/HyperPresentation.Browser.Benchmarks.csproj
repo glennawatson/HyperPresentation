@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- One published program, on the runtime BrowserRuntime.props chooses. -->
+  <PropertyGroup>
+    <IsBrowserHead>true</IsBrowserHead>
+  </PropertyGroup>
+  <Import Project="..\..\BrowserRuntime.props" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>HyperPresentation.Benchmarks</RootNamespace>
+    <Description>Runs the benchmarks of HyperPresentation inside a web page: the ones every system shares, from the same source, and the page's own calls and frames. BenchmarkDotNet cannot run in WebAssembly, so the page times them itself and reports to the tool that opened the browser.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperPresentation.Platform.Browser\HyperPresentation.Platform.Browser.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.App\HyperPresentation.App.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Web\HyperPresentation.Rendering.Web.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Icons\HyperPresentation.Icons.csproj" />
+    <!-- Referenced because the shared benchmarks name it. A page has no Vulkan driver, so those report that and are passed over. -->
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Vulkan\HyperPresentation.Rendering.Vulkan.csproj" />
+    <!-- The attributes alone: the shared benchmarks are marked with them, and the page reads the marks. -->
+    <PackageReference Include="BenchmarkDotNet.Annotations" />
+    <PackageReference Include="HyperCodecs.Managed" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <!-- Writes the list of benchmarks and the calls of each, so the page uses no reflection. -->
+    <ProjectReference Include="..\HyperPresentation.Browser.Benchmarks.Generator\HyperPresentation.Browser.Benchmarks.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\HyperPresentation.Controls.Analyzers\HyperPresentation.Controls.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!--
+    The benchmarks every system shares are the same source here, so a page is measured doing exactly what a desktop is. Their own
+    program starts BenchmarkDotNet, which this page stands in for. The window signal benchmarks start a thread, which a page has
+    none of.
+  -->
+  <ItemGroup>
+    <!-- The app lifecycle benchmarks time single instance pipes and termination signals, which a page has none of. -->
+    <!-- Icons are baked by the build, never in a page, and one bake takes many minutes in a browser's interpreter, so the page does not time it. -->
+    <Compile Include="..\HyperPresentation.Benchmarks\*.cs" Exclude="..\HyperPresentation.Benchmarks\Program.cs;..\HyperPresentation.Benchmarks\WindowSignalBenchmarks.cs;..\HyperPresentation.Benchmarks\AppIconBakeBenchmarks.cs;..\HyperPresentation.Benchmarks\IconBakeFormatBenchmarks.cs;..\HyperPresentation.Benchmarks\IconBakeSizeBenchmarks.cs;..\HyperPresentation.Benchmarks\AppLifecycleBenchmarks.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\..\tests\Shared\BakedIconSources.cs" Link="Icons\BakedIconSources.cs" />
+    <Compile Include="..\..\tests\Shared\FakeWindow.cs" Link="Shared\FakeWindow.cs" />
+    <Compile Include="..\..\tests\HyperPresentation.Controls.Tests\BlockTextPainter.cs" Link="Controls\BlockTextPainter.cs" />
+    <EmbeddedResource Include="..\HyperPresentation.Benchmarks\Resources\0123456789abcdef.hpic" LogicalName="HyperPresentation.Icons.0123456789abcdef.hpic" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+      <_Parameter1>browser</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

@@ -21,6 +21,12 @@ public static class RenderLoops
     /// <returns>Threads where there are some, and otherwise turns.</returns>
     public static RenderLoopKind For(bool hasThreads) => hasThreads ? RenderLoopKind.Threads : RenderLoopKind.Turns;
 
+    /// <summary>Finds whether loops of a kind run on threads of their own, which a browser has none of.</summary>
+    /// <param name="loops">How the loops run.</param>
+    /// <returns><see langword="true"/> when each loop is given a thread.</returns>
+    [System.Runtime.Versioning.UnsupportedOSPlatformGuard("browser")]
+    internal static bool RunOnThreads(RenderLoopKind loops) => loops == RenderLoopKind.Threads;
+
 #if NET11_0_OR_GREATER
     /// <summary>Asks the runtime whether it can start threads.</summary>
     /// <returns><see langword="true"/> when it can.</returns>

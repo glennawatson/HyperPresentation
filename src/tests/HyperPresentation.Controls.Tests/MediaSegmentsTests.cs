@@ -66,6 +66,21 @@ public sealed class MediaSegmentsTests
         await Assert.That(rig.Streams.Info.HasSound).IsTrue();
     }
 
+    /// <summary>Verifies that the player asks the output for room before every write, which is what holds it back on a host where a write may not wait.</summary>
+    /// <param name="cancellationToken">Stops the playback.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RunAsync_VideoWithSound_WaitsForRoomBeforeEachWrite(CancellationToken cancellationToken)
+    {
+        var audio = new FakeAudioOutput();
+        using var rig = Rig(Frames, FrameSeconds, true, audio, Acceleration.Auto, cancellationToken);
+
+        _ = await rig.RunAsync(new(0, true, false), cancellationToken);
+
+        await Assert.That(audio.Writes).IsGreaterThan(0);
+        await Assert.That(audio.RoomWaits).IsEqualTo(audio.Writes);
+    }
+
     /// <summary>Verifies that a sound output that is not available, or does not start, leaves the video silent.</summary>
     /// <param name="available">Whether the output says it is available.</param>
     /// <param name="starts">Whether the output starts.</param>
@@ -356,6 +371,61 @@ public sealed class MediaSegmentsTests
 
         await Assert.That(ended).IsTrue();
         await Assert.That(audio.Samples).IsEqualTo(bytes.Length / sizeof(short));
+    }
+
+    /// <summary>
+    /// Verifies a decoder whose pictures arrive later is waited on before each packet and once at the end, and is asked for each
+    /// picture as ready pixels, which the player converts itself when the decoder has none.
+    /// </summary>
+    /// <param name="givesPixels">Whether the decoder hands its pictures over as ready pixels.</param>
+    /// <param name="cancellationToken">Cancels the test.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task RunAsync_WaitsOnADecoderWhosePicturesArriveLater(bool givesPixels, CancellationToken cancellationToken)
+    {
+        var container = FakeMediaContainer.Build(Frames, FrameSeconds, false, cancellationToken);
+        var platform = new FakeMediaPlatform(false, null) { Defers = true, GivesPixels = givesPixels };
+        using var rig = new MediaRig(container, platform, Acceleration.Auto, false, TimeProvider.System);
+
+        var ended = await rig.RunAsync(new(0, true, false), cancellationToken);
+        var decoder = platform.Deferred!;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(ended).IsTrue();
+            await Assert.That(decoder.ReadyWaits).IsEqualTo(Frames);
+            await Assert.That(decoder.FinishedWaits).IsEqualTo(1);
+            await Assert.That(decoder.Asked).IsEqualTo(Frames);
+        }
+    }
+
+    /// <summary>Verifies a slot takes a picture as the pixels its decoder holds, and converts the picture when the decoder holds none.</summary>
+    /// <param name="givesPixels">Whether the decoder hands its pictures over as ready pixels.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Slot_TakesReadyPixelsFromADecoderThatHoldsThem(bool givesPixels)
+    {
+        const int side = 2;
+        using var inner = VideoDecoders.Create(new(0, MediaTrackKind.Video, MediaCodec.MotionJpeg, 0, 0, 0, side, side, default))!;
+        using var decoder = new FakeDeferredVideoDecoder(inner, givesPixels);
+        using var presentation = new VideoPresentation(static () => { });
+        var slot = new MediaPictureSlot();
+
+        slot.Fill(new(side, side, 0), MediaCodec.MotionJpeg, decoder, 0, CancellationToken.None);
+        slot.Show(presentation);
+        var shown = presentation.Exchange(new byte[side * side * sizeof(uint)], side, side)!;
+        slot.Release();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(decoder.Asked).IsEqualTo(1);
+            await Assert.That(shown[0] == FakeDeferredVideoDecoder.PixelValue).IsEqualTo(givesPixels);
+            await Assert.That(() => slot.Fill(null!, MediaCodec.MotionJpeg, decoder, 0, CancellationToken.None)).Throws<ArgumentNullException>();
+        }
     }
 
     /// <summary>Opens a rig on a generated file.</summary>

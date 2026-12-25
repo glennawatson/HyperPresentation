@@ -50,11 +50,23 @@ internal sealed class FakeCanvas : IBrowserCanvas
     /// <summary>Gets the files the person picks in the chooser.</summary>
     public List<BrowserFile> Picked { get; } = [];
 
+    /// <summary>Gets the files handed to the person as downloads.</summary>
+    public List<BrowserFile> Downloads { get; } = [];
+
+    /// <summary>Gets what completes when the first file is handed to the person.</summary>
+    public TaskCompletionSource Downloaded { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     /// <summary>Gets the ARIA mirror the canvas gives.</summary>
     public FakeAriaPage Aria { get; } = new();
 
     /// <summary>Gets the calls the window made on the page, each as its name and arguments.</summary>
     public List<string> Calls { get; } = [];
+
+    /// <inheritdoc/>
+    public string Place { get; set; } = string.Empty;
+
+    /// <summary>Gets the files of each drop that waits, the first dropped first.</summary>
+    public Queue<BrowserFile[]> Dropped { get; } = [];
 
     /// <summary>Gets the frames the CPU showed, each as its size.</summary>
     public List<SurfaceSize> Presented { get; } = [];
@@ -134,6 +146,26 @@ internal sealed class FakeCanvas : IBrowserCanvas
 
     /// <inheritdoc/>
     public void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride) => Presented.Add(size);
+
+    /// <inheritdoc/>
+    public void SetPlace(string place)
+    {
+        Place = place;
+        Calls.Add($"place {place}");
+    }
+
+    /// <inheritdoc/>
+    public void KeepOpen() => Calls.Add("keep open");
+
+    /// <inheritdoc/>
+    public BrowserFile[] TakeDroppedFiles() => Dropped.TryDequeue(out var files) ? files : [];
+
+    /// <inheritdoc/>
+    public void Download(string name, ReadOnlySpan<byte> bytes)
+    {
+        Downloads.Add(new(name, bytes.ToArray()));
+        _ = Downloaded.TrySetResult();
+    }
 
     /// <inheritdoc/>
     public Task<BrowserFile[]> PickFilesAsync(bool multiple, string accept, CancellationToken cancellationToken)

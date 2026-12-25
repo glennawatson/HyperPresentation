@@ -1,12 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
   <Import Project="..\HyperPresentation.Example\Example.props" />
 
-  <!-- A browser head is one published program, so it targets .NET 11 alone, on the CoreCLR runtime for WebAssembly, not Mono. -->
+  <!-- A browser head is one published program, on the runtime BrowserRuntime.props chooses. -->
   <PropertyGroup>
-    <TargetFrameworks></TargetFrameworks>
-    <TargetFramework>net11.0</TargetFramework>
-    <UseMonoRuntime>false</UseMonoRuntime>
+    <IsBrowserHead>true</IsBrowserHead>
   </PropertyGroup>
+  <Import Project="..\..\BrowserRuntime.props" />
 
   <ItemGroup>
     <ProjectReference Include="..\..\HyperPresentation.Platform.Browser\HyperPresentation.Platform.Browser.csproj" />
