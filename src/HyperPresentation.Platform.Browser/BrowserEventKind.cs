@@ -63,4 +63,13 @@ public enum BrowserEventKind
 
     /// <summary>Text arrived whole, from an input method, an on-screen keyboard or dictation: the text's number.</summary>
     TextCommitted = 18,
+
+    /// <summary>The person is leaving the page, and the program is asked whether its window may close.</summary>
+    CloseAsked = 19,
+
+    /// <summary>Files were dropped on the canvas: first and second are where, in device pixels.</summary>
+    Drop = 20,
+
+    /// <summary>The page's address moved to another place in the app.</summary>
+    Place = 21,
 }

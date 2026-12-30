@@ -24,6 +24,12 @@ internal sealed class BrowserRunReport
     /// <summary>The lines so far.</summary>
     private readonly StringBuilder _lines = new();
 
+    /// <summary>
+    /// Gets what is told the name of each check as it starts, or <see langword="null"/> to tell nobody. The page tells the test
+    /// that opened it, so a run that stops says which check it stopped in.
+    /// </summary>
+    internal Action<string>? Starting { get; init; }
+
     /// <inheritdoc/>
     public override string ToString() => _lines.ToString();
 
@@ -72,7 +78,11 @@ internal sealed class BrowserRunReport
     /// <summary>Writes the line of a check the browser has not got what it takes to run.</summary>
     /// <param name="name">The check's name.</param>
     /// <param name="reason">What the browser lacks.</param>
-    internal void Missing(string name, string reason) => _ = _lines.Append(None).Append(name).Append(": ").Append(reason).Append('\n');
+    internal void Missing(string name, string reason)
+    {
+        Starting?.Invoke(name);
+        _ = _lines.Append(None).Append(name).Append(": ").Append(reason).Append('\n');
+    }
 
     /// <summary>Runs one check and writes its line.</summary>
     /// <param name="name">The check's name.</param>
@@ -80,6 +90,7 @@ internal sealed class BrowserRunReport
     /// <returns>A task that completes when the check has run.</returns>
     internal async Task RunAsync(string name, Func<Task> check)
     {
+        Starting?.Invoke(name);
         try
         {
             await check();

@@ -14,6 +14,7 @@ namespace HyperPresentation.App.Lifecycle;
 /// does not read.
 /// </summary>
 [DebuggerDisplay("Termination")]
+[System.Runtime.Versioning.UnsupportedOSPlatform("browser")] // A page is sent no signals; the window says when its tab is being left.
 public sealed partial class Termination : IDisposable
 {
     /// <summary>The registrations.</summary>

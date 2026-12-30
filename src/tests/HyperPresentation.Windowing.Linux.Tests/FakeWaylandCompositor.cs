@@ -395,7 +395,16 @@ internal sealed class FakeWaylandCompositor : IDisposable
     /// <param name="serial">The number of commits the compositor has seen.</param>
     internal void SendTextInputDone(uint serial) => SendToTextInput(TextInputDone, writer => writer.WriteUInt(serial));
 
-    /// <summary>Closes the connection, as a compositor that quits does.</summary>
+    /// <summary>Signals an orderly end even if the compositor is still reading the window's opening requests.</summary>
+    internal void EndEvents()
+    {
+        lock (_gate)
+        {
+            _client!.EndEvents();
+        }
+    }
+
+    /// <summary>Closes both sides of the connection, including any unread requests.</summary>
     internal void Disconnect() => _client?.Dispose();
 
     /// <summary>Sends bytes as they are, such as an event cut short.</summary>

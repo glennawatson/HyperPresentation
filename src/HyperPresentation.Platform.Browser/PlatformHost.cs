@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging;
 namespace HyperPresentation.Platform;
 
 /// <summary>
-/// What a browser gives an app: a canvas of the page as its window, the managed media decoders, and folders in the page's own file
+/// What a browser gives an app: a canvas of the page as its window, the managed media decoders with the page's sound, and folders in the page's own file
 /// system. Each platform project declares this class with the same members, so an app head calls the one of the project it references.
 /// </summary>
 public static class PlatformHost
@@ -49,8 +49,8 @@ public static class PlatformHost
     public static AccessibleWindow OpenWindow(string applicationId, RenderBackendPreference preference, ILogger logger) =>
         BrowserPlatform.Open(applicationId, preference, logger);
 
-    /// <summary>Makes the media decoders, which in a browser are the managed ones.</summary>
+    /// <summary>Makes the media decoders, which in a browser are the managed ones, and the page's sound.</summary>
     /// <returns>The media platform.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IMediaPlatform CreateMedia() => new ManagedMediaPlatform();
+    public static IMediaPlatform CreateMedia() => new BrowserMediaPlatform(PageSound.Open, PageVideo.Open, TimeProvider.System);
 }

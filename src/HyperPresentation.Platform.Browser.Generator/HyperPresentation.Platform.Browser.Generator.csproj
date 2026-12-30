@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\HyperPresentation.Icons.Shared\EndPointGenerator.props" />
+
+  <PropertyGroup>
+    <RootNamespace>HyperPresentation.Platform.Browser.Generator</RootNamespace>
+    <Description>Registers each screen's baked icons with a browser end point. A browser's WebGPU and WebGL 2 back ends read the packed format, which is the one baked for Vulkan.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Platform.Browser.Generator.Tests" />
+  </ItemGroup>
+</Project>

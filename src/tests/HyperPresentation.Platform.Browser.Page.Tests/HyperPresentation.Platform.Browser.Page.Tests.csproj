@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- Says which target framework the page's program builds for, which depends on the runtime it runs on. -->
+  <Import Project="..\..\BrowserRuntime.props" />
+
   <PropertyGroup>
     <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
     <BrowserRunProject>..\HyperPresentation.BrowserRun\HyperPresentation.BrowserRun.csproj</BrowserRunProject>
-    <BrowserRunRoot>$(MSBuildThisFileDirectory)..\HyperPresentation.BrowserRun\bin\$(Configuration)\net11.0\publish\wwwroot</BrowserRunRoot>
+    <BrowserRunRoot>$(MSBuildThisFileDirectory)..\HyperPresentation.BrowserRun\bin\$(Configuration)\$(BrowserHeadTargetFramework)\publish\wwwroot</BrowserRunRoot>
   </PropertyGroup>
 
   <ItemGroup>

@@ -172,6 +172,18 @@ public sealed partial class BrowserWindow : IPlatformWindow
     public IObservable<SurroundingSelection> SurroundingSelected => ImmutableNeverSignal<SurroundingSelection>.Instance;
 
     /// <inheritdoc/>
+    public partial IObservable<string[]> FileDrops { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<DroppedFiles> Drops { get; }
+
+    /// <inheritdoc/>
+    public partial IObservable<string> PlaceChanged { get; }
+
+    /// <inheritdoc/>
+    public string Place => _canvas.Place;
+
+    /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetTitle(string title) => _canvas.SetTitle(title);
 
@@ -182,6 +194,17 @@ public sealed partial class BrowserWindow : IPlatformWindow
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Raise() => _canvas.Focus();
+
+    /// <inheritdoc/>
+    public void SetPlace(string place)
+    {
+        ArgumentNullException.ThrowIfNull(place);
+        _canvas.SetPlace(place);
+    }
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void CloseRefused() => _canvas.KeepOpen();
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -467,6 +490,32 @@ public sealed partial class BrowserWindow : IPlatformWindow
                     _textInput.OnNext(new(character, KeyModifiers.None));
                 }
 
+                break;
+            }
+
+            case BrowserEventKind.CloseAsked:
+            {
+                // Whoever runs the window answers before this returns: it closes, or it calls CloseRefused.
+                _closeRequested.OnNext(default);
+                break;
+            }
+
+            case BrowserEventKind.Drop:
+            {
+                // A page is never told where a dropped file is, so each is copied where the app can open it.
+                var paths = BrowserFilePicker.Keep(_canvas.TakeDroppedFiles(), Path.Combine(Path.GetTempPath(), "hyperpresentation-dropped"));
+                if (paths.Length > 0)
+                {
+                    _fileDrops.OnNext(paths);
+                    _drops.OnNext(new(paths, new((int)happened.First, (int)happened.Second)));
+                }
+
+                break;
+            }
+
+            case BrowserEventKind.Place:
+            {
+                _placeChanged.OnNext(_canvas.Place);
                 break;
             }
 

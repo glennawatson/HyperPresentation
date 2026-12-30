@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFrameworks>$(BrowserLibraryTargetFrameworks)</TargetFrameworks>
     <Description>Loads the pictures a HyperPresentation layout names when the app asks, for a project that opts out of baking its icons at build time. A project that bakes needs none of it.</Description>
     <RootNamespace>HyperPresentation.Icons</RootNamespace>
   </PropertyGroup>
@@ -17,6 +18,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="HyperPresentation.Icons.Tests" />
     <InternalsVisibleTo Include="HyperPresentation.Benchmarks" />
+    <InternalsVisibleTo Include="HyperPresentation.Browser.Benchmarks" />
     <InternalsVisibleTo Include="HyperPresentation.Linux.Benchmarks" />
     <InternalsVisibleTo Include="HyperPresentation.Windows.Benchmarks" />
   </ItemGroup>

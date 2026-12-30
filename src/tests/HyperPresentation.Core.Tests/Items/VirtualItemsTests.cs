@@ -113,7 +113,12 @@ public sealed class VirtualItemsTests
     {
         var arriving = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var context = new QueuedContext();
-        var items = new VirtualItems<string>(Page, (_, _, _) => new(arriving.Task));
+
+        // Only the first read gives the page on its way. A later read never ends, so a page seen at the end can only be the one
+        // that should have been dropped, and not a new read that a pool thread finished first.
+        var never = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reads = 0;
+        var items = new VirtualItems<string>(Page, (_, _, _) => new(Interlocked.Increment(ref reads) == 1 ? arriving.Task : never.Task));
         var replaced = 0;
         items.CollectionChanged += (_, change) => replaced += change.Action == NotifyCollectionChangedAction.Replace ? 1 : 0;
 

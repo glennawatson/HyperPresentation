@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>HyperPresentation browser benchmarks</title>
+    <style>html, body { margin: 0; }</style>
+</head>
+<body>
+    <script type="module">
+        performance.mark('script');
+        import { dotnet } from './_framework/dotnet.js';
+
+        // A program that cannot start still reports, so the tool that opened the browser stops with the reason and not a timeout.
+        const fail = reason => fetch('/failed', { method: 'POST', body: String(reason && reason.stack ? reason.stack : reason) });
+        try {
+            const runtime = await dotnet.create();
+            performance.mark('runtime');
+            globalThis.hyperPresentationRuntime = runtime;
+            await runtime.runMain();
+        } catch (reason) {
+            await fail(reason);
+        }
+    </script>
+</body>
+</html>

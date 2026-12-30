@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFrameworks>$(BrowserLibraryTargetFrameworks)</TargetFrameworks>
     <Description>Managed CPU render backend for the HyperPresentation platform layers: BGRA tile surfaces and a software frame buffer with no native graphics library.</Description>
     <RootNamespace>HyperPresentation.Rendering.Cpu</RootNamespace>
   </PropertyGroup>
@@ -16,6 +17,7 @@
     <InternalsVisibleTo Include="HyperPresentation.Windowing.Vulkan.Tests" />
     <InternalsVisibleTo Include="HyperPresentation.Windowing.Vulkan.Linux.Tests" />
     <InternalsVisibleTo Include="HyperPresentation.Benchmarks" />
+    <InternalsVisibleTo Include="HyperPresentation.Browser.Benchmarks" />
     <InternalsVisibleTo Include="HyperPresentation.Linux.Benchmarks" />
     <InternalsVisibleTo Include="HyperPresentation.Windows.Benchmarks" />
   </ItemGroup>

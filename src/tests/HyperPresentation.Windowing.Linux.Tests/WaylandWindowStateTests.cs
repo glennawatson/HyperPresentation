@@ -280,14 +280,14 @@ public sealed class WaylandWindowStateTests
 
         if (compositorGoes)
         {
-            compositor.Disconnect();
+            compositor.EndEvents();
         }
         else
         {
             window.AskToClose();
         }
 
-        // A pump while nothing follows must not use the close up. It waits only when there is a hang-up to read.
+        // A pump while nothing follows must not use the close up. It waits only when there is an end of stream to read.
         window.PumpEvents(compositorGoes ? LongWaitMilliseconds : 0);
         using var following = window.CloseRequested.SubscribeSafe(_ => closes++, static error => throw new InvalidOperationException("A window signal failed.", error));
         window.PumpEvents(0);

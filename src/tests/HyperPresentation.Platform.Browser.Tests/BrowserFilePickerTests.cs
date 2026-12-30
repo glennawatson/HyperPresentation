@@ -16,6 +16,18 @@ public sealed class BrowserFilePickerTests
     /// <summary>The name two of the picked files share.</summary>
     private const string Twice = "a.txt";
 
+    /// <summary>What the name of each test's own folder starts with.</summary>
+    private const string FolderStart = "hyperpresentation-picker-tests-";
+
+    /// <summary>The most looks a save that is expected to finish is given.</summary>
+    private const int MostLooks = 2000;
+
+    /// <summary>What the app writes into a file it saves.</summary>
+    private static readonly byte[] Written = [1, 2, 3, 4, 5];
+
+    /// <summary>The time between looks at a file being saved, short so the tests are quick.</summary>
+    private static readonly TimeSpan Look = TimeSpan.FromMilliseconds(5);
+
     /// <summary>The longest a pick is given to finish.</summary>
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(20);
 
@@ -32,6 +44,10 @@ public sealed class BrowserFilePickerTests
         await Assert.That(BrowserFilePicker.AcceptOf([.. TextKinds, new("All", ["*"])])).IsEqualTo(string.Empty);
         await Assert.That(BrowserFilePicker.AcceptOf([new("All", ["*.*"])])).IsEqualTo(string.Empty);
         await Assert.That(BrowserFilePicker.AcceptOf([new("Named", ["readme"])])).IsEqualTo(string.Empty);
+        await Assert.That(BrowserFilePicker.AcceptOf([new("Archives", ["*.tar.gz", "*.c++"])])).IsEqualTo(".tar.gz,.c++");
+
+        // A comma would split one ending into two in the browser's list, so such a kind takes any file.
+        await Assert.That(BrowserFilePicker.AcceptOf([new("Odd", ["*.a,b"])])).IsEqualTo(string.Empty);
         await Assert.That(static () => BrowserFilePicker.AcceptOf(null!)).Throws<ArgumentNullException>();
     }
 
@@ -39,7 +55,7 @@ public sealed class BrowserFilePickerTests
     [Test]
     [Category("Fuzz")]
     public void AcceptOf_AnyPatterns_GivesEndingsOrNothing() =>
-        Gen.String.Array[0, TextKinds.Length + 1].Sample(
+        Gen.OneOf(Gen.String, Gen.String.Select(static text => $"*.{text}")).Array[0, TextKinds.Length + 1].Sample(
             static patterns =>
             {
                 var accept = BrowserFilePicker.AcceptOf([new("Any", patterns)]);
@@ -52,7 +68,7 @@ public sealed class BrowserFilePickerTests
     [Test]
     public async Task Pick_CopiesTheFilesWhereTheAppCanOpenThem()
     {
-        var folder = Directory.CreateTempSubdirectory("hyperpresentation-picker-tests-").FullName;
+        var folder = Directory.CreateTempSubdirectory(FolderStart).FullName;
         try
         {
             var canvas = new FakeCanvas();
@@ -73,10 +89,89 @@ public sealed class BrowserFilePickerTests
         }
     }
 
-    /// <summary>Verifies that a browser window opens files through the chooser, gives nothing when the person cancels, and leaves saving and folders to the app.</summary>
+    /// <summary>Verifies that a save gives the app one file to write, named as asked with any folder stripped, and hands what the app wrote to the person.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Window_PicksFilesToOpenOnly()
+    public async Task Pick_ToSave_HandsWhatTheAppWroteToThePerson()
+    {
+        var folder = Directory.CreateTempSubdirectory(FolderStart).FullName;
+        try
+        {
+            var canvas = new FakeCanvas();
+            var paths = await FirstAsync(BrowserFilePicker.Pick(canvas, new(string.Empty, "../up/notes.txt", false, false, "Save"), folder)!);
+            var unnamed = await FirstAsync(BrowserFilePicker.Pick(new FakeCanvas(), new(string.Empty, string.Empty, false, false, "Save"), folder)!);
+            await File.WriteAllBytesAsync(paths[0], Written);
+            await canvas.Downloaded.Task.WaitAsync(Limit);
+
+            using (Assert.Multiple())
+            {
+                await Assert.That(paths).Count().IsEqualTo(1);
+                await Assert.That(paths[0]).StartsWith(folder);
+                await Assert.That(Path.GetFileName(paths[0])).IsEqualTo("notes.txt");
+                await Assert.That(Path.GetFileName(unnamed[0])).IsEqualTo("file");
+                await Assert.That(canvas.Downloads).Count().IsEqualTo(1);
+                await Assert.That(canvas.Downloads[0].Name).IsEqualTo("notes.txt");
+                await Assert.That(canvas.Downloads[0].Bytes).IsEquivalentTo(Written);
+                await Assert.That(canvas.Calls).DoesNotContain("pick False []");
+            }
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>Verifies that a file being saved is handed over once written and then removed, and that a file never written, or taken away, is given up.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SendWhenWritten_WaitsForTheFileAndGivesUpWithoutOne()
+    {
+        const int FewLooks = 3;
+        var folder = Directory.CreateTempSubdirectory(FolderStart).FullName;
+        try
+        {
+            var canvas = new FakeCanvas();
+            var written = Path.Combine(folder, "written.bin");
+            var never = Path.Combine(folder, "never.bin");
+            await File.WriteAllBytesAsync(written, Written);
+
+            var sent = await BrowserFilePicker.SendWhenWrittenAsync(canvas, written, Look, MostLooks, TimeProvider.System, CancellationToken.None);
+            var gaveUp = await BrowserFilePicker.SendWhenWrittenAsync(canvas, never, Look, FewLooks, TimeProvider.System, CancellationToken.None);
+
+            // A file the app still holds for itself alone can be seen but not read, as one taken away after the look cannot.
+            var held = Path.Combine(folder, "held.bin");
+            await File.WriteAllBytesAsync(held, Written);
+            bool unreadable;
+            await using (new FileStream(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                unreadable = await BrowserFilePicker.SendWhenWrittenAsync(canvas, held, Look, MostLooks, TimeProvider.System, CancellationToken.None);
+            }
+
+            using (Assert.Multiple())
+            {
+                await Assert.That(sent).IsTrue();
+                await Assert.That(gaveUp).IsFalse();
+                await Assert.That(unreadable).IsFalse();
+                await Assert.That(File.Exists(written)).IsFalse();
+                await Assert.That(canvas.Downloads).Count().IsEqualTo(1);
+                await Assert.That(static async () => await BrowserFilePicker.SendWhenWrittenAsync(null!, string.Empty, Look, 1, TimeProvider.System, CancellationToken.None))
+                    .Throws<ArgumentNullException>();
+                await Assert.That(async () => await BrowserFilePicker.SendWhenWrittenAsync(canvas, null!, Look, 1, TimeProvider.System, CancellationToken.None))
+                    .Throws<ArgumentNullException>();
+                await Assert.That(async () => await BrowserFilePicker.SendWhenWrittenAsync(canvas, written, Look, 1, null!, CancellationToken.None))
+                    .Throws<ArgumentNullException>();
+            }
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>Verifies that a browser window opens files through the chooser, gives nothing when the person cancels, saves by handing a file over, and leaves folders to the app.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Window_PicksFilesToOpenAndToSave()
     {
         var canvas = new FakeCanvas();
         using var bridge = new BrowserAccessibilityBridge(new FakeAriaPage());
@@ -85,7 +180,10 @@ public sealed class BrowserFilePickerTests
 
         await Assert.That(cancelled).IsEmpty();
         await Assert.That(canvas.Calls).Contains("pick False []");
-        await Assert.That(window.PickPaths(new(string.Empty, "new.txt", false, false, "Save"))).IsNull();
+        var saved = await FirstAsync(window.PickPaths(new(string.Empty, "new.txt", false, false, "Save"))!);
+        Directory.Delete(Path.GetDirectoryName(saved[0])!, recursive: true);
+
+        await Assert.That(Path.GetFileName(saved[0])).IsEqualTo("new.txt");
         await Assert.That(window.PickPaths(new(string.Empty, null, false, true, "Folder"))).IsNull();
         await Assert.That(static () => BrowserFilePicker.Pick(null!, new(string.Empty, null, false, false, "Open"), string.Empty)).Throws<ArgumentNullException>();
         await Assert.That(() => BrowserFilePicker.Pick(canvas, null!, string.Empty)).Throws<ArgumentNullException>();

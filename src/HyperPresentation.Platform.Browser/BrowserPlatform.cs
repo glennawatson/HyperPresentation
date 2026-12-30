@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
+using HyperPresentation.Rendering.Web;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using Microsoft.Extensions.Logging;
@@ -18,8 +18,17 @@ public static partial class BrowserPlatform
     /// <returns>A task that completes when windows can be opened.</returns>
     /// <remarks>Excluded from coverage: it needs a browser page.</remarks>
     [ExcludeFromCodeCoverage]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Task LoadAsync(CancellationToken cancellationToken) => PageCanvas.LoadAsync(cancellationToken);
+    public static async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        // The GPU device and the kept files are both waits on the browser, so they run together.
+        var device = PageQuadDevice.LoadAsync(cancellationToken);
+        await PageCanvas.ImportAsync(cancellationToken).ConfigureAwait(false);
+        var kept = PageStorage.OpenAsync(cancellationToken);
+        await device.ConfigureAwait(false);
+
+        // The app's saved files are back in memory before it reads one. The page keeps the storage alive through what it calls.
+        _ = BrowserStorage.Start(await kept.ConfigureAwait(false), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+    }
 
     /// <summary>Opens a window on the canvas element whose id is the app's id, or on a canvas made to fill the page when there is none.</summary>
     /// <param name="applicationId">The app's id, which is also the id of its canvas element.</param>

@@ -48,4 +48,31 @@ public enum BidiClass
 
     /// <summary>Other neutral.</summary>
     ON = 13,
+
+    /// <summary>Left-to-right embedding: the text up to the next <see cref="PDF"/> is set one level deeper, reading left to right.</summary>
+    LRE = 14,
+
+    /// <summary>Right-to-left embedding.</summary>
+    RLE = 15,
+
+    /// <summary>Left-to-right override: the text up to the next <see cref="PDF"/> all reads left to right, whatever its letters.</summary>
+    LRO = 16,
+
+    /// <summary>Right-to-left override.</summary>
+    RLO = 17,
+
+    /// <summary>Pop directional format: ends the last embedding or override.</summary>
+    PDF = 18,
+
+    /// <summary>Left-to-right isolate: the text up to the matching <see cref="PDI"/> is set apart from the text around it.</summary>
+    LRI = 19,
+
+    /// <summary>Right-to-left isolate.</summary>
+    RLI = 20,
+
+    /// <summary>First strong isolate: an isolate that reads the way its own first letter does.</summary>
+    FSI = 21,
+
+    /// <summary>Pop directional isolate: ends the last isolate.</summary>
+    PDI = 22,
 }

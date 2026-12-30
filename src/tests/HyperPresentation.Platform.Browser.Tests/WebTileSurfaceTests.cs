@@ -132,6 +132,10 @@ public sealed class WebTileSurfaceTests
 
         await Assert.That(device).Contains("export function draw(");
         await Assert.That(page).Contains("export function listen(");
+        await Assert.That(Module("BrowserStorage.js")).Contains("export async function storageOpen(");
+        await Assert.That(Module("BrowserAria.js")).Contains("export function ariaAttach(");
+        await Assert.That(Module("BrowserSound.js")).Contains("export function soundOpen(");
+        await Assert.That(Module("BrowserVideo.js")).Contains("export function videoOpen(");
         await Assert.That(static () => EmbeddedModules.Read(typeof(EmbeddedModules).Assembly, "Missing.js")).Throws<InvalidOperationException>();
         await Assert.That(static () => EmbeddedModules.Read(null!, "Missing.js")).Throws<ArgumentNullException>();
     }
@@ -148,4 +152,10 @@ public sealed class WebTileSurfaceTests
                     && Convert.FromBase64String(address[AddressPrefix.Length..]).AsSpan().SequenceEqual(source);
             },
             iter: FuzzCounts.Iterations);
+
+    /// <summary>Reads one of the page's modules from the browser platform's assembly.</summary>
+    /// <param name="file">The module's file name.</param>
+    /// <returns>The module's source.</returns>
+    private static string Module(string file) =>
+        Encoding.UTF8.GetString(EmbeddedModules.Read(typeof(BrowserWindow).Assembly, $"HyperPresentation.Platform.Browser.{file}"));
 }

@@ -8,9 +8,10 @@ namespace HyperPresentation.Text.Shaping;
 
 /// <summary>
 /// Resolves the embedding level of each character of a line of text (Unicode Standard Annex #9, rules W1 to W7, N1, N2,
-/// I1, I2 and L1). Explicit embeddings, overrides and isolates are not interpreted: a line is one paragraph at one base level.
+/// N0 for paired brackets, I1, I2 and L1, and X1 to X10 for explicit embeddings, overrides and isolates). A line is one
+/// paragraph at one base level.
 /// </summary>
-public static class Bidi
+public static partial class Bidi
 {
     /// <summary>The base level of left-to-right text, which is zero.</summary>
     public static readonly byte LeftToRight;
@@ -62,15 +63,34 @@ public static class Bidi
         {
             var original = rented.AsSpan(0, codePoints.Length);
             var work = rented.AsSpan(codePoints.Length, codePoints.Length);
+            var controls = false;
+            var brackets = false;
             for (var i = 0; i < work.Length; i++)
             {
                 original[i] = BidiClasses.Of(codePoints[i]);
+                controls |= original[i] >= BidiClass.LRE;
+                brackets |= original[i] == BidiClass.ON && BidiBrackets.IsBracket(codePoints[i]);
             }
 
             original.CopyTo(work);
-            ResolveWeak(work, baseLevel);
-            ResolveNeutral(work, baseLevel);
-            AssignLevels(work, baseLevel, levels);
+            if (controls)
+            {
+                ResolveExplicit(codePoints, original, work, baseLevel, levels);
+            }
+            else
+            {
+                // Most lines hold no controls, and are one run at the paragraph's level.
+                var direction = StartType(baseLevel);
+                ResolveWeak(work, direction);
+                if (brackets)
+                {
+                    ResolveBracketsOfLine(codePoints, original, work, direction);
+                }
+
+                ResolveNeutral(work, direction, direction, direction);
+                AssignLevels(work, baseLevel, levels);
+            }
+
             ResetTrailingSpace(original, baseLevel, levels);
         }
         finally
@@ -86,10 +106,9 @@ public static class Bidi
 
     /// <summary>Applies the weak type rules W1 to W7.</summary>
     /// <param name="types">The types, changed in place.</param>
-    /// <param name="baseLevel">The paragraph level, which gives the type at the start of the line.</param>
-    private static void ResolveWeak(Span<BidiClass> types, byte baseLevel)
+    /// <param name="startType">The type at the start of the run.</param>
+    private static void ResolveWeak(Span<BidiClass> types, BidiClass startType)
     {
-        var startType = StartType(baseLevel);
         ResolveMarks(types, startType);
         ResolveArabicDigits(types, startType);
         ResolveSeparators(types);
@@ -214,12 +233,13 @@ public static class Bidi
         }
     }
 
-    /// <summary>Applies N1 and N2: a run of neutrals takes the direction of the text around it when both sides agree, otherwise the paragraph direction.</summary>
+    /// <summary>Applies N1 and N2: a run of neutrals takes the direction of the text around it when both sides agree, otherwise the direction of its level.</summary>
     /// <param name="types">The types, changed in place.</param>
-    /// <param name="baseLevel">The paragraph level.</param>
-    private static void ResolveNeutral(Span<BidiClass> types, byte baseLevel)
+    /// <param name="start">The direction that stands before the run.</param>
+    /// <param name="end">The direction that stands after the run.</param>
+    /// <param name="embedding">The direction of the run's level.</param>
+    private static void ResolveNeutral(Span<BidiClass> types, BidiClass start, BidiClass end, BidiClass embedding)
     {
-        var embedding = StartType(baseLevel);
         var i = 0;
         while (i < types.Length)
         {
@@ -229,16 +249,16 @@ public static class Bidi
                 continue;
             }
 
-            var end = i;
-            while (end < types.Length && IsNeutral(types[end]))
+            var stop = i;
+            while (stop < types.Length && IsNeutral(types[stop]))
             {
-                end++;
+                stop++;
             }
 
-            var before = i == 0 ? embedding : Direction(types[i - 1]);
-            var after = end == types.Length ? embedding : Direction(types[end]);
-            types[i..end].Fill(before == after ? before : embedding);
-            i = end;
+            var before = i == 0 ? start : Direction(types[i - 1]);
+            var after = stop == types.Length ? end : Direction(types[stop]);
+            types[i..stop].Fill(before == after ? before : embedding);
+            i = stop;
         }
     }
 
@@ -279,6 +299,12 @@ public static class Bidi
     /// <returns>0 or 1.</returns>
     private static int RiseFromOdd(BidiClass type) => type is BidiClass.L or BidiClass.EN or BidiClass.AN ? 1 : 0;
 
+    /// <summary>Gets how many levels a type rises above the level it is set at (rules I1 and I2).</summary>
+    /// <param name="level">The level.</param>
+    /// <param name="type">The type.</param>
+    /// <returns>0, 1 or 2.</returns>
+    private static int Rise(int level, BidiClass type) => (level & 1) == 0 ? RiseFromEven(type) : RiseFromOdd(type);
+
     /// <summary>Applies L1: white space at the end of the line takes the paragraph level.</summary>
     /// <param name="original">The types before resolution.</param>
     /// <param name="baseLevel">The paragraph level.</param>
@@ -287,7 +313,8 @@ public static class Bidi
     {
         for (var i = original.Length - 1; i >= 0; i--)
         {
-            if (original[i] is not (BidiClass.WS or BidiClass.BN))
+            // A direction control at the end of a line is as invisible there as the space before it.
+            if (original[i] is not (BidiClass.WS or BidiClass.BN or >= BidiClass.LRE))
             {
                 return;
             }

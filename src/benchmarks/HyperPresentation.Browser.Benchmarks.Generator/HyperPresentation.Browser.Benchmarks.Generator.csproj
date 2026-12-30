@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- It loads into the compiler, which only offers netstandard2.0. -->
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0</TargetFrameworks>
+    <RootNamespace>HyperPresentation.Benchmarks.Generator</RootNamespace>
+    <Description>Lists the benchmarks of a project for the page that measures them in a browser. It writes, for each method marked as a benchmark, the code that makes its class, gives it its parameters and calls it, so the page finds and calls benchmarks with no reflection.</Description>
+    <IsPackable>false</IsPackable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <IsAotCompatible>false</IsAotCompatible>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- The shared props alias System.Threading.Lock, which netstandard2.0 does not have. -->
+  <ItemGroup>
+    <Using Remove="System.Threading.Lock" />
+  </ItemGroup>
+
+  <!-- A model is compared by value with the same array the icon generators use, and records need the same marker type. -->
+  <ItemGroup>
+    <Compile Include="..\..\HyperPresentation.Icons.Shared\EquatableArray.cs" Link="Shared\EquatableArray.cs" />
+    <Compile Include="..\..\HyperPresentation.Icons.Shared\Generator\IsExternalInit.cs" Link="Shared\IsExternalInit.cs" />
+  </ItemGroup>
+</Project>

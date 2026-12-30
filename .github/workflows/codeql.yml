@@ -22,7 +22,9 @@ jobs:
       actions: read # reads the workflow run CodeQL reports against
       packages: read # reads the CodeQL query packs
       security-events: write # uploads the CodeQL results to code scanning
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-codeql.yml@fac5107c46ac6fdb53ed68237526416bc388769a # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-codeql.yml@3b982d5c63727f5901ee856402d4c146a7d4b660 # main
     with:
       solutionFile: HyperPresentation.slnx
       csharpRunsOn: ubuntu-latest
+      # The browser heads are WebAssembly projects compiled ahead of time, which need the wasm-tools workload.
+      installWorkloads: true

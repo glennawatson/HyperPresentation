@@ -69,6 +69,7 @@
       <Output TaskParameter="Registration" PropertyName="_HyperPresentationRegistration" />
       <Output TaskParameter="PropertyList" PropertyName="_HyperPresentationPropertyList" />
       <Output TaskParameter="InstallDirectory" PropertyName="_HyperPresentationDescriptionInstall" />
+      <Output TaskParameter="WebDirectory" ItemName="_HyperPresentationWebDirectory" />
     </WriteAppDescriptionTask>
 
     <PropertyGroup>
@@ -132,6 +133,7 @@
     <BakeAppIconTask Source="$(_HyperPresentationAppIcon)" EndPoint="%(_HyperPresentationIconPlatform.Identity)" OutputDirectory="$(HyperPresentationIconOutput)app" ApplicationId="$(_HyperPresentationAppId)" ApplicationName="$(Product)" Program="$(_HyperPresentationAppProgram)" WithoutEntry="true" Condition="'$(_HyperPresentationAppIcon)' != ''">
       <Output TaskParameter="Resources" ItemName="_HyperPresentationIconResource" />
       <Output TaskParameter="InstallDirectory" ItemName="_HyperPresentationInstallDirectory" />
+      <Output TaskParameter="WebDirectory" ItemName="_HyperPresentationWebDirectory" />
       <Output TaskParameter="ApplicationIcon" ItemName="_HyperPresentationApplicationIcon" />
     </BakeAppIconTask>
 
@@ -144,6 +146,21 @@
       <EmbeddedResource Include="@(_HyperPresentationIconResource)" WithCulture="false" Type="Non-Resx" />
       <None Include="@(_HyperPresentationInstalled)" Link="%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
       <FileWrites Include="@(_HyperPresentationApplicationIcon);@(_HyperPresentationIconResource);@(_HyperPresentationInstalled)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    A page's files go in its web root: the manifest the description writes and the icons baked from its icon. They are added as
+    content linked under wwwroot before the SDK looks for the project's web files, so they are served and published as the
+    project's own are. A file of the same name in the project's wwwroot is the project's own and is left in charge.
+  -->
+  <Target Name="HyperPresentationWebRootFiles" DependsOnTargets="HyperPresentationDescribeApp;HyperPresentationBakeAppIcon" BeforeTargets="ResolveProjectStaticWebAssets;AssignTargetPaths" Condition="'$(HyperPresentationAppDescription)' != '' and '$(OutputType)' != 'Library'">
+    <ItemGroup>
+      <_HyperPresentationWebRoot Include="@(_HyperPresentationWebDirectory->Distinct())" />
+      <_HyperPresentationWebFile Include="%(_HyperPresentationWebRoot.Identity)\**\*" Condition="'@(_HyperPresentationWebRoot)' != ''" />
+      <_HyperPresentationWebFile Remove="@(_HyperPresentationWebFile)" Condition="Exists('$(MSBuildProjectDirectory)\wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" />
+      <Content Include="@(_HyperPresentationWebFile)" Link="wwwroot\%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
+      <FileWrites Include="@(_HyperPresentationWebFile)" />
     </ItemGroup>
   </Target>
 

@@ -442,7 +442,7 @@ public sealed class WaylandWindowFuzzTests
         }
         else if (closing == Closing.BySessionEnd)
         {
-            compositor.Disconnect();
+            compositor.EndEvents();
         }
     }
 

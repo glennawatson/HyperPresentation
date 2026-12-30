@@ -36,6 +36,12 @@ public sealed class SystemAudioOutput(IStreamingAudioOutput output) : IAudioOutp
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Write(ReadOnlySpan<float> samples, CancellationToken cancellationToken) => output.Write(samples, cancellationToken);
 
+    /// <summary>Has room at once: the system's write waits by itself, on the thread the player gives it.</summary>
+    /// <param name="cancellationToken">Not used, as nothing waits.</param>
+    /// <returns>A completed task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public ValueTask WaitForRoomAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
+
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Flush() => output.Flush();

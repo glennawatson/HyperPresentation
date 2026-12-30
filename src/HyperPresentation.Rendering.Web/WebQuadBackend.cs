@@ -42,13 +42,16 @@ public sealed class WebQuadBackend : IRenderBackend, IQuadFrameTarget<WebTileSur
     {
         ArgumentNullException.ThrowIfNull(device);
         _device = device;
+
+        // A device in a page fills glyph outlines with the page's own canvas; a recording device leaves it to the text code.
+        Surfaces = new WebSurfaceFactory(device as ICoverageFiller);
     }
 
     /// <inheritdoc/>
     public RenderBackendKind Kind => _device.Kind;
 
     /// <inheritdoc/>
-    public IRenderSurfaceFactory Surfaces { get; } = new WebSurfaceFactory();
+    public IRenderSurfaceFactory Surfaces { get; }
 
     /// <inheritdoc/>
     public bool IsAlive => Volatile.Read(ref _disposed) == 0 && !_device.IsLost;

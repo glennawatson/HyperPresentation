@@ -66,6 +66,8 @@ public sealed class IPlatformWindowTests
         var published = 0;
         using var dropWatch = window.Drops.SubscribeSafe(_ => published++);
         using var compositionWatch = window.Compositions.SubscribeSafe(_ => published++);
+        using var placeWatch = window.PlaceChanged.SubscribeSafe(_ => published++);
+        published += window.Place.Length + (window.Turns is null ? 0 : 1);
         window.SetTextInputArea(new(0, 0, 1, 1));
         return $"{window.IsFullScreen},{window.IsActive},{published},{window.SetClipboardFiles(["a"])},{window.GetClipboardFiles() is null},{window.StartFileDrag(["a"])}";
     }
@@ -95,5 +97,7 @@ public sealed class IPlatformWindowTests
         window.BeginResize(WindowEdges.Top);
         window.Minimize();
         window.AskToClose();
+        window.CloseRefused();
+        window.SetPlace("anywhere");
     }
 }

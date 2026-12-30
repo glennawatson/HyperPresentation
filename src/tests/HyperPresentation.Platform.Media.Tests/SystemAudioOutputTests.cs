@@ -29,6 +29,20 @@ public sealed class SystemAudioOutputTests
         await Assert.That(output.Latency).IsEqualTo(RecordingStreamingOutput.ReportedLatency);
     }
 
+    /// <summary>Verifies that there is room at once, with nothing asked of the system output: its write is what waits.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WaitForRoomAsync_HasRoomAtOnce()
+    {
+        var inner = new RecordingStreamingOutput();
+        using var output = new SystemAudioOutput(inner);
+
+        var room = output.WaitForRoomAsync(CancellationToken.None);
+
+        await Assert.That(room.IsCompletedSuccessfully).IsTrue();
+        await Assert.That(inner.Calls).IsEmpty();
+    }
+
     /// <summary>Verifies that any run of calls reaches the system output in the same order with the same sizes.</summary>
     [Test]
     public void AnyCalls_ReachTheSystemOutputInOrder() =>

@@ -4,6 +4,7 @@
 
 using System.Buffers;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperCodecs;
 using HyperCodecs.Images;
 using HyperCodecs.Video;
@@ -31,8 +32,19 @@ public sealed class MediaPictureSlot
     /// <param name="codec">The codec, which picks the colour matrix.</param>
     /// <param name="time">When the picture is shown, in seconds.</param>
     /// <param name="cancellationToken">Cancels the conversion.</param>
-    public void Fill(VideoFrame picture, MediaCodec codec, double time, CancellationToken cancellationToken)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Fill(VideoFrame picture, MediaCodec codec, double time, CancellationToken cancellationToken) =>
+        Fill(picture, codec, null, time, cancellationToken);
+
+    /// <summary>Puts a decoded picture into this slot: as the pixels its decoder already holds when it holds them, and converted otherwise.</summary>
+    /// <param name="picture">The decoded picture.</param>
+    /// <param name="codec">The codec, which picks the colour matrix.</param>
+    /// <param name="source">The decoder that gave the picture when its pictures arrive later, or <see langword="null"/>.</param>
+    /// <param name="time">When the picture is shown, in seconds.</param>
+    /// <param name="cancellationToken">Cancels the conversion.</param>
+    public void Fill(VideoFrame picture, MediaCodec codec, IDeferredVideoDecoder? source, double time, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(picture);
         var length = new ImageSize(picture.Width, picture.Height).RedGreenBlueAlphaByteCount;
         if (_pixels is null || _pixels.Length < length)
         {
@@ -41,8 +53,12 @@ public sealed class MediaPictureSlot
         }
 
         var pixels = _pixels.AsSpan(0, length);
-        LumaChromaConverter.ToBlueGreenRedAlpha(picture, VideoPresentation.MatrixFor(codec, picture.Height), pixels);
-        VideoPresentation.ApplyAlpha(pixels, picture.Alpha, cancellationToken);
+        if (source is null || !source.TryCopyPicture(picture, pixels))
+        {
+            LumaChromaConverter.ToBlueGreenRedAlpha(picture, VideoPresentation.MatrixFor(codec, picture.Height), pixels);
+            VideoPresentation.ApplyAlpha(pixels, picture.Alpha, cancellationToken);
+        }
+
         Width = picture.Width;
         Height = picture.Height;
         Time = time;

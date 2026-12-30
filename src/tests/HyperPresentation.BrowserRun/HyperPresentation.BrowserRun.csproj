@@ -1,9 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- One published program, on the runtime BrowserRuntime.props chooses. -->
   <PropertyGroup>
-    <!-- One published program on the CoreCLR runtime for WebAssembly, not Mono. -->
-    <TargetFrameworks></TargetFrameworks>
-    <TargetFramework>net11.0</TargetFramework>
-    <UseMonoRuntime>false</UseMonoRuntime>
+    <IsBrowserHead>true</IsBrowserHead>
+  </PropertyGroup>
+  <Import Project="..\..\BrowserRuntime.props" />
+
+  <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsTestProject>false</IsTestProject>
     <IsBenchmarkProject>true</IsBenchmarkProject>
@@ -16,6 +18,22 @@
     <Compile Include="..\Shared\BrowserRunReport.cs" Link="Shared\BrowserRunReport.cs" />
     <Compile Include="..\Shared\BrowserRunChecks.cs" Link="Shared\BrowserRunChecks.cs" />
   </ItemGroup>
+
+  <!--
+    The page is baked as an app's is: the build's own targets write its web app manifest and, from its icon, the page's icons, and
+    bake a layout's icons into the program. A package reference to HyperPresentation.Platform.Browser brings the targets and the end
+    point; in this repository they are named here.
+  -->
+  <PropertyGroup>
+    <HyperPresentationIconTaskDirectory>$(MSBuildThisFileDirectory)..\..\HyperPresentation.Icons.Baking\bin\$(Configuration)\net11.0\</HyperPresentationIconTaskDirectory>
+    <HyperPresentationIconOutput>$(MSBuildProjectDirectory)\obj\$(Configuration)\$(TargetFramework)\hyperpresentation-icons\</HyperPresentationIconOutput>
+    <HyperPresentationAppDescription>$(MSBuildThisFileDirectory)..\Shared\BakedIconApp\app.ui.json</HyperPresentationAppDescription>
+  </PropertyGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="..\HyperPresentation.Icons.Tests\Resources\Loading.ui.json" />
+  </ItemGroup>
+  <Import Project="..\..\HyperPresentation.Platform.Browser\buildTransitive\HyperPresentation.Platform.Browser.targets" />
+  <Import Project="..\..\HyperPresentation.Icons.Baking\build\HyperPresentation.Icons.Baking.targets" />
 
   <ItemGroup>
     <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />

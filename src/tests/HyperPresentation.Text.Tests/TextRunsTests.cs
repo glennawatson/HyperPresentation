@@ -60,6 +60,53 @@ public sealed class TextRunsTests
         await Assert.That(first.Height).IsEqualTo(runs.LineHeight(Style));
     }
 
+    /// <summary>Verifies that a backend whose surface factory fills outlines is asked to fill each glyph once, however often it is drawn.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Get_FactoryThatFillsOutlines_FillsEachGlyphOnce()
+    {
+        const string Repeated = "aaaa";
+        var filler = new CountingFiller(true, byte.MaxValue);
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        using var runs = new TextRuns(new FillingSurfaces(backend.Surfaces, filler));
+
+        var first = runs.Get(Repeated, Style, Black);
+        var asked = filler.Asked;
+        var other = runs.Get(Repeated, Style, White);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(first.Surface).IsNotNull();
+            await Assert.That(other.Surface).IsNotNull();
+
+            // One letter sits at no more places inside a pixel than there are steps, however many times it is written.
+            await Assert.That(asked).IsBetween(1, GlyphMasks.Steps);
+            await Assert.That(filler.Asked).IsEqualTo(asked);
+        }
+    }
+
+    /// <summary>Verifies that text too large for its glyphs to be kept is still drawn, in one bundled face and across faces.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Get_TextLargerThanKeptGlyphs_IsDrawnFromItsOutlines()
+    {
+        const int Large = 96;
+        var filler = new CountingFiller(true, byte.MaxValue);
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        using var runs = new TextRuns(new FillingSurfaces(backend.Surfaces, filler));
+        var style = new TextStyle(Large, TextWeight.Normal);
+
+        var plain = runs.Get(Word, style, Black);
+        var mixed = runs.Get(Mixed, style, Black);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(HasInk(plain)).IsTrue();
+            await Assert.That(HasInk(mixed)).IsTrue();
+            await Assert.That(filler.Asked).IsEqualTo(0);
+        }
+    }
+
     /// <summary>Verifies that placed text puts dark ink on a white frame.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -411,4 +458,10 @@ public sealed class TextRunsTests
             await Assert.That(runs.LineHeight(huge)).IsEqualTo(int.MaxValue);
         }
     }
+
+    /// <summary>Says whether a run's surface holds any ink.</summary>
+    /// <param name="run">The run.</param>
+    /// <returns><see langword="true"/> when a pixel of it is not clear.</returns>
+    private static bool HasInk(in TextRun run) =>
+        run.Surface!.Write(0, static (target, in _) => target.Pixels.ContainsAnyExcept((byte)0));
 }

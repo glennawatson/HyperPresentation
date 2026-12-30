@@ -3,6 +3,12 @@
     <!-- Libraries and tests build for .NET 10 (LTS) and .NET 11. -->
     <LibraryTargetFrameworks>net10.0;net11.0</LibraryTargetFrameworks>
     <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+    <!--
+      The libraries a web page loads also build for the browser platform. That build is the one a page on the Mono runtime takes:
+      Mono cannot run runtime async methods, so it is compiled without them. A page on CoreCLR takes the plain .NET 11 build.
+    -->
+    <BrowserTargetFramework>net11.0-browser</BrowserTargetFramework>
+    <BrowserLibraryTargetFrameworks>$(LibraryTargetFrameworks);$(BrowserTargetFramework)</BrowserLibraryTargetFrameworks>
 
     <MinVerTagPrefix></MinVerTagPrefix>
     <MinVerMinimumMajorMinor>0.1</MinVerMinimumMajorMinor>
@@ -41,7 +47,11 @@
 
   </PropertyGroup>
 
-  <!-- .NET 11 compiles async methods to runtime async state machines. -->
+  <!-- .NET 11 compiles async methods to runtime async state machines, except in the browser platform build, which Mono runs. -->
+  <PropertyGroup Condition="'$(TargetFramework)' != '' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'browser'">
+    <DisableRuntimeAsync>true</DisableRuntimeAsync>
+  </PropertyGroup>
+
   <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0')) and '$(DisableRuntimeAsync)' != 'true'">
     <Features>$(Features);runtime-async=on</Features>
   </PropertyGroup>

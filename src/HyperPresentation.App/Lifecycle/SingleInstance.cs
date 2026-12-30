@@ -14,6 +14,7 @@ namespace HyperPresentation.App.Lifecycle;
 /// its arguments over and ends. The same on Linux, Windows and macOS; the pipe takes the running person alone.
 /// </summary>
 [DebuggerDisplay("SingleInstance")]
+[System.Runtime.Versioning.UnsupportedOSPlatform("browser")] // A page has no pipes, and one tab cannot hand a launch to another.
 public sealed partial class SingleInstance : IAsyncDisposable
 {
     /// <summary>The most bytes one launch may hand over.</summary>

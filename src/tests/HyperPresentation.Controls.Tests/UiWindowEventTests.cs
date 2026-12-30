@@ -133,12 +133,17 @@ public sealed class UiWindowEventTests
 
         window.Close();
         var open = ui.IsOpen;
+        var refused = window.ClosesRefused;
         refuse = false;
         window.Close();
 
         await Assert.That(open).IsTrue();
         await Assert.That(ui.IsOpen).IsFalse();
         await Assert.That(asked).IsEqualTo(1 + 1);
+
+        // The window's system is told of the refusal, and only of that: a page's browser then asks its person whether to leave.
+        await Assert.That(refused).IsEqualTo(1);
+        await Assert.That(window.ClosesRefused).IsEqualTo(1);
     }
 
     /// <summary>Verifies the keyboard arriving and leaving, and a new scale, are each told once.</summary>

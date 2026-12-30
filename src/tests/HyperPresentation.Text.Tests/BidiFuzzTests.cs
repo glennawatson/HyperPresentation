@@ -35,6 +35,12 @@ public sealed class BidiFuzzTests
     /// <summary>The level of left-to-right text inside right-to-left text.</summary>
     private const byte RaisedLeft = 2;
 
+    /// <summary>
+    /// The highest level any character may get: the deepest level an embedding control may open, which the standard sets at
+    /// 125, and one more for a number or a letter of the other direction inside it.
+    /// </summary>
+    private const byte HighestLevel = 126;
+
     /// <summary>A generator of Latin letters.</summary>
     private static readonly Gen<int> Latin = Gen.Int['a', 'z'];
 
@@ -120,7 +126,7 @@ public sealed class BidiFuzzTests
                 var levels = new byte[line.Length + spare];
                 Array.Fill(levels, untouched);
                 Bidi.ResolveLevels(line, rightToLeftBase ? Right : Left, levels);
-                var written = levels.Take(line.Length).All(static level => level <= RaisedLeft);
+                var written = levels.Take(line.Length).All(static level => level <= HighestLevel);
                 return written && levels.Skip(line.Length).All(static level => level == untouched);
             },
             iter: FuzzCounts.Iterations);

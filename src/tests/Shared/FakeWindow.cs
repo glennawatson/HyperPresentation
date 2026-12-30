@@ -73,6 +73,9 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     /// <inheritdoc/>
     public bool IsAssistiveTechnologyActive { get; init; } = true;
 
+    /// <summary>Gets the number of closes the window was told were refused.</summary>
+    public int ClosesRefused { get; private set; }
+
     /// <inheritdoc/>
     public IObservable<RxVoid>? Turns => TurnsFromSystem;
 
@@ -325,6 +328,9 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
 
     /// <inheritdoc/>
     public void Close() => CloseRequested.OnNext(default);
+
+    /// <inheritdoc/>
+    public void CloseRefused() => ClosesRefused++;
 
     /// <inheritdoc/>
     public void Attach(IAccessibleTree tree) => Tree = tree;

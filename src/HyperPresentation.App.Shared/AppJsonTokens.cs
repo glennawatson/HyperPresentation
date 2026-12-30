@@ -23,7 +23,7 @@ internal static class AppJsonTokens
             var name = string.Empty;
             if (reader.TokenType == JsonTokenType.PropertyName)
             {
-                name = reader.GetString()!;
+                name = StringOf(ref reader);
                 _ = reader.Read();
             }
 
@@ -50,7 +50,7 @@ internal static class AppJsonTokens
     /// <returns>The text, or empty for any other token.</returns>
     internal static string TextOf(ref Utf8JsonReader reader) => reader.TokenType switch
     {
-        JsonTokenType.String => reader.GetString()!,
+        JsonTokenType.String => StringOf(ref reader),
         JsonTokenType.Number => NumberOf(ref reader),
         _ => string.Empty,
     };
@@ -62,5 +62,22 @@ internal static class AppJsonTokens
     {
         var digits = reader.ValueSpan.ToArray();
         return Encoding.UTF8.GetString(digits);
+    }
+
+    /// <summary>Decodes a property name or string value.</summary>
+    /// <param name="reader">The reader at the string or property name.</param>
+    /// <returns>The decoded text.</returns>
+    /// <exception cref="JsonException">A Unicode escape contains an unpaired surrogate.</exception>
+    private static string StringOf(ref Utf8JsonReader reader)
+    {
+        try
+        {
+            return reader.GetString()!;
+        }
+        catch (InvalidOperationException error) when (reader.ValueIsEscaped)
+        {
+            // The reader accepts unpaired surrogate escapes until GetString decodes them.
+            throw new JsonException(error.Message, error);
+        }
     }
 }

@@ -86,6 +86,13 @@ These rules have no exceptions beyond the ones written here. Break one only with
 - Do not copy code. Move shared logic into a static helper with a record for its state, in product and test code alike.
 - Share test helpers between test projects from `src/tests/Shared` with `<Compile Include>`.
 
+### JavaScript
+
+- Hold every script to the C# standard in JavaScript's own style: a `/** ... */` comment on every function and module value,
+  `@param` and `@returns` for each parameter and result, a named module constant for every number but 0 and 1, `const` or `let`
+  and never `var`, and lines of 200 characters at most. `ScriptStyleTests` finds every script in the source tree and enforces it.
+- Keep one module per concern, embedded in its assembly and imported from memory, so a page fetches no script.
+
 ### Tests
 
 - Tests and benchmarks of one system sit in that system's project: `*.Linux.Tests`, `*.Windows.Tests`, `*.MacOS.Tests` and

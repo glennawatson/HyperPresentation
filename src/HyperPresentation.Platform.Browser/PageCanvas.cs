@@ -45,13 +45,33 @@ public sealed class PageCanvas : IBrowserCanvas
     /// <inheritdoc/>
     public bool IsApple => NativeMethods.IsApple();
 
+    /// <inheritdoc/>
+    public string Place => NativeMethods.Place(_state);
+
     /// <summary>Loads the page's half of the window and of the GPU device. Call it once, before the first <see cref="Attach(string)"/>.</summary>
     /// <param name="cancellationToken">Cancels the load.</param>
     /// <returns>A task that completes when canvases can be attached.</returns>
     public static async Task LoadAsync(CancellationToken cancellationToken)
     {
-        await EmbeddedModules.ImportAsync(NativeMethods.Module, typeof(PageCanvas).Assembly, "HyperPresentation.Platform.Browser.Browser.js", cancellationToken).ConfigureAwait(false);
-        await PageQuadDevice.LoadAsync(cancellationToken).ConfigureAwait(false);
+        // The two halves share nothing, so the browser works on both at once.
+        var device = PageQuadDevice.LoadAsync(cancellationToken);
+        await ImportAsync(cancellationToken).ConfigureAwait(false);
+        await device.ConfigureAwait(false);
+    }
+
+    /// <summary>Loads the page's modules: the window's, and those of saved state, the ARIA mirror, sound and video.</summary>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    /// <returns>A task that completes when the page's modules are loaded.</returns>
+    public static Task ImportAsync(CancellationToken cancellationToken)
+    {
+        // The modules share nothing and none is fetched, so the browser reads them all at once.
+        var assembly = typeof(PageCanvas).Assembly;
+        return Task.WhenAll(
+            EmbeddedModules.ImportAsync(NativeMethods.Module, assembly, "HyperPresentation.Platform.Browser.Browser.js", cancellationToken),
+            EmbeddedModules.ImportAsync(NativeMethods.StorageModule, assembly, "HyperPresentation.Platform.Browser.BrowserStorage.js", cancellationToken),
+            EmbeddedModules.ImportAsync(NativeMethods.AriaModule, assembly, "HyperPresentation.Platform.Browser.BrowserAria.js", cancellationToken),
+            EmbeddedModules.ImportAsync(NativeMethods.SoundModule, assembly, "HyperPresentation.Platform.Browser.BrowserSound.js", cancellationToken),
+            EmbeddedModules.ImportAsync(NativeMethods.VideoModule, assembly, "HyperPresentation.Platform.Browser.BrowserVideo.js", cancellationToken));
     }
 
     /// <summary>Finds the canvas element with an id, or makes one that fills the page when there is none.</summary>
@@ -152,6 +172,38 @@ public sealed class PageCanvas : IBrowserCanvas
 
         // The page only reads the pixels; the interop passes a view of memory only as a span that could be written.
         NativeMethods.Present(_state, size.Width, size.Height, stride, MemoryMarshal.CreateSpan(ref MemoryMarshal.GetReference(pixels), pixels.Length));
+    }
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Download(string name, ReadOnlySpan<byte> bytes)
+    {
+        // The page only reads the file; the interop passes a view of memory only as a span that could be written.
+        NativeMethods.Download(name, MemoryMarshal.CreateSpan(ref MemoryMarshal.GetReference(bytes), bytes.Length));
+    }
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void SetPlace(string place) => NativeMethods.SetPlace(_state, place);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void KeepOpen() => NativeMethods.KeepOpen(_state);
+
+    /// <inheritdoc/>
+    public BrowserFile[] TakeDroppedFiles()
+    {
+        var count = NativeMethods.DroppedCount(_state);
+        var files = new BrowserFile[count];
+        for (var index = 0; index < count; index++)
+        {
+            var bytes = new byte[NativeMethods.DroppedSize(_state, index)];
+            NativeMethods.ReadDropped(_state, index, bytes);
+            files[index] = new(NativeMethods.DroppedName(_state, index), bytes);
+        }
+
+        NativeMethods.ReleaseDropped(_state);
+        return files;
     }
 
     /// <inheritdoc/>

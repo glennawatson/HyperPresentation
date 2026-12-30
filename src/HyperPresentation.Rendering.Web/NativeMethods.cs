@@ -128,6 +128,30 @@ internal static partial class NativeMethods
     [JSImport("settle", Module)]
     internal static partial Task SettleAsync(JSObject state);
 
+    /// <summary>Makes the state of the page's outline filler: a small canvas kept in memory, made the first time it is used.</summary>
+    /// <returns>The filler's state in the page.</returns>
+    [JSImport("coverageOpen", Module)]
+    internal static partial JSObject CoverageOpen();
+
+    /// <summary>Fills straight edges by the non-zero rule with the page's canvas and reads each pixel's coverage back.</summary>
+    /// <param name="filler">The filler's state.</param>
+    /// <param name="edges">The bytes of the edges: four 32-bit floats each.</param>
+    /// <param name="shiftX">What to add to every horizontal position.</param>
+    /// <param name="shiftY">What to add to every vertical position.</param>
+    /// <param name="width">The coverage's width.</param>
+    /// <param name="height">The coverage's height.</param>
+    /// <param name="coverage">Receives one byte for each pixel.</param>
+    /// <returns><see langword="false"/> when the browser gave no canvas to fill with.</returns>
+    [JSImport("coverageFill", Module)]
+    internal static partial bool CoverageFill(
+        JSObject filler,
+        [JSMarshalAs<JSType.MemoryView>] Span<byte> edges,
+        float shiftX,
+        float shiftY,
+        int width,
+        int height,
+        [JSMarshalAs<JSType.MemoryView>] Span<byte> coverage);
+
     /// <summary>Reads the frame as premultiplied BGRA with the top line first.</summary>
     /// <param name="state">The device's state.</param>
     /// <param name="destination">Receives the pixels.</param>

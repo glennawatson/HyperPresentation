@@ -22,7 +22,7 @@ public sealed class WriteAppDescriptionTask : BuildTask
     [Required]
     public string DescriptionFile { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the end points the project is built as, separated by semicolons: Linux, Windows or MacOS.</summary>
+    /// <summary>Gets or sets the end points the project is built as, separated by semicolons: Linux, Windows, MacOS or Browser.</summary>
     public string Platforms { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the folder the files are written in.</summary>
@@ -91,6 +91,10 @@ public sealed class WriteAppDescriptionTask : BuildTask
     /// <summary>Gets or sets the macOS property list of what the description adds, or empty.</summary>
     [Output]
     public string PropertyList { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the folder whose files go in a page's web root, or empty.</summary>
+    [Output]
+    public string WebDirectory { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the folder whose Linux files go beside the built program, or empty.</summary>
     [Output]
@@ -181,6 +185,16 @@ public sealed class WriteAppDescriptionTask : BuildTask
         if (target == Controls.Icons.BakeTarget.None)
         {
             throw new ArgumentException($"\"{endPoint}\" is not an end point.", nameof(endPoint));
+        }
+
+        // A browser shares the format of its layout icons with Linux, but a page has a manifest of its own and no desktop files.
+        if (EndPoints.IsBrowser(endPoint))
+        {
+            WebDirectory = Path.GetFullPath(Path.Combine(OutputDirectory, EndPoints.Browser, "web"));
+            AppDescriptionFiles.Save(Path.Combine(WebDirectory, BrowserAppFiles.ManifestName), BrowserAppFiles.Manifest(app));
+            AppDescriptionFiles.Save(Path.Combine(WebDirectory, BrowserAppPage.PageName), BrowserAppPage.Page(app));
+            AppDescriptionFiles.Save(Path.Combine(WebDirectory, BrowserAppPage.WorkerName), BrowserAppPage.Worker(app));
+            return;
         }
 
         var name = EndPoints.NameOf(target);
