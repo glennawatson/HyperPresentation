@@ -190,6 +190,12 @@ internal static partial class PageMethods
     [JSImport("linkedAddress", Module)]
     internal static partial string LinkedAddress(string relation);
 
+    /// <summary>Checks when the sound module releases a write as a device wakes.</summary>
+    /// <param name="address">The address of the embedded sound module.</param>
+    /// <returns>Whether the module waited for the device to run.</returns>
+    [JSImport("waitsForRunningSound", Module)]
+    internal static partial Task<bool> WaitsForRunningSoundAsync(string address);
+
     /// <summary>Starts noting each piece of sound the program schedules on the browser's sound.</summary>
     [JSImport("watchSound", Module)]
     internal static partial void WatchSound();
@@ -200,9 +206,10 @@ internal static partial class PageMethods
     internal static partial string SoundSeen();
 
     /// <summary>Asks whether the browser lets this page make sound now, and not only once a person has used the page.</summary>
+    /// <param name="milliseconds">The longest to wait for the device to start.</param>
     /// <returns>A task that gives whether it does.</returns>
     [JSImport("soundAwake", Module)]
-    internal static partial Task<bool> SoundAwakeAsync();
+    internal static partial Task<bool> SoundAwakeAsync(double milliseconds);
 
     /// <summary>Asks the test that opened the browser to make a person's input, which a page cannot make itself.</summary>
     /// <param name="command">The command and its values on the first line, and its text on the lines after.</param>

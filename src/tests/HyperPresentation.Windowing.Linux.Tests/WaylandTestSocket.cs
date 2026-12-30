@@ -82,6 +82,9 @@ internal sealed unsafe class WaylandTestSocket : IDisposable
         _socket.Dispose();
     }
 
+    /// <summary>Ends the event stream while keeping the request side open. Closing both sides with unread requests resets the socket.</summary>
+    internal void EndEvents() => _socket.Shutdown(SocketShutdown.Send);
+
     /// <summary>Takes the oldest descriptor that was received.</summary>
     /// <param name="descriptor">Receives the descriptor, which the caller must close.</param>
     /// <returns><see langword="true"/> when there was one.</returns>

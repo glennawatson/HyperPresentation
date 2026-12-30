@@ -45,6 +45,7 @@ public sealed class BrowserPageTests(PageRuns runs)
             BrowserRunChecks.PageWorksWithoutNetwork,
             BrowserRunChecks.PageFillsOutlines,
             BrowserRunChecks.PagePlaysVideo,
+            BrowserRunChecks.PageWaitsForSound,
             BrowserRunChecks.PagePlaysSoundInTime,
             BrowserRunChecks.PageSchedulesSound,
             BrowserRunChecks.PageDecodesVideoWithBrowser,

@@ -169,6 +169,23 @@ public sealed class WaylandConnectionTests
         await Assert.That(() => raw.Connection.FlushWithDescriptor(0)).Throws<IOException>();
     }
 
+    /// <summary>Verifies that the compositor can end its event stream while a window's request is still unread.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pump_EndOfEventsWithAnUnreadRequest_IsOrderly()
+    {
+        using var raw = new WaylandRawPeer();
+        using var wake = new EventWake();
+        raw.Connection.Writer.WriteUInt(1);
+        raw.Connection.Flush();
+        raw.Peer.EndEvents();
+
+        var handled = raw.Connection.Pump(WaitMilliseconds, wake, static (ref _) => { });
+
+        await Assert.That(handled).IsFalse();
+        await Assert.That(raw.Connection.Ended).IsTrue();
+    }
+
     /// <summary>Verifies that a compositor that drops the connection with requests still unread resets it, and the reset is reported.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

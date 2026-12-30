@@ -22,9 +22,6 @@ const copyTries = 50;
 /** The milliseconds between two tries for the worker's copy. */
 const copyWait = 100;
 
-/** The milliseconds a browser is given to wake its sound. */
-const wakeWait = 500;
-
 /** A request with this header is made to fail by the tests' server, as a request fails when the network is down. */
 const networkDown = { headers: { 'X-HyperPresentation-Network-Down': '1' } };
 
@@ -407,6 +404,23 @@ export function linkedAddress(relation) {
 }
 
 /**
+ * Sends a state change while a device is still suspended, then one when it starts.
+ * @param {string} address The address of the embedded sound module.
+ * @returns {Promise<boolean>} Whether the device was running when the first write was released.
+ */
+export async function waitsForRunningSound(address) {
+    const { soundReady } = await import(address);
+    const context = Object.assign(new EventTarget(), { state: 'suspended' });
+    const firstWrite = soundReady({ context }).then(() => context.state);
+    context.dispatchEvent(new Event('statechange'));
+    // Let the first write observe the suspended state if the notification released it.
+    await Promise.resolve();
+    context.state = 'running';
+    context.dispatchEvent(new Event('statechange'));
+    return (await firstWrite) === 'running';
+}
+
+/**
  * Stands in the way of the browser's own start of a piece of sound, so a check can count what the program scheduled.
  */
 export function watchSound() {
@@ -440,18 +454,23 @@ export function soundSeen() {
 }
 
 /**
- * Finds whether the browser lets this page make sound now. One that holds sound back leaves the wake pending, so it is given a
- * moment.
+ * Finds whether the browser lets this page make sound. A browser that holds sound back leaves the wake pending.
+ * @param {number} milliseconds The longest to wait for the device to start.
  * @returns {Promise<boolean>} Whether the sound is running.
  */
-export async function soundAwake() {
+export async function soundAwake(milliseconds) {
+    // Even a single scheduled piece means the full frame count must be checked.
+    if (soundNotes?.pieces) {
+        return true;
+    }
+
     const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
     if (typeof Context !== 'function') {
         return false;
     }
 
     const context = new Context();
-    await Promise.race([context.resume().catch(() => { }), wait(wakeWait)]);
+    await Promise.race([context.resume().catch(() => { }), wait(milliseconds)]);
     const awake = context.state === 'running';
 
     // Not waited for: a browser that never woke the device leaves its close pending too.

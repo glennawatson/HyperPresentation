@@ -88,6 +88,9 @@ internal static class BrowserRunChecks
     /// <summary>The media session plays a video in the page with the managed decoders and shows its pictures.</summary>
     internal const string PagePlaysVideo = "page plays video";
 
+    /// <summary>A change of state while the sound device is still suspended does not release the first write.</summary>
+    internal const string PageWaitsForSound = "page waits for sound";
+
     /// <summary>The media session plays a sound file in the page in the time the sound is long.</summary>
     internal const string PagePlaysSoundInTime = "page plays sound in time";
 

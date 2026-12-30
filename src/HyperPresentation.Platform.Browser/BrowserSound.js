@@ -102,7 +102,8 @@ export function soundStart(sound, sampleRate, channels) {
  */
 export function soundReady(sound) {
     const context = sound.context;
-    if (!context || context.state === 'running') {
+    const settled = () => context.state === 'running' || context.state === 'closed';
+    if (!context || settled()) {
         return Promise.resolve();
     }
 
@@ -110,11 +111,17 @@ export function soundReady(sound) {
     return new Promise(resolve => {
         const done = () => {
             clearTimeout(timer);
-            context.removeEventListener('statechange', done);
+            context.removeEventListener('statechange', changed);
             resolve();
         };
+        const changed = () => {
+            // A queued notification can arrive while the device is still suspended. A write then would lose its samples.
+            if (settled()) {
+                done();
+            }
+        };
         const timer = setTimeout(done, isAllowed ? soundAllowedWakeMilliseconds : soundWakeMilliseconds);
-        context.addEventListener('statechange', done);
+        context.addEventListener('statechange', changed);
     });
 }
 

@@ -19,6 +19,9 @@ internal sealed class ChromiumSession : IAsyncDisposable
     /// <summary>The file Chromium writes in its profile once its debugging port is open: the port, then the path of its socket.</summary>
     private const string PortFile = "DevToolsActivePort";
 
+    /// <summary>How many failed reads to retry before reporting a persistent I/O error.</summary>
+    private const int PortReadRetries = 20;
+
     /// <summary>What the address of a script that was imported from its own text starts with. The page's modules are imported so.</summary>
     private const string ModuleAddress = "data:text/javascript;base64,";
 
@@ -57,21 +60,44 @@ internal sealed class ChromiumSession : IAsyncDisposable
         return ValueTask.CompletedTask;
     }
 
+    /// <summary>Waits for Chromium to publish both lines of its debugging address.</summary>
+    /// <param name="file">The port file in the browser's profile.</param>
+    /// <param name="cancellationToken">Ends the wait when the browser exits or the page times out.</param>
+    /// <returns>The port number and the browser socket path.</returns>
+    internal static async Task<string[]> ReadPortFileAsync(string file, CancellationToken cancellationToken)
+    {
+        using var looks = new PeriodicTimer(Look);
+        var failures = 0;
+        while (true)
+        {
+            if (File.Exists(file))
+            {
+                try
+                {
+                    var lines = await File.ReadAllLinesAsync(file, cancellationToken).ConfigureAwait(false);
+                    if (lines.Length > 1)
+                    {
+                        return lines;
+                    }
+                }
+                catch (IOException) when (failures < PortReadRetries)
+                {
+                    // Chromium can still hold the file open for writing when its name first appears on Windows.
+                    failures++;
+                }
+            }
+
+            _ = await looks.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Connects to a Chromium that was started with a debugging port and a profile folder.</summary>
     /// <param name="profile">The browser's profile folder.</param>
     /// <param name="cancellationToken">Ends the wait for the browser.</param>
     /// <returns>The session.</returns>
     internal static async Task<ChromiumSession> ConnectAsync(string profile, CancellationToken cancellationToken)
     {
-        var file = Path.Combine(profile, PortFile);
-        using var looks = new PeriodicTimer(Look);
-        string[] lines = [];
-        while (lines.Length <= 1)
-        {
-            _ = await looks.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
-            lines = File.Exists(file) ? await File.ReadAllLinesAsync(file, cancellationToken).ConfigureAwait(false) : [];
-        }
-
+        var lines = await ReadPortFileAsync(Path.Combine(profile, PortFile), cancellationToken).ConfigureAwait(false);
         var socket = new ClientWebSocket();
         try
         {

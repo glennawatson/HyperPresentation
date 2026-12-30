@@ -10,6 +10,8 @@ using HyperCodecs.Images.Jpeg;
 using HyperCodecs.Matroska;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Platform;
+using HyperPresentation.Platform.Browser;
+using HyperPresentation.Rendering.Web;
 using HyperPresentation.Testing;
 using ReactiveUI.Primitives.Concurrency;
 
@@ -45,6 +47,9 @@ internal static class MediaChecks
     /// <summary>The frames of the sound, which is over a second so that the page must hold the player back more than once.</summary>
     private const int SoundFrames = 57_600;
 
+    /// <summary>The milliseconds to give a second check for sound after playback has already opened the device.</summary>
+    private const int SoundRecheckMilliseconds = 500;
+
     /// <summary>The cycles a second of the sound's tone.</summary>
     private const double Tone = 440;
 
@@ -78,17 +83,29 @@ internal static class MediaChecks
     internal static async Task RunAllAsync(BrowserRunReport report)
     {
         await report.RunAsync(BrowserRunChecks.PagePlaysVideo, PlaysVideoAsync);
+        await report.RunAsync(BrowserRunChecks.PageWaitsForSound, WaitsForSoundAsync);
 
+        // Opening the system device for the first time can outlast the whole tone. Check it before measuring playback.
+        var awake = await PageMethods.SoundAwakeAsync(Expect.Patience.TotalMilliseconds);
         PageMethods.WatchSound();
         await report.RunAsync(BrowserRunChecks.PagePlaysSoundInTime, PlaysSoundInTimeAsync);
         var noted = PageMethods.SoundSeen();
-        if (await PageMethods.SoundAwakeAsync())
+        if (awake || await PageMethods.SoundAwakeAsync(SoundRecheckMilliseconds))
         {
             await report.RunAsync(BrowserRunChecks.PageSchedulesSound, () => SchedulesSoundAsync(noted));
             return;
         }
 
         report.Missing(BrowserRunChecks.PageSchedulesSound, "This browser holds a page's sound back until a person uses the page.");
+    }
+
+    /// <summary>Checks the embedded sound module against a device that reports a state change before it can play.</summary>
+    /// <returns>A task that completes when the device wakes.</returns>
+    private static async Task WaitsForSoundAsync()
+    {
+        var source = EmbeddedModules.Read(typeof(PageSound).Assembly, "HyperPresentation.Platform.Browser.BrowserSound.js");
+        var waited = await PageMethods.WaitsForRunningSoundAsync(EmbeddedModules.AddressOf(source));
+        Expect.That(waited, "The first write must wait until the sound device is running.");
     }
 
     /// <summary>Plays a video of a few grey pictures to its end, and finds its pictures shown at their size.</summary>

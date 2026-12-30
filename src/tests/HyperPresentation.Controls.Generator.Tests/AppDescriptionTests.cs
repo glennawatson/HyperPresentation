@@ -126,6 +126,8 @@ public sealed class AppDescriptionTests
     [Test]
     [Arguments("nope", AppProblemKind.NotJson, "JSON")]
     [Arguments("{} {}", AppProblemKind.NotJson, "JSON")]
+    [Arguments("\"publisher\": \"\\uDDDD\"", AppProblemKind.NotJson, "JSON")]
+    [Arguments("\"\\uD800\": null", AppProblemKind.NotJson, "JSON")]
     [Arguments("[1]", AppProblemKind.WrongShape, "object")]
     [Arguments("{}", AppProblemKind.Missing, "\"name\"")]
     [Arguments("\"nam\": 1", AppProblemKind.UnknownMember, "nam")]
